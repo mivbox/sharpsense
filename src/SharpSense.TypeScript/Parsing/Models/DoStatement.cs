@@ -1,4 +1,3 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class DoStatement(IStatement statement, IExpression expression)

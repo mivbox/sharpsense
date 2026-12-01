@@ -50,11 +50,12 @@ public sealed class DocumentDiscovererTests
         const string referenceRelativePath = "src/Sample/docs/nested/Reference.md";
         var includePaths = new[] { "docs/**/*.md" };
         var repositoryWorkspace = CreateRepositoryWorkspace(targetPath, targetDirectory);
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            [guidePath] = new("See [Reference](./Reference.md)."),
-            [referencePath] = new("Reference content lives here.")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                [guidePath] = new("See [Reference](./Reference.md)."),
+                [referencePath] = new("Reference content lives here.")
+            });
         var fileDiscoverer = new Mock<IWorkspaceFileDiscoverer>(MockBehavior.Strict);
         var markdownIndexer = new Mock<IMarkdownIndexer>(MockBehavior.Strict);
         var discoverer = new DocumentDiscoverer(
@@ -69,29 +70,31 @@ public sealed class DocumentDiscovererTests
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(includePaths)),
                 ct))
             .ReturnsAsync(
-                [
-                    new DiscoveredFile(guidePath, guideRelativePath),
-                    new DiscoveredFile(referencePath, referenceRelativePath)
-                ]);
+            [
+                new DiscoveredFile(guidePath, guideRelativePath),
+                new DiscoveredFile(referencePath, referenceRelativePath)
+            ]);
         markdownIndexer
             .Setup(candidate => candidate.Index("See [Reference](./Reference.md).", guideRelativePath))
-            .Returns(new MarkdownIndexResult(
-                [
-                    CreateDocumentNode("code:doc:src/Sample/docs/nested/Guide.md#document-root", guideRelativePath)
-                ],
-                [
-                    CreateEdge(
-                        "code:doc:src/Sample/docs/nested/Guide.md#document-root",
-                        "code:doc:src/Sample/docs/nested/Reference.md#document-root",
-                        EdgeType.DocumentLink)
-                ]));
+            .Returns(
+                new MarkdownIndexResult(
+                    [CreateDocumentNode("code:doc:src/Sample/docs/nested/Guide.md#document-root", guideRelativePath)],
+                    [
+                        CreateEdge(
+                            "code:doc:src/Sample/docs/nested/Guide.md#document-root",
+                            "code:doc:src/Sample/docs/nested/Reference.md#document-root",
+                            EdgeType.DocumentLink)
+                    ]));
         markdownIndexer
             .Setup(candidate => candidate.Index("Reference content lives here.", referenceRelativePath))
-            .Returns(new MarkdownIndexResult(
-                [
-                    CreateDocumentNode("code:doc:src/Sample/docs/nested/Reference.md#document-root", referenceRelativePath)
-                ],
-                []));
+            .Returns(
+                new MarkdownIndexResult(
+                    [
+                        CreateDocumentNode(
+                            "code:doc:src/Sample/docs/nested/Reference.md#document-root",
+                            referenceRelativePath)
+                    ],
+                    []));
 
         var result = await discoverer.Discover(targetPath, ct, includePaths);
 
@@ -114,14 +117,15 @@ public sealed class DocumentDiscovererTests
     [Fact]
     public async Task WhenTargetHasFilesOutsideItsIncludes_ThenIndexesOnlyMatchingDocuments()
     {
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/src/Sample/Sample.sln"] = new(""),
-            ["/repo/src/Sample/docs/Guide.md"] = new("# Guide"),
-            ["/repo/src/Sample/Outside.md"] = new("# Outside"),
-            ["/repo/docs/Other.md"] = new("# Other target"),
-            ["/repo/src/Sample/docs/Code.cs"] = new("public class Code {}")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                ["/repo/src/Sample/Sample.sln"] = new(""),
+                ["/repo/src/Sample/docs/Guide.md"] = new("# Guide"),
+                ["/repo/src/Sample/Outside.md"] = new("# Outside"),
+                ["/repo/docs/Other.md"] = new("# Other target"),
+                ["/repo/src/Sample/docs/Code.cs"] = new("public class Code {}")
+            });
         var workspace = new RepositoryWorkspace("/repo", "/test-storage/index.db", fileSystem);
         var discoverer = new DocumentDiscoverer(
             workspace,
@@ -136,7 +140,8 @@ public sealed class DocumentDiscovererTests
 
         result.CodeNodes.Should().NotBeEmpty();
         result.CodeNodes.Should().OnlyContain(node => node.RelativeFilePath == "src/Sample/docs/Guide.md");
-        result.CodeNodes.Should().Contain(node => node.CanonicalId == "code:doc:src/Sample/docs/Guide.md#document-root");
+        result.CodeNodes.Should()
+            .Contain(node => node.CanonicalId == "code:doc:src/Sample/docs/Guide.md#document-root");
     }
 
     private static Mock<IRepositoryWorkspace> CreateRepositoryWorkspace(

@@ -44,6 +44,7 @@ internal sealed partial class EdgeExtractor
                         nodeResolver,
                         edgeKeys);
                     break;
+
                 case ObjectCreationExpressionSyntax objectCreation:
                     ProcessObjectCreation(
                         declaredSymbol.NodeId,
@@ -52,6 +53,7 @@ internal sealed partial class EdgeExtractor
                         nodeResolver,
                         edgeKeys);
                     break;
+
                 case ImplicitObjectCreationExpressionSyntax implicitCreation:
                     ProcessImplicitCreation(
                         declaredSymbol.NodeId,
@@ -60,6 +62,7 @@ internal sealed partial class EdgeExtractor
                         nodeResolver,
                         edgeKeys);
                     break;
+
                 case IdentifierNameSyntax identifier:
                     ProcessIdentifier(
                         declaredSymbol.NodeId,
@@ -79,8 +82,7 @@ internal sealed partial class EdgeExtractor
         SymbolNodeResolver nodeResolver,
         ISet<(string CallerId, string CalleeId, EdgeType EdgeType)> edgeKeys)
     {
-        var referencedSymbol = RoslynSymbolUtilities.ResolveReferencedSymbol(
-            semanticModel.GetSymbolInfo(invocation));
+        var referencedSymbol = RoslynSymbolUtilities.ResolveReferencedSymbol(semanticModel.GetSymbolInfo(invocation));
         TryAddEdge(callerId, referencedSymbol, EdgeType.MethodCall, nodeResolver, edgeKeys);
         ProcessInvocationArguments(callerId, semanticModel, invocation, nodeResolver, edgeKeys);
         var referencedMethodSymbol = referencedSymbol as IMethodSymbol;
@@ -96,6 +98,7 @@ internal sealed partial class EdgeExtractor
                     nodeResolver,
                     edgeKeys);
                 break;
+
             case ServiceReceiverKind.ServiceProvider:
                 AddServiceLocatorEdges(
                     callerId,
@@ -123,7 +126,7 @@ internal sealed partial class EdgeExtractor
             }
 
             foreach (var nestedInvocation in lambdaExpression.Body.DescendantNodesAndSelf()
-                .OfType<InvocationExpressionSyntax>())
+                         .OfType<InvocationExpressionSyntax>())
             {
                 ProcessInvocation(callerId, semanticModel, nestedInvocation, nodeResolver, edgeKeys);
             }
@@ -167,8 +170,7 @@ internal sealed partial class EdgeExtractor
         SymbolNodeResolver nodeResolver,
         ISet<(string CallerId, string CalleeId, EdgeType EdgeType)> edgeKeys)
     {
-        var referencedSymbol = RoslynSymbolUtilities.ResolveReferencedSymbol(
-            semanticModel.GetSymbolInfo(identifier));
+        var referencedSymbol = RoslynSymbolUtilities.ResolveReferencedSymbol(semanticModel.GetSymbolInfo(identifier));
         if (referencedSymbol is not (IFieldSymbol or IPropertySymbol))
         {
             return;

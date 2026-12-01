@@ -18,18 +18,17 @@ public sealed class WorkspaceLoaderTests
         using var fixture = TemporaryProject.Create();
         var workspaceFactory = new CountingMsBuildWorkspaceFactory();
         var readAttempts = 0;
-        var fileSystem = CreateFileSystem(
-            async (path, ct) =>
+        var fileSystem = CreateFileSystem(async (path, ct) =>
+        {
+            readAttempts++;
+
+            if (readAttempts == 1)
             {
-                readAttempts++;
+                throw new IOException("Transient file read failure.");
+            }
 
-                if (readAttempts == 1)
-                {
-                    throw new IOException("Transient file read failure.");
-                }
-
-                return await File.ReadAllTextAsync(path, ct);
-            });
+            return await File.ReadAllTextAsync(path, ct);
+        });
         using var loader = new WorkspaceLoader(workspaceFactory, fileSystem);
 
         await loader.Load(fixture.ProjectFilePath, ct: timeout.Token);
@@ -37,9 +36,7 @@ public sealed class WorkspaceLoaderTests
 
         var result = await loader.UpdateDocuments(
             fixture.ProjectFilePath,
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: fixture.SourceFilePath)
-            ],
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: fixture.SourceFilePath)],
             timeout.Token);
 
         workspaceFactory.CreateCount.Should().Be(1);
@@ -56,12 +53,11 @@ public sealed class WorkspaceLoaderTests
         using var fixture = TemporaryProject.Create();
         var workspaceFactory = new CountingMsBuildWorkspaceFactory();
         var readAttempts = 0;
-        var fileSystem = CreateFileSystem(
-            (_, _) =>
-            {
-                readAttempts++;
-                throw new IOException("Persistent file read failure.");
-            });
+        var fileSystem = CreateFileSystem((_, _) =>
+        {
+            readAttempts++;
+            throw new IOException("Persistent file read failure.");
+        });
         using var loader = new WorkspaceLoader(workspaceFactory, fileSystem);
 
         await loader.Load(fixture.ProjectFilePath, ct: timeout.Token);
@@ -69,9 +65,7 @@ public sealed class WorkspaceLoaderTests
 
         var result = await loader.UpdateDocuments(
             fixture.ProjectFilePath,
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: fixture.SourceFilePath)
-            ],
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: fixture.SourceFilePath)],
             timeout.Token);
 
         workspaceFactory.CreateCount.Should().Be(2);
@@ -95,9 +89,7 @@ public sealed class WorkspaceLoaderTests
 
         var result = await loader.UpdateDocuments(
             fixture.ProjectFilePath,
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: fixture.SourceFilePath)
-            ],
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: fixture.SourceFilePath)],
             timeout.Token);
 
         workspaceFactory.CreateCount.Should().Be(1);
@@ -164,7 +156,7 @@ public sealed class WorkspaceLoaderTests
         var document = solution.Projects
             .SelectMany(static project => project.Documents)
             .Single(candidate => candidate.FilePath is not null &&
-                                 pathComparer.Equals(Path.GetFullPath(candidate.FilePath), sourceFilePath));
+                pathComparer.Equals(Path.GetFullPath(candidate.FilePath), sourceFilePath));
 
         var documentContents = await document.GetTextAsync(ct);
 

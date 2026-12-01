@@ -8,18 +8,17 @@ public class FunctionExpression(
     NodeArray<ParameterDeclaration> parameters,
     ITypeNode type,
     Block body)
-
     : FunctionLikeDeclarationBase(
-        SyntaxKind.FunctionExpression,
-        name,
-        typeParameters,
-        parameters,
-        type,
-        asteriskToken,
-        body: body),
-    IPrimaryExpression,
-    IFunctionLikeDeclaration,
-    IHasModifiers
+          SyntaxKind.FunctionExpression,
+          name,
+          typeParameters,
+          parameters,
+          type,
+          asteriskToken,
+          body: body),
+      IPrimaryExpression,
+      IFunctionLikeDeclaration,
+      IHasModifiers
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 }

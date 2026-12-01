@@ -15,7 +15,8 @@ public static class TestProcess
         start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start test process.");
+        using var process =
+            Process.Start(start) ?? throw new InvalidOperationException("Could not start test process.");
         try
         {
             var output = process.StandardOutput.ReadToEndAsync(timeout.Token);

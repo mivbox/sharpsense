@@ -31,21 +31,25 @@ internal static class WorkspaceIndexingSession
             .Initialize(ct);
 
         var notifier = new SessionAnalysisNotifier(update);
-        var indexer = services.GetRequiredService<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
+        var indexer =
+            services.GetRequiredService<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
+
         async Task Initialize(CancellationToken token)
         {
             var result = await indexer.Handle(new IndexWorkspaceCommand(Notifier: notifier), token);
             if (result.IsFailed)
             {
                 token.ThrowIfCancellationRequested();
-                throw new InvalidOperationException(string.Join(
-                    Environment.NewLine,
-                    result.Errors.Select(static error => error.Message)));
+                throw new InvalidOperationException(
+                    string.Join(
+                        Environment.NewLine,
+                        result.Errors.Select(static error => error.Message)));
             }
 
-            update(new WorkspaceIndexingUpdate(
-                "indexing",
-                "Workspace index saved."));
+            update(
+                new WorkspaceIndexingUpdate(
+                    "indexing",
+                    "Workspace index saved."));
             token.ThrowIfCancellationRequested();
         }
 
@@ -58,35 +62,42 @@ internal static class WorkspaceIndexingSession
 
         var ready = false;
         var watcher = services.GetRequiredService<IWorkspaceWatcher>();
-        var updater = services.GetRequiredService<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
+        var updater = services
+            .GetRequiredService<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
         await watcher.Watch(
             selection.Workspace.RootPath,
             async (changes, token) =>
-        {
-            var changed = await updater.Handle(new UpdateWorkspaceFilesCommand(changes, Notifier: notifier), token);
-            if (changed.IsFailed && !ready)
             {
-                token.ThrowIfCancellationRequested();
-                throw new InvalidOperationException(string.Join(
-                    Environment.NewLine,
-                    changed.Errors.Select(static error => error.Message)));
-            }
+                var changed = await updater.Handle(new UpdateWorkspaceFilesCommand(changes, Notifier: notifier), token);
+                if (changed.IsFailed && !ready)
+                {
+                    token.ThrowIfCancellationRequested();
+                    throw new InvalidOperationException(
+                        string.Join(
+                            Environment.NewLine,
+                            changed.Errors.Select(static error => error.Message)));
+                }
 
-            update(new WorkspaceIndexingUpdate(
-                ready ? "watching" : "indexing",
-                changed.IsSuccess
-                    ? ready ? "Watching workspace sources for changes." : "Reconciling changes received during indexing."
-                    : "Update failed. Watching for the next change.",
-                Diagnostics: changed.IsSuccess ? null : [.. changed.Errors.Select(static error => error.Message)]));
-            token.ThrowIfCancellationRequested();
-        },
+                update(
+                    new WorkspaceIndexingUpdate(
+                        ready ? "watching" : "indexing",
+                        changed.IsSuccess
+                            ? ready
+                                ? "Watching workspace sources for changes."
+                                : "Reconciling changes received during indexing."
+                            : "Update failed. Watching for the next change.",
+                        Diagnostics: changed.IsSuccess
+                            ? null
+                            : [.. changed.Errors.Select(static error => error.Message)]));
+                token.ThrowIfCancellationRequested();
+            },
             ct,
             initialize: Initialize,
             onReady: () =>
-        {
-            ready = true;
-            update(new WorkspaceIndexingUpdate("watching", "Watching workspace sources for changes."));
-        });
+            {
+                ready = true;
+                update(new WorkspaceIndexingUpdate("watching", "Watching workspace sources for changes."));
+            });
     }
 
     private sealed class SessionAnalysisNotifier(Action<WorkspaceIndexingUpdate> update) : IAnalysisNotifier
@@ -100,14 +111,15 @@ internal static class WorkspaceIndexingSession
                 return;
             }
 
-            update(new WorkspaceIndexingUpdate(
-                "indexing",
-                snapshot.Message ?? "Analyzing workspace...",
-                snapshot.CompletedItems,
-                snapshot.TotalItems,
-                snapshot.Diagnostics,
-                IndexCommitted: notification.Kind == AnalysisNotificationKind.Committed,
-                Analysis: snapshot));
+            update(
+                new WorkspaceIndexingUpdate(
+                    "indexing",
+                    snapshot.Message ?? "Analyzing workspace...",
+                    snapshot.CompletedItems,
+                    snapshot.TotalItems,
+                    snapshot.Diagnostics,
+                    IndexCommitted: notification.Kind == AnalysisNotificationKind.Committed,
+                    Analysis: snapshot));
         }
     }
 }

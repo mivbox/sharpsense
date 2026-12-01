@@ -79,13 +79,16 @@ internal sealed class WorkspaceFileDiscoverer(
         }
 
         return Task.FromResult<IReadOnlyList<DiscoveredFile>>(
-            [
-                .. discoveredFilesByRelativePath.Values
-                    .OrderBy(static file => file.RelativeFilePath, FileSystemPaths.Comparer)
-            ]);
+        [
+            .. discoveredFilesByRelativePath.Values
+                .OrderBy(static file => file.RelativeFilePath, FileSystemPaths.Comparer)
+        ]);
     }
 
-    private IEnumerable<string> EnumerateFiles(string root, WorkspaceIgnoreRules ignoreRules, CancellationToken ct)
+    private IEnumerable<string> EnumerateFiles(
+        string root,
+        WorkspaceIgnoreRules ignoreRules,
+        CancellationToken ct)
     {
         var pending = new Stack<string>();
         pending.Push(root);

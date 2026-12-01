@@ -13,7 +13,9 @@ internal sealed class TypeScriptPassContext
         ArgumentNullException.ThrowIfNull(parsedFiles);
 
         ParsedFiles = parsedFiles;
-        FilesByPath = parsedFiles.ToDictionary(static file => file.DiscoveredFile.RelativeFilePath, StringComparer.Ordinal);
+        FilesByPath = parsedFiles.ToDictionary(
+            static file => file.DiscoveredFile.RelativeFilePath,
+            StringComparer.Ordinal);
         CancellationToken = cancellationToken;
         ProjectIdByFilePath = projectIdByFilePath ?? new Dictionary<string, string>(StringComparer.Ordinal);
     }
@@ -42,5 +44,6 @@ internal sealed class TypeScriptPassContext
 
     internal HashSet<(string ParentId, string MemberId)> ParentEdges { get; } = [];
 
-    internal Dictionary<string, Dictionary<string, ResolvedLocalImportBinding>> LocalImportsByFile { get; } = new(StringComparer.Ordinal);
+    internal Dictionary<string, Dictionary<string, ResolvedLocalImportBinding>> LocalImportsByFile { get; } =
+        new(StringComparer.Ordinal);
 }

@@ -11,7 +11,9 @@ public sealed class TransientExecutionLogIndexTests
     public async Task WhenAppendingAndSearchingLines_ThenItReturnsMatchedLineNumbersAndRanges()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<TransientExecutionLogDbContext>(options => new TransientExecutionLogDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<TransientExecutionLogDbContext>(options
+                => new TransientExecutionLogDbContext(options));
         var dbContextFactory = inMemoryFactory.CreateDbContextFactory();
         var factory = new TransientExecutionLogIndexFactory(dbContextFactory);
         await using var index = await factory.Create(ct);
@@ -28,8 +30,9 @@ public sealed class TransientExecutionLogIndexTests
         matchResult.IsSuccess.Should().BeTrue();
         matchResult.Value.Should().Equal(2, 3);
         rangeResult.IsSuccess.Should().BeTrue();
-        rangeResult.Value.Should().Equal(
-            new ExecutionLogLine(2, "Error: first failure"),
-            new ExecutionLogLine(3, "Error: second failure"));
+        rangeResult.Value.Should()
+            .Equal(
+                new ExecutionLogLine(2, "Error: first failure"),
+                new ExecutionLogLine(3, "Error: second failure"));
     }
 }

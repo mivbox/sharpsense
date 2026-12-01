@@ -60,7 +60,8 @@ internal sealed class AnalysisSnapshotStore : IAnalysisNotifier
             }
 
             if (_snapshot is not { State: "running" } current ||
-                current.OperationId != notification.OperationId || notification.Sequence <= current.Sequence)
+                current.OperationId != notification.OperationId ||
+                notification.Sequence <= current.Sequence)
             {
                 return null;
             }
@@ -78,7 +79,8 @@ internal sealed class AnalysisSnapshotStore : IAnalysisNotifier
             {
                 var existing = sources.FirstOrDefault(row => row.Kind == source.Kind);
                 if (notification.Kind != AnalysisNotificationKind.SourceProgress ||
-                    existing is null || existing.Path == source.Path && existing.State == "running")
+                    existing is null ||
+                    existing.Path == source.Path && existing.State == "running")
                 {
                     var sourceState = notification.Kind switch
                     {
@@ -90,13 +92,14 @@ internal sealed class AnalysisSnapshotStore : IAnalysisNotifier
                     [
                         .. sources
                             .Where(row => row.Kind != source.Kind)
-                            .Append(new AnalysisSourceStatus(
-                                source.Kind,
-                                source.Path,
-                                sourceState,
-                                notification.CompletedItems,
-                                notification.TotalItems,
-                                Limit(notification.Message)))
+                            .Append(
+                                new AnalysisSourceStatus(
+                                    source.Kind,
+                                    source.Path,
+                                    sourceState,
+                                    notification.CompletedItems,
+                                    notification.TotalItems,
+                                    Limit(notification.Message)))
                             .OrderBy(row => row.Kind)
                     ];
                 }
@@ -108,10 +111,7 @@ internal sealed class AnalysisSnapshotStore : IAnalysisNotifier
                 [
                     .. sources
                         .Select(row => row.State == "running"
-                            ? row with
-                            {
-                                State = state
-                            }
+                            ? row with { State = state }
                             : row)
                 ];
             }
@@ -147,7 +147,8 @@ internal sealed class AnalysisSnapshotStore : IAnalysisNotifier
                 UpdatedAt = notification.Timestamp,
                 CompletedAt = state == "running" ? null : notification.Timestamp,
                 Message = Limit(notification.Message) ?? current.Message,
-                CompletedItems = embeddingProgress ? notification.CompletedItems : phaseChanged ? null : current.CompletedItems,
+                CompletedItems =
+                embeddingProgress ? notification.CompletedItems : phaseChanged ? null : current.CompletedItems,
                 TotalItems = embeddingProgress ? notification.TotalItems : phaseChanged ? null : current.TotalItems,
                 Sources = sources,
                 Diagnostics = diagnostics,

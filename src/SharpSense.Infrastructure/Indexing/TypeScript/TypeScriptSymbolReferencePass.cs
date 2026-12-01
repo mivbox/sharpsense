@@ -31,7 +31,8 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
             var filePath = parsedFile.DiscoveredFile.RelativeFilePath;
             var fileCodeNodes = codeNodesByFile[filePath]
                 .Where(codeNode => context.DeclarationNodes.ContainsKey(codeNode.CanonicalId))
-                .OrderBy(codeNode => context.DeclarationNodes[codeNode.CanonicalId].End - context.DeclarationNodes[codeNode.CanonicalId].Pos)
+                .OrderBy(codeNode => context.DeclarationNodes[codeNode.CanonicalId].End -
+                    context.DeclarationNodes[codeNode.CanonicalId].Pos)
                 .ThenBy(static codeNode => codeNode.StartLine)
                 .ToArray();
             if (fileCodeNodes.Length == 0)
@@ -40,8 +41,8 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
             }
 
             var localSymbols = BuildLocalSymbols(filePath, fileCodeNodes, ownerByMemberId, context);
-            var localImports = context.LocalImportsByFile.GetValueOrDefault(filePath)
-                ?? new Dictionary<string, ResolvedLocalImportBinding>(StringComparer.Ordinal);
+            var localImports = context.LocalImportsByFile.GetValueOrDefault(filePath) ??
+                new Dictionary<string, ResolvedLocalImportBinding>(StringComparer.Ordinal);
             var fieldTypesByClassId = BuildClassFieldTypeBindings(
                 fileCodeNodes,
                 context,
@@ -81,6 +82,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                             codeNodesById,
                             seenEdges);
                         break;
+
                     case NewExpression newExpression:
                         EmitInstantiationEdge(
                             newExpression,
@@ -92,7 +94,9 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                             codeNodesById,
                             seenEdges);
                         break;
-                    case PropertyAccessExpression propertyAccess when IsThisExpression(UnwrapExpression(propertyAccess.Expression)):
+
+                    case PropertyAccessExpression propertyAccess
+                        when IsThisExpression(UnwrapExpression(propertyAccess.Expression)):
                         EmitThisMethodReferenceEdge(
                             propertyAccess,
                             fileCodeNodes,
@@ -102,6 +106,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                             codeNodesById,
                             seenEdges);
                         break;
+
                     case JsxOpeningElement jsxOpening:
                         EmitJsxEdge(
                             jsxOpening,
@@ -113,6 +118,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                             codeNodesById,
                             seenEdges);
                         break;
+
                     case JsxSelfClosingElement jsxSelfClosing:
                         EmitJsxEdge(
                             jsxSelfClosing,
@@ -160,11 +166,11 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                 foreach (var expressionWithTypeArgs in clause.Types)
                 {
                     foreach (var targetId in ResolveExpressionTargets(
-                        expressionWithTypeArgs.Expression,
-                        context,
-                        localSymbols,
-                        localImports,
-                        codeNodesById))
+                                 expressionWithTypeArgs.Expression,
+                                 context,
+                                 localSymbols,
+                                 localImports,
+                                 codeNodesById))
                     {
                         AddEdge(context, codeNode.CanonicalId, targetId, EdgeType.Implements, seenEdges);
                     }
@@ -190,11 +196,11 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         }
 
         foreach (var targetId in ResolveExpressionTargets(
-            newExpression.Expression,
-            context,
-            localSymbols,
-            localImports,
-            codeNodesById))
+                     newExpression.Expression,
+                     context,
+                     localSymbols,
+                     localImports,
+                     codeNodesById))
         {
             AddEdge(context, caller.CanonicalId, targetId, EdgeType.Instantiates, seenEdges);
             if (TryResolveMember(membersByOwnerId, targetId, "constructor", out var constructorId))
@@ -225,16 +231,15 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         }
 
         var owningClassId = ResolveOwningClassId(caller.CanonicalId, ownerByMemberId, codeNodesById);
-        if (owningClassId is null ||
-            !TryResolveMember(membersByOwnerId, owningClassId, memberName, out var memberId))
+        if (owningClassId is null || !TryResolveMember(membersByOwnerId, owningClassId, memberName, out var memberId))
         {
             return;
         }
 
         if (codeNodesById.TryGetValue(memberId, out var memberNode) &&
             (memberNode.NodeType == NodeType.Method ||
-             context.DeclarationNodes.TryGetValue(memberId, out var memberDecl) &&
-             memberDecl is PropertyDeclaration { Initializer: ArrowFunction or FunctionExpression }))
+                context.DeclarationNodes.TryGetValue(memberId, out var memberDecl) &&
+                memberDecl is PropertyDeclaration { Initializer: ArrowFunction or FunctionExpression }))
         {
             AddEdge(context, caller.CanonicalId, memberId, EdgeType.MethodCall, seenEdges);
         }
@@ -267,11 +272,11 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         }
 
         foreach (var targetId in ResolveExpressionTargets(
-            tagName,
-            context,
-            localSymbols,
-            localImports,
-            codeNodesById))
+                     tagName,
+                     context,
+                     localSymbols,
+                     localImports,
+                     codeNodesById))
         {
             AddEdge(context, caller.CanonicalId, targetId, EdgeType.MethodCall, seenEdges);
         }
@@ -383,7 +388,11 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         }
 
         // Case 6: ClassName.staticMethod(...)
-        foreach (var candidateOwnerId in ResolveIdentifierTargets(receiverName, localSymbols, localImports, codeNodesById))
+        foreach (var candidateOwnerId in ResolveIdentifierTargets(
+                     receiverName,
+                     localSymbols,
+                     localImports,
+                     codeNodesById))
         {
             if (TryResolveMember(membersByOwnerId, candidateOwnerId, memberName, out var staticMemberId))
             {
@@ -462,7 +471,11 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                 {
                     case ParameterDeclaration { Name: Identifier { Text: { } paramName }, Type: { } paramType }:
                         {
-                            var resolved = ResolveTypeIdFromTypeNode(paramType, localSymbols, localImports, codeNodesById);
+                            var resolved = ResolveTypeIdFromTypeNode(
+                                paramType,
+                                localSymbols,
+                                localImports,
+                                codeNodesById);
                             if (resolved is not null)
                             {
                                 vars.TryAdd(paramName, resolved);
@@ -470,6 +483,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
 
                             break;
                         }
+
                     case VariableDeclaration { Name: Identifier { Text: { } varName } } variable:
                         {
                             var resolved = ResolveTypeIdFromAnnotationOrInitializer(
@@ -520,8 +534,8 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                 => ResolveTypeIdFromTypeNode(typeArgs[0], localSymbols, localImports, codeNodesById),
             PropertyAccessExpression { Name.Text: "current" } currentAccess
                 when existingBindings is not null &&
-                     UnwrapExpression(currentAccess.Expression) is Identifier { Text: { } refName } &&
-                     existingBindings.TryGetValue(refName, out var refTypeId)
+                UnwrapExpression(currentAccess.Expression) is Identifier { Text: { } refName } &&
+                existingBindings.TryGetValue(refName, out var refTypeId)
                 => refTypeId,
             _ => null
         };
@@ -545,8 +559,10 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         {
             case TypeReferenceNode { TypeName: Identifier { Text: { } typeName } }:
                 return ResolveSingleTypeTarget(typeName, localSymbols, localImports, codeNodesById);
+
             case ParenthesizedTypeNode { Type: { } inner }:
                 return ResolveTypeIdFromTypeNode(inner, localSymbols, localImports, codeNodesById);
+
             case UnionTypeNode { Types: { Count: > 0 } members }:
                 foreach (var member in members)
                 {
@@ -557,6 +573,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
                 }
 
                 return null;
+
             default:
                 return null;
         }
@@ -670,8 +687,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         var map = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
         foreach (var (parentId, memberId) in context.ParentEdges)
         {
-            if (!codeNodesById.ContainsKey(parentId) ||
-                !codeNodesById.TryGetValue(memberId, out var memberNode))
+            if (!codeNodesById.ContainsKey(parentId) || !codeNodesById.TryGetValue(memberId, out var memberNode))
             {
                 continue;
             }
@@ -754,8 +770,7 @@ internal sealed class TypeScriptSymbolReferencePass : ITypeScriptExtractionPass
         string memberName,
         out string memberId)
     {
-        if (membersByOwnerId.TryGetValue(ownerId, out var members) &&
-            members.TryGetValue(memberName, out var resolved))
+        if (membersByOwnerId.TryGetValue(ownerId, out var members) && members.TryGetValue(memberName, out var resolved))
         {
             memberId = resolved;
 

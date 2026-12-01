@@ -3,7 +3,10 @@ using SharpSense.Infrastructure.Storage;
 
 namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 
-internal sealed record MsBuildMessage(string? ProjectFile, string? Code, string? Message)
+internal sealed record MsBuildMessage(
+    string? ProjectFile,
+    string? Code,
+    string? Message)
 {
     public bool Matches(WorkspaceDiagnostic diagnostic)
     {
@@ -17,8 +20,8 @@ internal sealed record MsBuildMessage(string? ProjectFile, string? Code, string?
         var pathComparison = FileSystemPaths.Comparison;
 
         return diagnostic.Message.Contains(
-            $"'{ProjectFile}'",
-            pathComparison) &&
+                $"'{ProjectFile}'",
+                pathComparison) &&
             diagnostic.Message.EndsWith(
                 $": {Message}",
                 StringComparison.Ordinal);

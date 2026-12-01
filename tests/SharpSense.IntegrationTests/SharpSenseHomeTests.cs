@@ -51,11 +51,13 @@ public sealed class SharpSenseHomeTests
 
         var logPath = SharpSenseLogging.GetLogFilePath("analyze");
 
-        logPath.Should().Be(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".sharpsense",
-            "logs",
-            "analyze.log"));
+        logPath.Should()
+            .Be(
+                Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                    ".sharpsense",
+                    "logs",
+                    "analyze.log"));
     }
 
     [Fact]
@@ -63,9 +65,15 @@ public sealed class SharpSenseHomeTests
     {
         using var homeOverride = new HomeOverride("relative/sharpsense-home");
 
-        var catalogError = ((Action)(() => new WorkspaceCatalog(new FileSystem()))).Should().ThrowExactly<ArgumentException>().Which;
-        var loggingError = ((Action)(() => SharpSenseLogging.GetLogFilePath("analyze"))).Should().ThrowExactly<ArgumentException>().Which;
-        var designTimeError = ((Action)(() => new SharpSenseDesignTimeDbContextFactory().CreateDbContext([]))).Should().ThrowExactly<ArgumentException>().Which;
+        var catalogError = ((Action)(() => new WorkspaceCatalog(new FileSystem()))).Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
+        var loggingError = ((Action)(() => SharpSenseLogging.GetLogFilePath("analyze"))).Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
+        var designTimeError = ((Action)(() => new SharpSenseDesignTimeDbContextFactory().CreateDbContext([]))).Should()
+            .ThrowExactly<ArgumentException>()
+            .Which;
 
         catalogError.Message.Should().Contain("SHARPSENSE_HOME must be an absolute");
         loggingError.Message.Should().Be(catalogError.Message);

@@ -1,10 +1,12 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class ImportSpecifier(bool isTypeOnly, IModuleExportName? propertyName, Identifier name)
-
+public class ImportSpecifier(
+    bool isTypeOnly,
+    IModuleExportName? propertyName,
+    Identifier name)
     : NamedDeclaration<Identifier>(SyntaxKind.ImportSpecifier, name),
-    IImportOrExportSpecifier,
-    IGetRestChildren
+      IImportOrExportSpecifier,
+      IGetRestChildren
 {
     public bool IsTypeOnly { get; } = isTypeOnly;
 

@@ -5,11 +5,10 @@ public class PropertySignature(
     IPropertyName name,
     QuestionToken? questionToken,
     ITypeNode? type)
-
     : TypeElement(SyntaxKind.PropertySignature, name, questionToken),
-    IVariableLikeDeclaration,
-    IHasModifiers,
-    IGetRestChildren
+      IVariableLikeDeclaration,
+      IHasModifiers,
+      IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

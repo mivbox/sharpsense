@@ -26,11 +26,13 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
             var nodes = new List<GraphPageNode>();
             GraphPageCursor? next = null;
             var rootSelected = await RootSelected(directories, ct);
-            var hasBoundary = !rootSelected || await context.GraphNodes
-                .AsNoTracking()
-                .AnyAsync(
-                    node => node.Kind == Persistence.Records.GraphNodeKind.Http || node.Kind == Persistence.Records.GraphNodeKind.Package,
-                    ct);
+            var hasBoundary = !rootSelected ||
+                await context.GraphNodes
+                    .AsNoTracking()
+                    .AnyAsync(
+                        node => node.Kind == Persistence.Records.GraphNodeKind.Http ||
+                            node.Kind == Persistence.Records.GraphNodeKind.Package,
+                        ct);
 
             if (directories.Length > 0)
             {
@@ -98,7 +100,8 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
             CheckRevision(cursor?.Revision ?? request.Revision, revision);
             var edges = new List<GraphPageEdge>();
             var storedTypes = new List<string>();
-            var visible = $"({GraphPageSql.SelectedCaller} OR {GraphPageSql.SelectedCallee}) AND {GraphPageSql.ValidEdges}";
+            var visible =
+                $"({GraphPageSql.SelectedCaller} OR {GraphPageSql.SelectedCallee}) AND {GraphPageSql.ValidEdges}";
             var rootSelected = await RootSelected(directories, ct);
             var scopeSql = GraphPageSql.Scope;
             if (!rootSelected)
@@ -108,19 +111,20 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
                 scopeSql += GraphPageSql.SelectedNodes + GraphPageSql.VisibleEdges;
                 visible += " AND (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) IN (SELECT * FROM VisibleEdges)";
             }
+
             if (directories.Length > 0)
             {
                 // SQLite's composite primary key supports seeking directly to the next edge.
                 await using var command = Command(
                     $"""
-                    {scopeSql}
-                    SELECT e.CallerNodeId, e.CalleeNodeId, e.EdgeType, e.Metadata,
-                        CASE WHEN {GraphPageSql.SelectedCaller} AND {GraphPageSql.SelectedCallee} THEN 1 ELSE 0 END
-                    {GraphPageSql.EdgeJoins}
-                    WHERE (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) > ($caller, $callee, $type)
-                        AND {visible}
-                    ORDER BY e.CallerNodeId, e.CalleeNodeId, e.EdgeType LIMIT $limit;
-                    """,
+                     {scopeSql}
+                     SELECT e.CallerNodeId, e.CalleeNodeId, e.EdgeType, e.Metadata,
+                         CASE WHEN {GraphPageSql.SelectedCaller} AND {GraphPageSql.SelectedCallee} THEN 1 ELSE 0 END
+                     {GraphPageSql.EdgeJoins}
+                     WHERE (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) > ($caller, $callee, $type)
+                         AND {visible}
+                     ORDER BY e.CallerNodeId, e.CalleeNodeId, e.EdgeType LIMIT $limit;
+                     """,
                     ("$directories", JsonSerializer.Serialize(directories)),
                     ("$caller", cursor?.CallerId ?? 0),
                     ("$callee", cursor?.CalleeId ?? 0),
@@ -131,12 +135,13 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
                 {
                     var type = reader.GetString(2);
                     storedTypes.Add(type);
-                    edges.Add(new(
-                        reader.GetInt32(0),
-                        reader.GetInt32(1),
-                        GraphProjection.EdgeType(type),
-                        reader.GetInt32(4) == 1 ? "internal" : "boundary",
-                        reader.IsDBNull(3) ? null : reader.GetString(3)));
+                    edges.Add(
+                        new(
+                            reader.GetInt32(0),
+                            reader.GetInt32(1),
+                            GraphProjection.EdgeType(type),
+                            reader.GetInt32(4) == 1 ? "internal" : "boundary",
+                            reader.IsDBNull(3) ? null : reader.GetString(3)));
                 }
             }
 
@@ -157,11 +162,11 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
 
             int? total = request.IncludeTotal
                 ? directories.Length == 0
-                ? 0
-                : await Count(
-                    $"{scopeSql} SELECT COUNT(*) {GraphPageSql.EdgeJoins} WHERE {visible}",
-                    directories,
-                    ct)
+                    ? 0
+                    : await Count(
+                        $"{scopeSql} SELECT COUNT(*) {GraphPageSql.EdgeJoins} WHERE {visible}",
+                        directories,
+                        ct)
                 : null;
             CheckRevision(revision, await ReadRevision(ct));
 
@@ -192,37 +197,46 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
         while (await reader.ReadAsync(ct))
         {
             var node = GraphProjection.ReadNode(reader);
-            result.Add(new(
-                node.Id,
-                node.Label,
-                node.Type,
-                node.RelativePath,
-                node.ProjectId,
-                boundary ? "external" : "selected",
-                !boundary,
-                node.CodeNodeId));
+            result.Add(
+                new(
+                    node.Id,
+                    node.Label,
+                    node.Type,
+                    node.RelativePath,
+                    node.ProjectId,
+                    boundary ? "external" : "selected",
+                    !boundary,
+                    node.CodeNodeId));
         }
 
         return result;
     }
 
-    private async Task<int> CountNodes(int[] directories, bool rootSelected, bool hasBoundary, CancellationToken ct)
+    private async Task<int> CountNodes(
+        int[] directories,
+        bool rootSelected,
+        bool hasBoundary,
+        CancellationToken ct)
     {
         if (directories.Length == 0)
         {
             return 0;
         }
+
         var count = await Count(NodeQuery(false, rootSelected, count: true), directories, ct);
 
         return hasBoundary ? count + await Count(NodeQuery(true, rootSelected, count: true), directories, ct) : count;
     }
 
-    private static string NodeQuery(bool boundary, bool rootSelected, bool count)
+    private static string NodeQuery(
+        bool boundary,
+        bool rootSelected,
+        bool count)
     {
         var withBoundary = boundary && !rootSelected;
         var filter = boundary
             ? rootSelected
-            ? """
+                ? """
                   g.Kind IN ('Http', 'Package') AND (
                     EXISTS (SELECT 1 FROM DependencyEdges e WHERE e.CalleeNodeId = g.Id AND
                         (e.CallerNodeId IN (SELECT Id FROM CodeNodes) OR e.CallerNodeId IN (SELECT Id FROM ProjectNodes)))
@@ -230,26 +244,32 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
                         (e.CalleeNodeId IN (SELECT Id FROM CodeNodes) OR e.CalleeNodeId IN (SELECT Id FROM ProjectNodes)))
                   )
                   """
-            : "g.Id IN (SELECT Id FROM BoundaryNodes)"
-            : rootSelected ? GraphPageSql.SelectedNode : "g.Id IN (SELECT Id FROM SelectedNodes)";
+                : "g.Id IN (SELECT Id FROM BoundaryNodes)"
+            : rootSelected
+                ? GraphPageSql.SelectedNode
+                : "g.Id IN (SELECT Id FROM SelectedNodes)";
 
         return $"""
-            {GraphPageSql.Scope}{(!rootSelected ? GraphPageSql.SelectedNodes : "")}{(withBoundary ? GraphPageSql.BoundaryNodes : "")}
-            SELECT {(count ? "COUNT(*)" : GraphPageSql.NodeColumns)} {GraphPageSql.NodeJoins}
-            WHERE {GraphPageSql.ValidNode} AND {filter}
-            {(count ? "" : "AND g.Id > $after ORDER BY g.Id LIMIT $limit")};
-            """;
+                {GraphPageSql.Scope}{(!rootSelected ? GraphPageSql.SelectedNodes : "")}{(withBoundary ? GraphPageSql.BoundaryNodes : "")}
+                SELECT {(count ? "COUNT(*)" : GraphPageSql.NodeColumns)} {GraphPageSql.NodeJoins}
+                WHERE {GraphPageSql.ValidNode} AND {filter}
+                {(count ? "" : "AND g.Id > $after ORDER BY g.Id LIMIT $limit")};
+                """;
     }
 
     private async Task<bool> RootSelected(int[] directories, CancellationToken ct)
         => await context.Directories
             .AsNoTracking()
             .AnyAsync(
-                directory => directory.Path == "" && EF.Parameter(directories)
-                    .Contains(directory.Id),
+                directory => directory.Path == "" &&
+                    EF.Parameter(directories)
+                        .Contains(directory.Id),
                 ct);
 
-    private async Task<int> Count(string sql, int[] directories, CancellationToken ct)
+    private async Task<int> Count(
+        string sql,
+        int[] directories,
+        CancellationToken ct)
     {
         await using var command = Command(sql, ("$directories", JsonSerializer.Serialize(directories)));
 
@@ -258,9 +278,10 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
 
     private async Task<string> ReadRevision(CancellationToken ct)
         => await context.IndexRunState
-            .AsNoTracking()
-            .Select(state => state.GraphRevision)
-            .SingleOrDefaultAsync(ct) ?? "initial";
+                .AsNoTracking()
+                .Select(state => state.GraphRevision)
+                .SingleOrDefaultAsync(ct) ??
+            "initial";
 
     private static void CheckRevision(string? expected, string actual)
     {
@@ -296,6 +317,7 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
                 "Page size must be between 1 and 5000; directory IDs must be positive.",
                 nameof(request));
         }
+
         if (request.Revision is { Length: 0 or > 64 })
         {
             throw new ArgumentException("Graph revision is invalid.", nameof(request));

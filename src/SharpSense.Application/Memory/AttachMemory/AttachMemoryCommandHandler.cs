@@ -16,16 +16,20 @@ internal sealed class AttachMemoryCommandHandler(IMemoryRepository memoryReposit
 
         if (!Enum.IsDefined(command.Intent))
         {
-            return Task.FromResult(Result.Fail<MemoryNode>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Memory intent must be one of: Convention, Invariant, Todo, Warning, Decision.")));
+            return Task.FromResult(
+                Result.Fail<MemoryNode>(
+                    new ServiceError(
+                        ServiceErrorCode.InvalidArgument,
+                        "Memory intent must be one of: Convention, Invariant, Todo, Warning, Decision.")));
         }
 
         if (command.Tags?.Any(static tag => tag is null) == true)
         {
-            return Task.FromResult(Result.Fail<MemoryNode>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Memory tags must not contain null values.")));
+            return Task.FromResult(
+                Result.Fail<MemoryNode>(
+                    new ServiceError(
+                        ServiceErrorCode.InvalidArgument,
+                        "Memory tags must not contain null values.")));
         }
 
         return memoryRepository.AttachMemory(

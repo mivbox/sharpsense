@@ -50,6 +50,7 @@ public static class TypeScriptIndexingPathRules
         var normalizedPath = path.Replace('\\', '/');
         var segments = normalizedPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
 
-        return WorkspaceIndexingPathRules.IsIgnoredPath(normalizedPath) || segments.Any(_ignoredDirectoryNames.Contains);
+        return WorkspaceIndexingPathRules.IsIgnoredPath(normalizedPath) ||
+            segments.Any(_ignoredDirectoryNames.Contains);
     }
 }

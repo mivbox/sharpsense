@@ -29,8 +29,7 @@ internal sealed class InheritorFinder(IDbContextFactory<SharpSenseDbContext> dbC
         var derivedNodeIds = await context.DependencyEdges
             .AsNoTracking()
             .Where(edge =>
-                edge.CalleeNodeId == query.NodeId &&
-                edge.EdgeType == EdgeType.Implements)
+                edge.CalleeNodeId == query.NodeId && edge.EdgeType == EdgeType.Implements)
             .Select(static edge => edge.CallerNodeId)
             .Distinct()
             .ToArrayAsync(ct);
@@ -40,15 +39,15 @@ internal sealed class InheritorFinder(IDbContextFactory<SharpSenseDbContext> dbC
         }
 
         return await CodeNodeNavigationQueries.ProjectCodeNodeResults(
-            context,
-            context.CodeNodes
-                .AsNoTracking()
-                .Where(codeNode =>
-                    EF.Parameter(derivedNodeIds)
-                        .Contains(codeNode.Id) &&
-                    codeNode.NodeType == NodeType.Class)
-                .OrderBy(static codeNode => codeNode.FullyQualifiedName)
-                .ThenBy(static codeNode => codeNode.Id))
+                context,
+                context.CodeNodes
+                    .AsNoTracking()
+                    .Where(codeNode =>
+                        EF.Parameter(derivedNodeIds)
+                            .Contains(codeNode.Id) &&
+                        codeNode.NodeType == NodeType.Class)
+                    .OrderBy(static codeNode => codeNode.FullyQualifiedName)
+                    .ThenBy(static codeNode => codeNode.Id))
             .ToArrayAsync(ct);
     }
 }

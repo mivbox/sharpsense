@@ -18,30 +18,34 @@ internal sealed class ListMemoriesQueryHandler(IMemoryRepository memoryRepositor
 
         if (query.Limit < MinimumLimit)
         {
-            return Result.Fail<ListMemoriesResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Limit must be greater than zero."));
+            return Result.Fail<ListMemoriesResult>(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Limit must be greater than zero."));
         }
 
         if (query.Offset < 0)
         {
-            return Result.Fail<ListMemoriesResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Offset must not be negative."));
+            return Result.Fail<ListMemoriesResult>(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Offset must not be negative."));
         }
 
         if (query.Intents?.Any(static intent => !Enum.IsDefined(intent)) == true)
         {
-            return Result.Fail<ListMemoriesResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Memory intents must be values of: Convention, Invariant, Todo, Warning, Decision."));
+            return Result.Fail<ListMemoriesResult>(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Memory intents must be values of: Convention, Invariant, Todo, Warning, Decision."));
         }
 
         if (query.Tags?.Any(static tag => tag is null) == true)
         {
-            return Result.Fail<ListMemoriesResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Memory tag filters must not contain null values."));
+            return Result.Fail<ListMemoriesResult>(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Memory tag filters must not contain null values."));
         }
 
         var normalizedTags = query.Tags is { Length: > 0 }

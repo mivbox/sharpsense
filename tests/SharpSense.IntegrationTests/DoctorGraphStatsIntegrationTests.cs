@@ -27,15 +27,20 @@ public sealed class DoctorGraphStatsIntegrationTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task WhenDoctorJsonFindsMissingDatabase_ThenReturnsReportWithoutCreatingAnIndex(bool legacyConfiguration)
+    public async Task WhenDoctorJsonFindsMissingDatabase_ThenReturnsReportWithoutCreatingAnIndex(
+        bool legacyConfiguration)
     {
         using var fixture = new Fixture();
         if (legacyConfiguration)
         {
             var path = fixture.Selection.ConfigurationPath;
             var yaml = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
-            await File.WriteAllTextAsync(path, yaml.Replace("workspaceRoot:", "repositoryRoot:", StringComparison.Ordinal), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(
+                path,
+                yaml.Replace("workspaceRoot:", "repositoryRoot:", StringComparison.Ordinal),
+                TestContext.Current.CancellationToken);
         }
+
         using var console = new TestConsole();
         var app = Cli.Program.CreateCommandApp(
             console,
@@ -53,16 +58,25 @@ public sealed class DoctorGraphStatsIntegrationTests
         using var document = JsonDocument.Parse(console.Output);
         var report = document.RootElement;
         report.GetProperty("status")
-            .GetString().Should().Be("warning");
+            .GetString()
+            .Should()
+            .Be("warning");
         report.GetProperty("graph")
             .GetProperty("databaseState")
-            .GetString().Should().Be("missing");
+            .GetString()
+            .Should()
+            .Be("missing");
         report.GetProperty("graph")
             .GetProperty("databasePath")
-            .GetString().Should().Be(fixture.Workspace.DatabasePath);
+            .GetString()
+            .Should()
+            .Be(fixture.Workspace.DatabasePath);
         report.GetProperty("checks")
-            .EnumerateArray().Should().Contain(check => check.GetProperty("code")
-                .GetString() == "typescript-runtime");
+            .EnumerateArray()
+            .Should()
+            .Contain(check => check.GetProperty("code")
+                    .GetString() ==
+                "typescript-runtime");
         Directory.GetFiles(fixture.Directory.FullName).Should().BeEmpty();
     }
 
@@ -90,16 +104,22 @@ public sealed class DoctorGraphStatsIntegrationTests
         using var document = JsonDocument.Parse(console.Output);
         var report = document.RootElement;
         report.GetProperty("status")
-            .GetString().Should().Be("attention-required");
+            .GetString()
+            .Should()
+            .Be("attention-required");
         var graph = report.GetProperty("graph");
         graph.GetProperty("databaseState")
-            .GetString().Should().Be("incompatible");
+            .GetString()
+            .Should()
+            .Be("incompatible");
         graph.GetProperty("diagnostics")
-            .EnumerateArray().Should().Contain(diagnostic =>
-            diagnostic.GetProperty("message")
-                .GetString()!.Contains("DocumentHierarchy") &&
-            diagnostic.GetProperty("suggestion")
-                .GetString()!.Contains("authored memories"));
+            .EnumerateArray()
+            .Should()
+            .Contain(diagnostic =>
+                diagnostic.GetProperty("message")
+                    .GetString()!.Contains("DocumentHierarchy") &&
+                diagnostic.GetProperty("suggestion")
+                    .GetString()!.Contains("authored memories"));
         (await File.ReadAllBytesAsync(fixture.Workspace.DatabasePath, ct)).Should().Equal(before);
     }
 
@@ -109,20 +129,16 @@ public sealed class DoctorGraphStatsIntegrationTests
         using var fixture = new Fixture();
         var services = new ServiceCollection();
         fixture.AddGraphStats(services);
-        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true
-        });
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         var tool = McpServerTool.Create(
             SharpSenseMcpTools.graph_stats,
-            options: new McpServerToolCreateOptions
-            {
-                Services = provider
-            });
+            options: new McpServerToolCreateOptions { Services = provider });
 
         tool.ProtocolTool.Name.Should().Be("graph_stats");
         tool.ProtocolTool.InputSchema.GetProperty("properties")
-            .EnumerateObject().Should().BeEmpty();
+            .EnumerateObject()
+            .Should()
+            .BeEmpty();
         tool.ProtocolTool.Annotations!.ReadOnlyHint.Should().BeTrue();
 
         var result = await SharpSenseMcpTools.graph_stats(
@@ -149,7 +165,8 @@ public sealed class DoctorGraphStatsIntegrationTests
 
         try
         {
-            var address = app.Services.GetRequiredService<IServer>().Features
+            var address = app.Services.GetRequiredService<IServer>()
+                .Features
                 .Get<IServerAddressesFeature>()!.Addresses.Single();
             using var client = new HttpClient
             {
@@ -162,16 +179,27 @@ public sealed class DoctorGraphStatsIntegrationTests
             var graph = document.RootElement;
 
             graph.GetProperty("databaseState")
-                .GetString().Should().Be("missing");
+                .GetString()
+                .Should()
+                .Be("missing");
             graph.GetProperty("isIndexed")
-                .GetBoolean().Should().BeFalse();
+                .GetBoolean()
+                .Should()
+                .BeFalse();
             graph.GetProperty("codeNodeCount")
-                .GetInt64().Should().Be(0);
+                .GetInt64()
+                .Should()
+                .Be(0);
             graph.GetProperty("lastSuccessfulIndex").ValueKind.Should().Be(JsonValueKind.Null);
             graph.GetProperty("languages")
-                .GetArrayLength().Should().Be(0);
-            graph.GetProperty("diagnostics")[0].GetProperty("suggestion")
-                .GetString().Should().Contain("analyze");
+                .GetArrayLength()
+                .Should()
+                .Be(0);
+            graph.GetProperty("diagnostics")[0]
+                .GetProperty("suggestion")
+                .GetString()
+                .Should()
+                .Contain("analyze");
             Directory.GetFiles(fixture.Directory.FullName).Should().BeEmpty();
         }
         finally
@@ -184,7 +212,8 @@ public sealed class DoctorGraphStatsIntegrationTests
 
     private sealed class Fixture : IDisposable
     {
-        public DirectoryInfo Directory { get; } = System.IO.Directory.CreateTempSubdirectory("sharpsense-doctor-tests-");
+        public DirectoryInfo Directory { get; } =
+            System.IO.Directory.CreateTempSubdirectory("sharpsense-doctor-tests-");
 
         public IRepositoryWorkspace Workspace { get; }
 
@@ -211,9 +240,11 @@ public sealed class DoctorGraphStatsIntegrationTests
 
         public async Task CreateLegacyEnumDatabase(CancellationToken ct)
         {
-            await using var db = new SharpSenseDbContext(new DbContextOptionsBuilder<SharpSenseDbContext>()
-                .UseSqlite($"Data Source={Workspace.DatabasePath};Pooling=False")
-                .AddInterceptors(new SqlitePragmaInterceptor()).Options);
+            await using var db = new SharpSenseDbContext(
+                new DbContextOptionsBuilder<SharpSenseDbContext>()
+                    .UseSqlite($"Data Source={Workspace.DatabasePath};Pooling=False")
+                    .AddInterceptors(new SqlitePragmaInterceptor())
+                    .Options);
             await db.Database.MigrateAsync(ct);
             await db.Database.ExecuteSqlRawAsync(
                 """

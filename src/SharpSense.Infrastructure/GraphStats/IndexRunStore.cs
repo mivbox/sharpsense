@@ -42,8 +42,7 @@ internal sealed class IndexRunStore(IDbContextFactory<SharpSenseDbContext> dbCon
     {
         try
         {
-            return IndexRunSerialization.Deserialize(previousJson) is not
-            { } previous ||
+            return IndexRunSerialization.Deserialize(previousJson) is not { } previous ||
                 run.CompletedAt >= previous.CompletedAt;
         }
         catch (JsonException)

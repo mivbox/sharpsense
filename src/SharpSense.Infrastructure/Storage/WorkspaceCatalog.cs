@@ -16,10 +16,12 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
     private static readonly ILogger _logger = Log.ForContext<WorkspaceCatalog>();
     private readonly IFileSystem _fileSystem;
     private readonly object _deserializationGate = new();
+
     private readonly ISerializer _serializer = new SerializerBuilder()
         .WithNamingConvention(CamelCaseNamingConvention.Instance)
         .WithEnumNamingConvention(CamelCaseNamingConvention.Instance)
         .Build();
+
     private readonly IDeserializer _deserializer = new DeserializerBuilder()
         .WithNamingConvention(CamelCaseNamingConvention.Instance)
         .WithEnumNamingConvention(CamelCaseNamingConvention.Instance)
@@ -49,9 +51,10 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
             FileShare.ReadWrite | FileShare.Delete);
         using var reader = new StreamReader(stream);
         if (!Guid.TryParse(
-            reader.ReadToEnd()
-                .Trim(),
-            out var id) || id == Guid.Empty)
+                reader.ReadToEnd()
+                    .Trim(),
+                out var id) ||
+            id == Guid.Empty)
         {
             throw new InvalidOperationException(
                 $"Default workspace selection '{path}' is invalid. Run 'sharpsense workspace use <name-or-id>' to replace it, or pass --workspace explicitly.");
@@ -80,7 +83,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         if (!PathsEqual(expected.DirectoryPath, selection.DirectoryPath) ||
             !_fileSystem.File.Exists(expected.ConfigurationPath))
         {
-            throw new WorkspaceDefinitionChangedException("Workspace registration changed or belongs to another SharpSense home. Resolve the workspace again before indexing.");
+            throw new WorkspaceDefinitionChangedException(
+                "Workspace registration changed or belongs to another SharpSense home. Resolve the workspace again before indexing.");
         }
 
         var lease = WorkspaceIndexLease.Acquire(_fileSystem, expected.DirectoryPath, selection.Definition.Name);
@@ -88,7 +92,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         {
             var current = Read(expected.ConfigurationPath, selection.Definition.Id).Definition;
             var selected = selection.Definition;
-            if (current.Version != selected.Version || current.Id != selected.Id ||
+            if (current.Version != selected.Version ||
+                current.Id != selected.Id ||
                 !string.Equals(current.Name, selected.Name, StringComparison.Ordinal) ||
                 !PathsEqual(current.WorkspaceRoot, selected.WorkspaceRoot) ||
                 !current.Sources.SequenceEqual(selected.Sources))
@@ -130,7 +135,9 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
                 {
                     selections.Add(Read(configurationPath, id));
                 }
-                catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+                catch (Exception exception) when (exception is InvalidOperationException or
+                                                      IOException or
+                                                      UnauthorizedAccessException)
                 {
                     // Malformed YAML can include private source content in its exception.
                     // Report only the affected registration and safe failure category.
@@ -205,7 +212,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
             "workspace.yaml");
         if (!_fileSystem.File.Exists(configurationPath))
         {
-            throw new KeyNotFoundException($"Workspace '{id:D}' was not found. Run 'sharpsense workspace list' to see registered workspaces.");
+            throw new KeyNotFoundException(
+                $"Workspace '{id:D}' was not found. Run 'sharpsense workspace list' to see registered workspaces.");
         }
 
         return Read(configurationPath, id);
@@ -279,7 +287,10 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         return CreateSelection(selection.Definition);
     }
 
-    public WorkspaceSelection Update(string nameOrId, string name, IEnumerable<WorkspaceSource> sources)
+    public WorkspaceSelection Update(
+        string nameOrId,
+        string name,
+        IEnumerable<WorkspaceSource> sources)
     {
         ValidateName(name);
         ArgumentNullException.ThrowIfNull(sources);
@@ -344,7 +355,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         var workspaceRoot = selections[0].Definition.WorkspaceRoot;
         if (selections.Any(selection => !PathsEqual(selection.Workspace.RootPath, workspaceRoot)))
         {
-            throw new InvalidOperationException("Workspaces can only be merged when they have the same workspace root.");
+            throw new InvalidOperationException(
+                "Workspaces can only be merged when they have the same workspace root.");
         }
 
         EnsureNameAvailable(name.Trim(), existing);
@@ -378,17 +390,20 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
             WorkspaceYamlDefinition document;
             lock (_deserializationGate)
             {
-                document = _deserializer.Deserialize<WorkspaceYamlDefinition>(reader)
-                    ?? throw new InvalidOperationException("Workspace configuration is empty.");
+                document = _deserializer.Deserialize<WorkspaceYamlDefinition>(reader) ??
+                    throw new InvalidOperationException("Workspace configuration is empty.");
             }
 
-            if (document.RepositoryRoot is { } legacyRoot && document.WorkspaceRoot is { } workspaceRoot &&
-                (!_fileSystem.Path.IsPathRooted(legacyRoot) || !_fileSystem.Path.IsPathRooted(workspaceRoot) ||
-                 !PathsEqual(
-                     RepositoryWorkspace.NormalizeRootPath(legacyRoot, _fileSystem),
-                     RepositoryWorkspace.NormalizeRootPath(workspaceRoot, _fileSystem))))
+            if (document.RepositoryRoot is { } legacyRoot &&
+                document.WorkspaceRoot is { } workspaceRoot &&
+                (!_fileSystem.Path.IsPathRooted(legacyRoot) ||
+                    !_fileSystem.Path.IsPathRooted(workspaceRoot) ||
+                    !PathsEqual(
+                        RepositoryWorkspace.NormalizeRootPath(legacyRoot, _fileSystem),
+                        RepositoryWorkspace.NormalizeRootPath(workspaceRoot, _fileSystem))))
             {
-                throw new InvalidOperationException("Workspace workspaceRoot and legacy repositoryRoot must identify the same absolute directory.");
+                throw new InvalidOperationException(
+                    "Workspace workspaceRoot and legacy repositoryRoot must identify the same absolute directory.");
             }
 
             var definition = new WorkspaceDefinition
@@ -408,7 +423,11 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
 
             return CreateSelection(definition);
         }
-        catch (Exception exception) when (exception is YamlException or ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is YamlException or
+                                              ArgumentException or
+                                              InvalidOperationException or
+                                              IOException or
+                                              UnauthorizedAccessException)
         {
             throw new InvalidOperationException(
                 $"Workspace configuration '{configurationPath}' is invalid: {exception.Message}",
@@ -435,7 +454,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
     {
         if (definition.Version != 1)
         {
-            throw new InvalidOperationException($"Workspace version '{definition.Version}' is unsupported; expected version 1.");
+            throw new InvalidOperationException(
+                $"Workspace version '{definition.Version}' is unsupported; expected version 1.");
         }
 
         if (definition.Id == Guid.Empty)
@@ -483,8 +503,9 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
             ArgumentException.ThrowIfNullOrWhiteSpace(source.Path);
             var path = source.Path.Trim()
                 .Replace('\\', '/');
-            if (path.Contains('\0') || path.Split('/')
-                .Contains("..", StringComparer.Ordinal))
+            if (path.Contains('\0') ||
+                path.Split('/')
+                    .Contains("..", StringComparer.Ordinal))
             {
                 throw new ArgumentException(
                     $"Workspace source '{path}' must stay inside the workspace root.",
@@ -513,29 +534,34 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         return normalized.ToArray();
     }
 
-    private void ValidateSourceTarget(WorkspaceSourceKind kind, string fullPath, bool requireExistingSources)
+    private void ValidateSourceTarget(
+        WorkspaceSourceKind kind,
+        string fullPath,
+        bool requireExistingSources)
     {
         var extension = _fileSystem.Path.GetExtension(fullPath);
         if (kind == WorkspaceSourceKind.CSharp &&
-            !new[]
-            { ".csproj", ".sln", ".slnx" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
+            !new[] { ".csproj", ".sln", ".slnx" }.Contains(extension, StringComparer.OrdinalIgnoreCase))
         {
             throw new ArgumentException($"C# source '{fullPath}' must be a .csproj, .sln, or .slnx file.");
         }
 
         if (requireExistingSources &&
             ((kind == WorkspaceSourceKind.CSharp && !_fileSystem.File.Exists(fullPath)) ||
-             (kind == WorkspaceSourceKind.TypeScript && !_fileSystem.File.Exists(fullPath) && !_fileSystem.Directory.Exists(fullPath))))
+                (kind == WorkspaceSourceKind.TypeScript &&
+                    !_fileSystem.File.Exists(fullPath) &&
+                    !_fileSystem.Directory.Exists(fullPath))))
         {
             throw new FileNotFoundException(
                 $"Workspace source '{fullPath}' was not found.",
                 fullPath);
         }
 
-        if (kind == WorkspaceSourceKind.TypeScript && _fileSystem.File.Exists(fullPath) &&
+        if (kind == WorkspaceSourceKind.TypeScript &&
+            _fileSystem.File.Exists(fullPath) &&
             (!string.Equals(extension, ".json", StringComparison.OrdinalIgnoreCase) ||
-             !_fileSystem.Path.GetFileName(fullPath)
-                 .StartsWith("tsconfig", StringComparison.OrdinalIgnoreCase)))
+                !_fileSystem.Path.GetFileName(fullPath)
+                    .StartsWith("tsconfig", StringComparison.OrdinalIgnoreCase)))
         {
             throw new ArgumentException($"TypeScript source '{fullPath}' must be a directory or a tsconfig JSON file.");
         }
@@ -545,8 +571,11 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         var trimmed = name.Trim();
-        if (trimmed.Length > 100 || trimmed.Any(char.IsControl) || trimmed.IndexOfAny(['/', '\\']) >= 0 ||
-            trimmed is "." or ".." || Guid.TryParse(trimmed, out _))
+        if (trimmed.Length > 100 ||
+            trimmed.Any(char.IsControl) ||
+            trimmed.IndexOfAny(['/', '\\']) >= 0 ||
+            trimmed is "." or ".." ||
+            Guid.TryParse(trimmed, out _))
         {
             throw new ArgumentException(
                 "Workspace name must be at most 100 characters, contain no path separators or control characters, and not be a GUID.",
@@ -574,8 +603,10 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
         return matches.Length switch
         {
             1 => matches[0],
-            0 => throw new InvalidOperationException($"Workspace '{selector}' was not found. Run 'sharpsense workspace list' to see registered workspaces."),
-            _ => throw new InvalidOperationException($"Workspace name '{selector}' is ambiguous. Select a workspace by ID from 'sharpsense workspace list'.")
+            0 => throw new InvalidOperationException(
+                $"Workspace '{selector}' was not found. Run 'sharpsense workspace list' to see registered workspaces."),
+            _ => throw new InvalidOperationException(
+                $"Workspace name '{selector}' is ambiguous. Select a workspace by ID from 'sharpsense workspace list'.")
         };
     }
 
@@ -587,7 +618,8 @@ internal sealed class WorkspaceCatalog : IWorkspaceCatalog
                 name,
                 StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException($"Workspace '{name}' already exists. Choose another name or add sources to the existing workspace.");
+            throw new InvalidOperationException(
+                $"Workspace '{name}' already exists. Choose another name or add sources to the existing workspace.");
         }
     }
 

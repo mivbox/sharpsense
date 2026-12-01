@@ -74,14 +74,19 @@ public sealed class MemoryIdentityRegressionTests
         var projectId = ProjectId.CreateNewId();
         var secondDocument = DocumentId.CreateNewId(projectId);
         var solution = workspace.CurrentSolution
-            .AddProject(ProjectInfo.Create(projectId, VersionStamp.Create(), "App", "App", LanguageNames.CSharp, filePath: "/repo/App.csproj"))
+            .AddProject(
+                ProjectInfo.Create(
+                    projectId,
+                    VersionStamp.Create(),
+                    "App",
+                    "App",
+                    LanguageNames.CSharp,
+                    filePath: "/repo/App.csproj"))
             .AddMetadataReference(projectId, MetadataReference.CreateFromFile(typeof(object).Assembly.Location))
             .AddDocument(DocumentId.CreateNewId(projectId), "A.cs", SourceText.From(firstPart), filePath: "/repo/A.cs")
             .AddDocument(secondDocument, "B.cs", SourceText.From(secondPart), filePath: "/repo/B.cs");
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/App.csproj"] = new("<Project />")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData> { ["/repo/App.csproj"] = new("<Project />") });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
         var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
@@ -99,10 +104,14 @@ public sealed class MemoryIdentityRegressionTests
         attached.IsSuccess.Should().BeTrue();
 
         var triviaOnly = solution.WithDocumentText(secondDocument, SourceText.From("// comment\n" + secondPart));
-        await repository.ReplaceWorkspace(Map(await engine.Extract("/repo/App.csproj", triviaOnly, repositoryWorkspace, ct: ct)), ct);
+        await repository.ReplaceWorkspace(
+            Map(await engine.Extract("/repo/App.csproj", triviaOnly, repositoryWorkspace, ct: ct)),
+            ct);
         (await store.GetMemory(attached.Value.Id, ct))!.IsStale.Should().BeFalse();
         var changed = solution.WithDocumentText(secondDocument, SourceText.From(changedPart));
-        await repository.ReplaceWorkspace(Map(await engine.Extract("/repo/App.csproj", changed, repositoryWorkspace, ct: ct)), ct);
+        await repository.ReplaceWorkspace(
+            Map(await engine.Extract("/repo/App.csproj", changed, repositoryWorkspace, ct: ct)),
+            ct);
 
         var memory = await store.GetMemory(attached.Value.Id, ct);
         memory.Should().NotBeNull();
@@ -122,10 +131,11 @@ public sealed class MemoryIdentityRegressionTests
             new(UseMigrations: true));
         var dbFactory = factory.CreateDbContextFactory();
         var repository = new KnowledgeGraphRepository(dbFactory);
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/Guide.md"] = new("# Guide\nOriginal content.\n\n# Unchanged\nStable content.")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                ["/repo/Guide.md"] = new("# Guide\nOriginal content.\n\n# Unchanged\nStable content.")
+            });
         var workspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
         var files = new Mock<IWorkspaceFileDiscoverer>(MockBehavior.Strict);
         files
@@ -161,8 +171,11 @@ public sealed class MemoryIdentityRegressionTests
 
         var current = await store.GetMemory(memory.Id, ct);
         current.Should().NotBeNull();
-        (await store.GetNodeMemories([nodeId], null, ct))[nodeId].Should().ContainSingle()
-            .Which.Id.Should().Be(memory.Id);
+        (await store.GetNodeMemories([nodeId], null, ct))[nodeId]
+            .Should()
+            .ContainSingle()
+            .Which.Id.Should()
+            .Be(memory.Id);
         current!.Content.Should().Be(memory.Content);
         current.IsStale.Should().Be(expectedStale);
     }
@@ -179,23 +192,25 @@ public sealed class MemoryIdentityRegressionTests
         using var workspace = new AdhocWorkspace();
         var projectId = ProjectId.CreateNewId();
         var documentId = DocumentId.CreateNewId(projectId);
-        var solution = workspace.CurrentSolution.AddProject(ProjectInfo.Create(
-            projectId,
-            VersionStamp.Create(),
-            "App",
-            "App",
-            LanguageNames.CSharp,
-            filePath: "/repo/App.csproj"))
+        var solution = workspace.CurrentSolution.AddProject(
+                ProjectInfo.Create(
+                    projectId,
+                    VersionStamp.Create(),
+                    "App",
+                    "App",
+                    LanguageNames.CSharp,
+                    filePath: "/repo/App.csproj"))
             .AddMetadataReference(projectId, MetadataReference.CreateFromFile(typeof(object).Assembly.Location))
             .AddDocument(
                 documentId,
                 "Widget.cs",
                 SourceText.From("public class Widget<T> { public T Echo(T value) => value; }"),
                 filePath: "/repo/Widget.cs");
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
+            });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
         var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
@@ -225,13 +240,15 @@ public sealed class MemoryIdentityRegressionTests
         foreach (var nodeId in originalIds.Values)
         {
             (await store.AttachMemory(
-                nodeId,
-                $"Authored context for {nodeId}",
-                ["identity"],
-                MemoryIntent.Invariant,
-                ct))
-                .IsSuccess.Should().BeTrue();
+                    nodeId,
+                    $"Authored context for {nodeId}",
+                    ["identity"],
+                    MemoryIntent.Invariant,
+                    ct))
+                .IsSuccess.Should()
+                .BeTrue();
         }
+
         var originalMemories = await db.MemoryNodes
             .AsNoTracking()
             .ToArrayAsync(ct);
@@ -241,7 +258,9 @@ public sealed class MemoryIdentityRegressionTests
             SourceText.From("public class Widget<U> { public U Echo(U value) => value; }"));
         var changed = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
         changed.CodeNodes
-            .Select(node => node.CanonicalId).Should().BeEquivalentTo(initial.CodeNodes.Select(node => node.CanonicalId));
+            .Select(node => node.CanonicalId)
+            .Should()
+            .BeEquivalentTo(initial.CodeNodes.Select(node => node.CanonicalId));
         await repository.ReplaceWorkspace(Map(changed), ct);
 
         db.ChangeTracker.Clear();
@@ -261,8 +280,9 @@ public sealed class MemoryIdentityRegressionTests
         currentNames.Values.Should().Contain("Widget<U>");
         currentNames.Values.Should().NotIntersectWith(originalNames.Values);
         (await db.MemoryNodes
-            .AsNoTracking()
-            .ToArrayAsync(ct)).Should().BeEquivalentTo(originalMemories);
+                .AsNoTracking()
+                .ToArrayAsync(ct)).Should()
+            .BeEquivalentTo(originalMemories);
 
         var memoriesByNode = await store.GetNodeMemories(originalIds.Values.ToArray(), [MemoryIntent.Invariant], ct);
         var memoriesById = await store.GetMemories(
@@ -280,17 +300,20 @@ public sealed class MemoryIdentityRegressionTests
             memoriesById[memory.Id].Should().BeEquivalentTo(single);
             memoriesByNode[memory.TargetCodeNodeId].Should().ContainSingle().Which.Should().BeEquivalentTo(single);
         }
+
         (await db.Database.SqlQuery<string>($"SELECT FullyQualifiedName AS Value FROM CodeNodeSearch")
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo(currentNames.Values);
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo(currentNames.Values);
 
         // Stable names and IDs remain idempotent on another full parse.
         await repository.ReplaceWorkspace(
             Map(await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct)),
             ct);
         (await db.MemoryNodes
-            .AsNoTracking()
-            .ToArrayAsync(ct)).Should().BeEquivalentTo(originalMemories);
+                .AsNoTracking()
+                .ToArrayAsync(ct)).Should()
+            .BeEquivalentTo(originalMemories);
         await repository.ReplaceWorkspace(new([], [], [], []), ct);
         (await db.MemoryNodes.CountAsync(ct)).Should().Be(0);
     }

@@ -4,10 +4,9 @@ public class ExportAssignment(
     NodeArray<IModifierLike>? modifiers,
     bool isExportEquals,
     IExpression? expression)
-
     : DeclarationStatement<IDeclarationName>(SyntaxKind.ExportAssignment, name: null),
-    IGetRestChildren,
-    IHasModifiers
+      IGetRestChildren,
+      IHasModifiers
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

@@ -7,10 +7,19 @@ namespace SharpSense.Cli.Workspaces;
 internal interface IWorkspaceInteractions
 {
     bool IsInteractive { get; }
+
     Task<WorkspaceSelection?> SelectWorkspace(IReadOnlyList<WorkspaceSelection> choices, CancellationToken ct);
+
     Task<string> ReadName(string? current, CancellationToken ct);
+
     Task<string> ReadWorkspaceRoot(string current, CancellationToken ct);
+
     Task<IReadOnlyList<WorkspaceSource>> SelectSources(string root, CancellationToken ct);
+
     Task<bool> Confirm(string message, CancellationToken ct);
-    void ShowConfiguration(string name, string root, IReadOnlyList<WorkspaceSource> sources);
+
+    void ShowConfiguration(
+        string name,
+        string root,
+        IReadOnlyList<WorkspaceSource> sources);
 }

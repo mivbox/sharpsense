@@ -28,8 +28,10 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
 
     private static HashSet<string> LoadKnownMigrations()
     {
-        using var context = new SharpSenseDbContext(new DbContextOptionsBuilder<SharpSenseDbContext>()
-            .UseSqlite("Data Source=:memory:").Options);
+        using var context = new SharpSenseDbContext(
+            new DbContextOptionsBuilder<SharpSenseDbContext>()
+                .UseSqlite("Data Source=:memory:")
+                .Options);
 
         return context.Database.GetMigrations()
             .ToHashSet(StringComparer.Ordinal);
@@ -77,8 +79,9 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
                 transaction,
                 "SELECT MigrationId FROM __EFMigrationsHistory;",
                 ct);
-            if (appliedMigrations.Count == 0 || appliedMigrations
-                .Any(migration => !_knownMigrations.Contains(migration)))
+            if (appliedMigrations.Count == 0 ||
+                appliedMigrations
+                    .Any(migration => !_knownMigrations.Contains(migration)))
             {
                 return Incompatible("The database contains migration history that this version does not recognize.");
             }
@@ -93,11 +96,13 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
             var state = _knownMigrations.SetEquals(appliedMigrations) ? "ready" : "upgrade_required";
             if (state == "upgrade_required")
             {
-                diagnostics.Add(new(
-                    "schema_upgrade_required",
-                    "warning",
-                    "The index uses an earlier supported database schema.",
-                    Suggestion: "Back up the database, then run 'sharpsense analyze --workspace <name>' to apply pending migrations and refresh the index."));
+                diagnostics.Add(
+                    new(
+                        "schema_upgrade_required",
+                        "warning",
+                        "The index uses an earlier supported database schema.",
+                        Suggestion:
+                        "Back up the database, then run 'sharpsense analyze --workspace <name>' to apply pending migrations and refresh the index."));
             }
 
             var counts = await ReadCounts(connection, transaction, ct);
@@ -110,20 +115,23 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
 
             if (history.LastSuccessfulIndex is null && counts.CodeNodes > 0)
             {
-                diagnostics.Add(new(
-                    "index_history_unavailable",
-                    "info",
-                    "The graph exists, but its last successful indexing time was not recorded.",
-                    Suggestion: "Run indexing once with this version to record timings and diagnostic history."));
+                diagnostics.Add(
+                    new(
+                        "index_history_unavailable",
+                        "info",
+                        "The graph exists, but its last successful indexing time was not recorded.",
+                        Suggestion: "Run indexing once with this version to record timings and diagnostic history."));
             }
 
             if (counts.CodeNodes == 0)
             {
-                diagnostics.Add(new(
-                    "index_empty",
-                    "warning",
-                    "The database contains no indexed code or document nodes.",
-                    Suggestion: "Run 'sharpsense analyze --workspace <name>' and check its selected sources and exclusions."));
+                diagnostics.Add(
+                    new(
+                        "index_empty",
+                        "warning",
+                        "The database contains no indexed code or document nodes.",
+                        Suggestion:
+                        "Run 'sharpsense analyze --workspace <name>' and check its selected sources and exclusions."));
             }
 
             return new GraphStatsSnapshot(
@@ -158,7 +166,8 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
                     "database_unreadable",
                     "error",
                     "The database could not be opened or read safely.",
-                    Suggestion: "Check database permissions, available disk space, and whether another process holds a lock. Preserve a backup before attempting recovery."));
+                    Suggestion:
+                    "Check database permissions, available disk space, and whether another process holds a lock. Preserve a backup before attempting recovery."));
         }
     }
 
@@ -169,7 +178,8 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
                 "database_incompatible",
                 "error",
                 message,
-                Suggestion: "The database has been preserved. Back it up and export authored memories using a compatible SharpSense version before rebuilding the index."));
+                Suggestion:
+                "The database has been preserved. Back it up and export authored memories using a compatible SharpSense version before rebuilding the index."));
 
     private GraphStatsSnapshot Empty(string state, IndexDiagnostic diagnostic)
         => new(
@@ -237,14 +247,14 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT (SELECT COUNT(*) FROM GraphNodes),
-                   (SELECT COUNT(*) FROM CodeNodes),
-                   (SELECT COUNT(*) FROM DependencyEdges),
-                   (SELECT COUNT(*) FROM Documents),
-                   (SELECT COUNT(*) FROM ProjectNodes),
-                   (SELECT COUNT(*) FROM CodeNodes WHERE length(VectorEmbedding) > 0),
-                   (SELECT COUNT(*) FROM MemoryNodes);
-            """;
+                              SELECT (SELECT COUNT(*) FROM GraphNodes),
+                                     (SELECT COUNT(*) FROM CodeNodes),
+                                     (SELECT COUNT(*) FROM DependencyEdges),
+                                     (SELECT COUNT(*) FROM Documents),
+                                     (SELECT COUNT(*) FROM ProjectNodes),
+                                     (SELECT COUNT(*) FROM CodeNodes WHERE length(VectorEmbedding) > 0),
+                                     (SELECT COUNT(*) FROM MemoryNodes);
+                              """;
         await using var reader = await command.ExecuteReaderAsync(ct);
         await reader.ReadAsync(ct);
 
@@ -266,23 +276,23 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
-            SELECT CASE lower(d.Extension)
-                       WHEN '.cs' THEN 'C#'
-                       WHEN '.ts' THEN 'TypeScript'
-                       WHEN '.tsx' THEN 'TSX'
-                       WHEN '.md' THEN 'Markdown'
-                       WHEN '.markdown' THEN 'Markdown'
-                       WHEN '.mdown' THEN 'Markdown'
-                       WHEN '.mkd' THEN 'Markdown'
-                       ELSE 'Other'
-                   END AS Language,
-                   COUNT(DISTINCT d.Id), COUNT(c.Id),
-                   SUM(CASE WHEN length(c.VectorEmbedding) > 0 THEN 1 ELSE 0 END)
-            FROM Documents d
-            LEFT JOIN CodeNodes c ON c.DocumentId = d.Id
-            GROUP BY Language
-            ORDER BY Language;
-            """;
+                              SELECT CASE lower(d.Extension)
+                                         WHEN '.cs' THEN 'C#'
+                                         WHEN '.ts' THEN 'TypeScript'
+                                         WHEN '.tsx' THEN 'TSX'
+                                         WHEN '.md' THEN 'Markdown'
+                                         WHEN '.markdown' THEN 'Markdown'
+                                         WHEN '.mdown' THEN 'Markdown'
+                                         WHEN '.mkd' THEN 'Markdown'
+                                         ELSE 'Other'
+                                     END AS Language,
+                                     COUNT(DISTINCT d.Id), COUNT(c.Id),
+                                     SUM(CASE WHEN length(c.VectorEmbedding) > 0 THEN 1 ELSE 0 END)
+                              FROM Documents d
+                              LEFT JOIN CodeNodes c ON c.DocumentId = d.Id
+                              GROUP BY Language
+                              ORDER BY Language;
+                              """;
         var languages = new List<LanguageStats>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
@@ -318,7 +328,8 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT substr(LastSuccessfulIndexJson, 1, $limit), substr(LastAttemptJson, 1, $limit) FROM IndexRunState WHERE Id = 1;";
+        command.CommandText =
+            "SELECT substr(LastSuccessfulIndexJson, 1, $limit), substr(LastAttemptJson, 1, $limit) FROM IndexRunState WHERE Id = 1;";
         command.Parameters.AddWithValue("$limit", IndexRunSerialization.MaximumJsonLength + 1);
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct))
@@ -355,11 +366,12 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
         {
             if (diagnostics.Count == 0)
             {
-                diagnostics.Add(new(
-                    "index_history_unreadable",
-                    "warning",
-                    "Stored indexing history could not be read; graph counts remain available.",
-                    Suggestion: "Run indexing again to refresh the bounded diagnostic history."));
+                diagnostics.Add(
+                    new(
+                        "index_history_unreadable",
+                        "warning",
+                        "Stored indexing history could not be read; graph counts remain available.",
+                        Suggestion: "Run indexing again to refresh the bounded diagnostic history."));
             }
         }
     }

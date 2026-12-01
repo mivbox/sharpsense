@@ -53,7 +53,8 @@ internal sealed class ExecuteCommand : AbstractAsyncCommand<ExecuteCommand.Setti
         CancellationToken ct)
     {
         await using var scope = host.Services.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>();
+        var handler = scope.ServiceProvider
+            .GetRequiredService<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>();
         var result = await handler.Handle(new ExecuteProcessCommand(settings.Command, settings.Query), ct);
 
         if (result.IsFailed)

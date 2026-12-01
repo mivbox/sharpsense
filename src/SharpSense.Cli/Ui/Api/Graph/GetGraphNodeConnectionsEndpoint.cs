@@ -29,11 +29,12 @@ internal static class GetGraphNodeConnectionsEndpoint
         bool? includeTotal,
         IQueryHandler<GetGraphNodeConnectionsQuery, GraphNodeConnectionsPage> handler,
         CancellationToken ct) => await handler.Handle(
-            new GetGraphNodeConnectionsQuery(new GraphNodeConnectionsRequest(
+        new GetGraphNodeConnectionsQuery(
+            new GraphNodeConnectionsRequest(
                 nodeId,
                 pageSize ?? 100,
                 cursor,
                 revision,
                 includeTotal ?? false)),
-            ct);
+        ct);
 }

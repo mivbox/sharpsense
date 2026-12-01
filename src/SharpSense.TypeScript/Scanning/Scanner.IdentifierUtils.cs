@@ -4,7 +4,9 @@ internal sealed partial class Scanner
 {
     private static bool IsIdentifierStart(int ch, ScriptTarget _)
     {
-        return IsASCIILetter(ch) || ch == '$' || ch == '_' ||
+        return IsASCIILetter(ch) ||
+            ch == '$' ||
+            ch == '_' ||
             (ch > CharacterCodes.MaxAsciiCharacter && IsUnicodeIdentifierStart(ch));
     }
 
@@ -13,7 +15,8 @@ internal sealed partial class Scanner
         ScriptTarget _,
         LanguageVariant identifierVariant = LanguageVariant.Standard)
     {
-        return IsWordCharacter(ch) || ch == '$' ||
+        return IsWordCharacter(ch) ||
+            ch == '$' ||
             // "-" and ":" are valid in JSX Identifiers
             (identifierVariant == LanguageVariant.JSX && (ch == CharacterCodes.Minus || ch == CharacterCodes.Colon)) ||
             (ch > CharacterCodes.MaxAsciiCharacter && IsUnicodeIdentifierPart(ch));
@@ -41,8 +44,7 @@ internal sealed partial class Scanner
             return CharacterCodes.EndOfFile;
         }
 
-        if (pos < s.Length - 1 &&
-            char.IsSurrogatePair(s, pos))
+        if (pos < s.Length - 1 && char.IsSurrogatePair(s, pos))
         {
             return char.ConvertToUtf32(s, pos);
         }

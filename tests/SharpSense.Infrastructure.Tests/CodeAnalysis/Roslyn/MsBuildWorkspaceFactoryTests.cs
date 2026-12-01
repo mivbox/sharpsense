@@ -21,7 +21,8 @@ public sealed class MsBuildWorkspaceFactoryTests
     [Fact]
     public async Task WhenProjectPromotesAuditWarning_ThenAnalysisKeepsWarningWithoutChangingProject()
     {
-        using var fixture = new WarningProject("""
+        using var fixture = new WarningProject(
+            """
             <Warning Code="NU1904" Text="Synthetic critical audit warning." />
             """);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
@@ -30,11 +31,14 @@ public sealed class MsBuildWorkspaceFactoryTests
         var result = await loader.Load(fixture.ProjectPath, TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue(string.Join("; ", result.Errors.Select(error => error.Message)));
-        result.Value.Diagnostics.Should().Contain(diagnostic =>
-            diagnostic.Contains("MSBuild warning NU1904", StringComparison.Ordinal) &&
-            diagnostic.Contains("Synthetic critical audit warning", StringComparison.Ordinal));
+        result.Value.Diagnostics.Should()
+            .Contain(diagnostic =>
+                diagnostic.Contains("MSBuild warning NU1904", StringComparison.Ordinal) &&
+                diagnostic.Contains("Synthetic critical audit warning", StringComparison.Ordinal));
         result.Value.Solution.Projects
-            .SelectMany(project => project.Documents).Should().Contain(document => document.Name == "Feature.cs");
+            .SelectMany(project => project.Documents)
+            .Should()
+            .Contain(document => document.Name == "Feature.cs");
         File.ReadAllText(fixture.ProjectPath).Should().Be(projectBefore);
     }
 
@@ -47,14 +51,15 @@ public sealed class MsBuildWorkspaceFactoryTests
         using var fixture = new WarningProject();
         await fixture.Restore(ct);
         var assets = JsonNode.Parse(File.ReadAllText(fixture.AssetsPath))!.AsObject();
-        assets["logs"] = new JsonArray(new JsonObject
-        {
-            ["code"] = "NU1904",
-            ["level"] = level,
-            ["message"] = "Synthetic cached critical audit diagnostic.",
-            ["libraryId"] = "Fixture.Vulnerable",
-            ["targetGraphs"] = new JsonArray("net10.0")
-        });
+        assets["logs"] = new JsonArray(
+            new JsonObject
+            {
+                ["code"] = "NU1904",
+                ["level"] = level,
+                ["message"] = "Synthetic cached critical audit diagnostic.",
+                ["libraryId"] = "Fixture.Vulnerable",
+                ["targetGraphs"] = new JsonArray("net10.0")
+            });
         File.WriteAllText(fixture.AssetsPath, assets.ToJsonString());
         var assetsBefore = File.ReadAllText(fixture.AssetsPath);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
@@ -65,16 +70,18 @@ public sealed class MsBuildWorkspaceFactoryTests
         var diagnostics = result.IsSuccess
             ? result.Value.Diagnostics
             : result.Errors.Select(error => error.Message);
-        diagnostics.Should().Contain(diagnostic =>
-            diagnostic.Contains("NU1904", StringComparison.Ordinal) &&
-            diagnostic.Contains("Synthetic cached critical audit diagnostic", StringComparison.Ordinal));
+        diagnostics.Should()
+            .Contain(diagnostic =>
+                diagnostic.Contains("NU1904", StringComparison.Ordinal) &&
+                diagnostic.Contains("Synthetic cached critical audit diagnostic", StringComparison.Ordinal));
         File.ReadAllText(fixture.AssetsPath).Should().Be(assetsBefore);
     }
 
     [Fact]
     public async Task WhenProjectReportsGenuineError_ThenAnalysisStillFails()
     {
-        using var fixture = new WarningProject("""
+        using var fixture = new WarningProject(
+            """
             <Error Code="SSFIXTURE001" Text="Required project input is unavailable." />
             """);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
@@ -82,15 +89,17 @@ public sealed class MsBuildWorkspaceFactoryTests
         var result = await loader.Load(fixture.ProjectPath, TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains(
-            "Required project input is unavailable",
-            StringComparison.Ordinal));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains(
+                "Required project input is unavailable",
+                StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task WhenWarningAndErrorHaveSameMessage_ThenWarningCannotHideFailure()
     {
-        using var fixture = new WarningProject("""
+        using var fixture = new WarningProject(
+            """
             <Warning Code="NU1904" Text="Shared diagnostic message." />
             <Error Code="SSFIXTURE002" Text="Shared diagnostic message." />
             """);
@@ -109,9 +118,10 @@ public sealed class MsBuildWorkspaceFactoryTests
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
 
         await ((Func<Task>)(() =>
-            loader.Load(
-                fixture.ProjectPath,
-                new CancellationToken(canceled: true)))).Should().ThrowAsync<OperationCanceledException>();
+                loader.Load(
+                    fixture.ProjectPath,
+                    new CancellationToken(canceled: true)))).Should()
+            .ThrowAsync<OperationCanceledException>();
     }
 
     [Fact]
@@ -126,8 +136,11 @@ public sealed class MsBuildWorkspaceFactoryTests
             Directory.Exists(directory).Should().BeTrue();
             if (!OperatingSystem.IsWindows())
             {
-                File.GetUnixFileMode(directory).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+                File.GetUnixFileMode(directory)
+                    .Should()
+                    .Be(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
+
             File.WriteAllText(Path.Combine(directory, "temporary.binlog"), "fixture");
         }
 
@@ -158,7 +171,9 @@ public sealed class MsBuildWorkspaceFactoryTests
         var project = result.Value.Solution.Projects.Should().ContainSingle().Which;
         var compilation = await project.GetCompilationAsync(TestContext.Current.CancellationToken);
         compilation.Should().NotBeNull();
-        compilation.GetDiagnostics(TestContext.Current.CancellationToken).Should().Contain(diagnostic => diagnostic.Id == "CS0103" && diagnostic.Severity == DiagnosticSeverity.Error);
+        compilation.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Should()
+            .Contain(diagnostic => diagnostic.Id == "CS0103" && diagnostic.Severity == DiagnosticSeverity.Error);
         var workspace = new RepositoryWorkspace(
             fixture.RootPath,
             Path.Combine(fixture.RootPath, "unused.db"),
@@ -171,10 +186,17 @@ public sealed class MsBuildWorkspaceFactoryTests
             workspace,
             ct: TestContext.Current.CancellationToken);
 
-        var caller = graph.CodeNodes.Should().ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Caller()").Which;
-        var callee = graph.CodeNodes.Should().ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Known()").Which;
-        graph.Edges.Should().Contain(edge => edge.CallerId == caller.CanonicalId &&
-            edge.CalleeId == callee.CanonicalId && edge.EdgeType == EdgeType.MethodCall);
+        var caller = graph.CodeNodes.Should()
+            .ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Caller()")
+            .Which;
+        var callee = graph.CodeNodes.Should()
+            .ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Known()")
+            .Which;
+        graph.Edges.Should()
+            .Contain(edge
+                => edge.CallerId == caller.CanonicalId &&
+                edge.CalleeId == callee.CanonicalId &&
+                edge.EdgeType == EdgeType.MethodCall);
     }
 
     [Fact]
@@ -209,12 +231,12 @@ public sealed class MsBuildWorkspaceFactoryTests
                 .Replace(
                     "</Project>",
                     """
-              <ItemGroup>
-                <Compile Remove="Dependency/**/*.cs" />
-                <ProjectReference Include="Dependency/Dependency.csproj" />
-              </ItemGroup>
-            </Project>
-            """));
+                      <ItemGroup>
+                        <Compile Remove="Dependency/**/*.cs" />
+                        <ProjectReference Include="Dependency/Dependency.csproj" />
+                      </ItemGroup>
+                    </Project>
+                    """));
         await fixture.Restore(ct);
         var fileSystem = new FileSystem();
         var repository = new RepositoryWorkspace(
@@ -236,10 +258,17 @@ public sealed class MsBuildWorkspaceFactoryTests
         await fixture.Build(ct);
         var after = await Extract();
 
-        var caller = before.CodeNodes.Should().ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Run()").Which;
-        var callee = before.CodeNodes.Should().ContainSingle(node => node.FullyQualifiedName == "Dependency.Target.Get()").Which;
-        before.Edges.Should().Contain(edge => edge.CallerId == caller.CanonicalId &&
-            edge.CalleeId == callee.CanonicalId && edge.EdgeType == EdgeType.MethodCall);
+        var caller = before.CodeNodes.Should()
+            .ContainSingle(node => node.FullyQualifiedName == "Fixture.Feature.Run()")
+            .Which;
+        var callee = before.CodeNodes.Should()
+            .ContainSingle(node => node.FullyQualifiedName == "Dependency.Target.Get()")
+            .Which;
+        before.Edges.Should()
+            .Contain(edge
+                => edge.CallerId == caller.CanonicalId &&
+                edge.CalleeId == callee.CanonicalId &&
+                edge.EdgeType == EdgeType.MethodCall);
         after.CodeNodes.Should().Contain(node => node.CanonicalId == callee.CanonicalId);
         after.Edges.Should().BeEquivalentTo(before.Edges);
     }
@@ -250,13 +279,13 @@ public sealed class MsBuildWorkspaceFactoryTests
         var ct = TestContext.Current.CancellationToken;
         using var fixture = new WarningProject();
         const string projectXml = """
-            <Project Sdk="Microsoft.NET.Sdk">
-              <PropertyGroup>
-                <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
-                <LangVersion>latest</LangVersion>
-              </PropertyGroup>
-            </Project>
-            """;
+                                  <Project Sdk="Microsoft.NET.Sdk">
+                                    <PropertyGroup>
+                                      <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
+                                      <LangVersion>latest</LangVersion>
+                                    </PropertyGroup>
+                                  </Project>
+                                  """;
         var dependencyDirectory = Path.Combine(fixture.RootPath, "Dependency");
         Directory.CreateDirectory(dependencyDirectory);
         await File.WriteAllTextAsync(Path.Combine(dependencyDirectory, "Dependency.csproj"), projectXml, ct);
@@ -275,13 +304,15 @@ public sealed class MsBuildWorkspaceFactoryTests
             ct);
         await File.WriteAllTextAsync(
             fixture.ProjectPath,
-            projectXml.Replace("</Project>", """
-              <ItemGroup>
-                <Compile Remove="Dependency/**/*.cs" />
-                <ProjectReference Include="Dependency/Dependency.csproj" />
-              </ItemGroup>
-            </Project>
-            """),
+            projectXml.Replace(
+                "</Project>",
+                """
+                  <ItemGroup>
+                    <Compile Remove="Dependency/**/*.cs" />
+                    <ProjectReference Include="Dependency/Dependency.csproj" />
+                  </ItemGroup>
+                </Project>
+                """),
             ct);
         await File.WriteAllTextAsync(
             fixture.SourcePath,
@@ -298,7 +329,10 @@ public sealed class MsBuildWorkspaceFactoryTests
             ct);
         await fixture.Restore(ct);
         var fileSystem = new FileSystem();
-        var workspace = new RepositoryWorkspace(fixture.RootPath, Path.Combine(fixture.RootPath, "unused.db"), fileSystem);
+        var workspace = new RepositoryWorkspace(
+            fixture.RootPath,
+            Path.Combine(fixture.RootPath, "unused.db"),
+            fileSystem);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
         var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
         var extractor = new CSharpLanguageExtractor(
@@ -317,16 +351,29 @@ public sealed class MsBuildWorkspaceFactoryTests
         {
             var project = graph.Projects.Single(project => project.Name == $"Fixture({framework})");
             var dependency = graph.Projects.Single(project => project.Name == $"Dependency({framework})");
-            var caller = graph.CodeNodes.Single(node => node.ProjectId == project.Id && node.FullyQualifiedName == "Fixture.Feature.Run()");
-            var callee = graph.CodeNodes.Single(node => node.ProjectId == dependency.Id && node.FullyQualifiedName == "Dependency.Target.Read()");
-            graph.Edges.Should().Contain(edge => edge.CallerId == project.Id &&
-                edge.CalleeId == dependency.Id && edge.EdgeType == EdgeType.ProjectReference);
-            graph.Edges.Should().Contain(edge => edge.CallerId == caller.CanonicalId &&
-                edge.CalleeId == callee.CanonicalId && edge.EdgeType == EdgeType.MethodCall);
-            graph.Edges.Should().NotContain(edge => edge.CallerId == caller.CanonicalId &&
-                edge.CalleeId != callee.CanonicalId && edge.EdgeType == EdgeType.MethodCall);
-            graph.CodeNodes.Count(node => node.ProjectId == project.Id && node.FullyQualifiedName == "Fixture.Feature.Modern()")
-                .Should().Be(framework == "net10.0" ? 1 : 0);
+            var caller = graph.CodeNodes.Single(node
+                => node.ProjectId == project.Id && node.FullyQualifiedName == "Fixture.Feature.Run()");
+            var callee = graph.CodeNodes.Single(node
+                => node.ProjectId == dependency.Id && node.FullyQualifiedName == "Dependency.Target.Read()");
+            graph.Edges.Should()
+                .Contain(edge
+                    => edge.CallerId == project.Id &&
+                    edge.CalleeId == dependency.Id &&
+                    edge.EdgeType == EdgeType.ProjectReference);
+            graph.Edges.Should()
+                .Contain(edge
+                    => edge.CallerId == caller.CanonicalId &&
+                    edge.CalleeId == callee.CanonicalId &&
+                    edge.EdgeType == EdgeType.MethodCall);
+            graph.Edges.Should()
+                .NotContain(edge
+                    => edge.CallerId == caller.CanonicalId &&
+                    edge.CalleeId != callee.CanonicalId &&
+                    edge.EdgeType == EdgeType.MethodCall);
+            graph.CodeNodes.Count(node
+                    => node.ProjectId == project.Id && node.FullyQualifiedName == "Fixture.Feature.Modern()")
+                .Should()
+                .Be(framework == "net10.0" ? 1 : 0);
         }
 
         await using var database = new InMemoryContextFactory<SharpSenseDbContext>(
@@ -337,11 +384,15 @@ public sealed class MsBuildWorkspaceFactoryTests
         await using var context = await database.GetContext(ct);
         (await context.ProjectNodes.CountAsync(ct)).Should().Be(4);
         var persisted = await repository.GetPersistedCodeNodes(ct);
-        persisted.Select(node => node.CanonicalId).Should().BeEquivalentTo(graph.CodeNodes.Select(node => node.CanonicalId));
+        persisted.Select(node => node.CanonicalId)
+            .Should()
+            .BeEquivalentTo(graph.CodeNodes.Select(node => node.CanonicalId));
 
         var reloaded = await extractor.Extract(new ExtractionContext(fixture.ProjectPath, null), ct);
         reloaded.IsSuccess.Should().BeTrue(string.Join("; ", reloaded.Errors.Select(error => error.Message)));
-        reloaded.Value.Projects.Select(project => project.Id).Should().BeEquivalentTo(graph.Projects.Select(project => project.Id));
+        reloaded.Value.Projects.Select(project => project.Id)
+            .Should()
+            .BeEquivalentTo(graph.Projects.Select(project => project.Id));
         reloaded.Value.Edges.Should().BeEquivalentTo(graph.Edges);
     }
 
@@ -358,20 +409,20 @@ public sealed class MsBuildWorkspaceFactoryTests
             File.WriteAllText(
                 ProjectPath,
                 $$"""
-                <Project Sdk="Microsoft.NET.Sdk">
-                  <PropertyGroup>
-                    <TargetFramework>net10.0</TargetFramework>
-                    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-                    <WarningsAsErrors>NU1904</WarningsAsErrors>
-                    <MSBuildWarningsAsErrors>NU1904</MSBuildWarningsAsErrors>
-                    <NuGetAudit>true</NuGetAudit>
-                  </PropertyGroup>
-                  <Target Name="VerifyAnalysisWarnings" BeforeTargets="CoreCompile">
-                    <Error Condition="'$(NuGetAudit)' == 'false'" Code="SSAUDITDISABLED" Text="Audit must remain enabled." />
-                    {{tasks}}
-                  </Target>
-                </Project>
-                """);
+                  <Project Sdk="Microsoft.NET.Sdk">
+                    <PropertyGroup>
+                      <TargetFramework>net10.0</TargetFramework>
+                      <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+                      <WarningsAsErrors>NU1904</WarningsAsErrors>
+                      <MSBuildWarningsAsErrors>NU1904</MSBuildWarningsAsErrors>
+                      <NuGetAudit>true</NuGetAudit>
+                    </PropertyGroup>
+                    <Target Name="VerifyAnalysisWarnings" BeforeTargets="CoreCompile">
+                      <Error Condition="'$(NuGetAudit)' == 'false'" Code="SSAUDITDISABLED" Text="Audit must remain enabled." />
+                      {{tasks}}
+                    </Target>
+                  </Project>
+                  """);
             File.WriteAllText(SourcePath, "namespace Fixture; public class Feature { public void Known() { } }");
             File.WriteAllText(
                 Path.Combine(RootPath, "NuGet.Config"),
@@ -404,6 +455,7 @@ public sealed class MsBuildWorkspaceFactoryTests
             {
                 start.ArgumentList.Add(argument);
             }
+
             using var process = Process.Start(start)!;
             var output = process.StandardOutput.ReadToEndAsync(ct);
             var error = process.StandardError.ReadToEndAsync(ct);
@@ -417,6 +469,7 @@ public sealed class MsBuildWorkspaceFactoryTests
                 {
                     process.Kill(entireProcessTree: true);
                 }
+
                 throw;
             }
 

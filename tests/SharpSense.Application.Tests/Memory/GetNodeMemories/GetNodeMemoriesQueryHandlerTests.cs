@@ -28,12 +28,10 @@ public sealed class GetNodeMemoriesQueryHandlerTests
         memoryRepository
             .Setup(candidate => candidate.GetNodeMemories(
                 It.Is<IReadOnlyCollection<int>>(nodeIds => nodeIds.Count == 1 && nodeIds.Contains(42)),
-                It.Is<IReadOnlyCollection<MemoryIntent>?>(intents => intents != null && intents.SequenceEqual(new[] { MemoryIntent.Invariant })),
+                It.Is<IReadOnlyCollection<MemoryIntent>?>(intents
+                    => intents != null && intents.SequenceEqual(new[] { MemoryIntent.Invariant })),
                 ct))
-            .ReturnsAsync(new Dictionary<int, MemoryNode[]>
-            {
-                [42] = [expectedMemory]
-            });
+            .ReturnsAsync(new Dictionary<int, MemoryNode[]> { [42] = [expectedMemory] });
         var handler = new GetNodeMemoriesQueryHandler(memoryRepository.Object);
 
         var result = await handler.Handle(new GetNodeMemoriesQuery(42, [MemoryIntent.Invariant]), ct);
@@ -86,10 +84,7 @@ public sealed class GetNodeMemoriesQueryHandlerTests
                 It.Is<IReadOnlyCollection<int>>(ids => ids.SequenceEqual(new[] { 42 })),
                 null,
                 ct))
-            .ReturnsAsync(new Dictionary<int, MemoryNode[]>
-            {
-                [42] = []
-            });
+            .ReturnsAsync(new Dictionary<int, MemoryNode[]> { [42] = [] });
         var handler = new GetNodeMemoriesQueryHandler(repository.Object);
 
         var result = await handler.Handle(new GetNodeMemoriesQuery(42), ct);

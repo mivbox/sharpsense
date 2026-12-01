@@ -41,20 +41,25 @@ internal sealed class UiCommand : AbstractWebAsyncCommand<UiCommand.Settings>
     protected override void ConfigureServices(Settings settings, IServiceCollection services)
     {
         if (!Uri.TryCreate(settings.Url, UriKind.Absolute, out var address) ||
-            !address.IsLoopback || address.Scheme is not ("http" or "https") ||
-            address.AbsolutePath != "/" || !string.IsNullOrEmpty(address.Query) || !string.IsNullOrEmpty(address.Fragment))
+            !address.IsLoopback ||
+            address.Scheme is not ("http" or "https") ||
+            address.AbsolutePath != "/" ||
+            !string.IsNullOrEmpty(address.Query) ||
+            !string.IsNullOrEmpty(address.Fragment))
         {
-            throw new ArgumentException("The workspace UI must use a loopback HTTP or HTTPS address, such as http://localhost:50069.");
+            throw new ArgumentException(
+                "The workspace UI must use a loopback HTTP or HTTPS address, such as http://localhost:50069.");
         }
 
         // The selected loopback URL owns the listener. Ambient Kestrel endpoints
         // must not override it at startup or through configuration reloads.
         services.PostConfigure<KestrelServerOptions>(options => options.ConfigurationLoader = null);
 
-        services.AddWorkspaceUi(new WorkspaceUiOptions(
-            settings.Workspace,
-            CommandPathResolver.ResolveWorkspaceRoot(settings.WorkspaceRoot),
-            address));
+        services.AddWorkspaceUi(
+            new WorkspaceUiOptions(
+                settings.Workspace,
+                CommandPathResolver.ResolveWorkspaceRoot(settings.WorkspaceRoot),
+                address));
 
         services.AddDependencyGraph();
         services.AddDependencyGraphInfrastructure();
@@ -93,47 +98,45 @@ internal sealed class UiCommand : AbstractWebAsyncCommand<UiCommand.Settings>
         app.UseResponseCompression();
         app.MapUiApi();
 
-        app.UseDefaultFiles(new DefaultFilesOptions
-        {
-            FileProvider = fileProvider
-        });
+        app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fileProvider });
 
-        app.UseStaticFiles(new StaticFileOptions
-        {
-            FileProvider = fileProvider,
-            ContentTypeProvider = CreateContentTypeProvider()
-        });
-
-        app.MapFallback(
-            async context =>
+        app.UseStaticFiles(
+            new StaticFileOptions
             {
-                if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/openapi"))
-                {
-                    await Results.Problem(statusCode: 404, title: "Endpoint not found")
-                        .ExecuteAsync(context);
-
-                    return;
-                }
-                var indexFile = fileProvider.GetFileInfo("index.html");
-                if (!indexFile.Exists)
-                {
-                    Logger.Error(
-                        "Embedded UI asset {AssetName} was not found in namespace {EmbeddedNamespace}",
-                        "index.html",
-                        _namespace);
-
-                    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                    await context.Response.WriteAsync(
-                        "Embedded UI assets were not found. Build the frontend before running the UI command.",
-                        context.RequestAborted);
-
-                    return;
-                }
-
-                context.Response.ContentType = "text/html; charset=utf-8";
-                await using var stream = indexFile.CreateReadStream();
-                await stream.CopyToAsync(context.Response.Body, context.RequestAborted);
+                FileProvider = fileProvider,
+                ContentTypeProvider = CreateContentTypeProvider()
             });
+
+        app.MapFallback(async context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/openapi"))
+            {
+                await Results.Problem(statusCode: 404, title: "Endpoint not found")
+                    .ExecuteAsync(context);
+
+                return;
+            }
+
+            var indexFile = fileProvider.GetFileInfo("index.html");
+            if (!indexFile.Exists)
+            {
+                Logger.Error(
+                    "Embedded UI asset {AssetName} was not found in namespace {EmbeddedNamespace}",
+                    "index.html",
+                    _namespace);
+
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                await context.Response.WriteAsync(
+                    "Embedded UI assets were not found. Build the frontend before running the UI command.",
+                    context.RequestAborted);
+
+                return;
+            }
+
+            context.Response.ContentType = "text/html; charset=utf-8";
+            await using var stream = indexFile.CreateReadStream();
+            await stream.CopyToAsync(context.Response.Body, context.RequestAborted);
+        });
     }
 
     private static FileExtensionContentTypeProvider CreateContentTypeProvider()

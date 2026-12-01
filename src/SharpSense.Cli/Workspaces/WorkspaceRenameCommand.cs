@@ -22,7 +22,11 @@ internal sealed class WorkspaceRenameCommand : WorkspaceCatalogCommand<Workspace
         public bool Json { get; init; }
     }
 
-    protected override Task<int> Execute(CommandContext context, Settings settings, IHost host, CancellationToken ct)
+    protected override Task<int> Execute(
+        CommandContext context,
+        Settings settings,
+        IHost host,
+        CancellationToken ct)
     {
         var catalog = host.Services.GetRequiredService<IWorkspaceCatalog>();
         var updated = catalog.Rename(settings.Name, settings.NewName);

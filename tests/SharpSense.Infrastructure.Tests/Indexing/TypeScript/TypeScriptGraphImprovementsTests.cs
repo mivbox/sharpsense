@@ -54,15 +54,14 @@ public sealed class TypeScriptGraphImprovementsTests
             TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.CodeNodes.Select(static node => node.CanonicalId).Should().BeEquivalentTo(
-            [
-                "code:ts:web/src/api.ts:loadApi",
-                "code:ts:web/src/banner.ts:warningText"
-            ]);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/api.ts:loadApi" &&
-            edge.CalleeId == "code:ts:web/src/banner.ts:warningText" &&
-            edge.EdgeType == EdgeType.MethodCall);
+        result.Value.CodeNodes.Select(static node => node.CanonicalId)
+            .Should()
+            .BeEquivalentTo(["code:ts:web/src/api.ts:loadApi", "code:ts:web/src/banner.ts:warningText"]);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/api.ts:loadApi" &&
+                edge.CalleeId == "code:ts:web/src/banner.ts:warningText" &&
+                edge.EdgeType == EdgeType.MethodCall);
     }
 
     [Fact]
@@ -95,24 +94,28 @@ public sealed class TypeScriptGraphImprovementsTests
             new ExtractionContext(Absolute("/repo/packages/shared/tsconfig.json"), null),
             TestContext.Current.CancellationToken);
 
-        uiResult.Value.Projects.Should().ContainSingle(project =>
-            project.Id == "project:ts:apps/ui/package.json" &&
-            project.Name == "sharpsense-ui" &&
-            project.RelativeFilePath == "apps/ui/package.json");
+        uiResult.Value.Projects.Should()
+            .ContainSingle(project =>
+                project.Id == "project:ts:apps/ui/package.json" &&
+                project.Name == "sharpsense-ui" &&
+                project.RelativeFilePath == "apps/ui/package.json");
         uiResult.Value.CodeNodes.Should().OnlyContain(node => node.ProjectId == "project:ts:apps/ui/package.json");
-        uiResult.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "project:ts:apps/ui/package.json" &&
-            edge.CalleeId == "code:ts:apps/ui/src/Scene.ts:Scene" &&
-            edge.EdgeType == EdgeType.ParentOf);
-        uiResult.Value.Edges.Should().NotContain(edge =>
-            edge.CallerId == "project:ts:apps/ui/package.json" &&
-            edge.CalleeId == "code:ts:apps/ui/src/Scene.ts:Scene.render" &&
-            edge.EdgeType == EdgeType.ParentOf);
+        uiResult.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "project:ts:apps/ui/package.json" &&
+                edge.CalleeId == "code:ts:apps/ui/src/Scene.ts:Scene" &&
+                edge.EdgeType == EdgeType.ParentOf);
+        uiResult.Value.Edges.Should()
+            .NotContain(edge =>
+                edge.CallerId == "project:ts:apps/ui/package.json" &&
+                edge.CalleeId == "code:ts:apps/ui/src/Scene.ts:Scene.render" &&
+                edge.EdgeType == EdgeType.ParentOf);
 
-        sharedResult.Value.Projects.Should().ContainSingle(project =>
-            project.Id == "project:ts:packages/shared/tsconfig.json" &&
-            project.Name == "shared" &&
-            project.RelativeFilePath == "packages/shared/tsconfig.json");
+        sharedResult.Value.Projects.Should()
+            .ContainSingle(project =>
+                project.Id == "project:ts:packages/shared/tsconfig.json" &&
+                project.Name == "shared" &&
+                project.RelativeFilePath == "packages/shared/tsconfig.json");
     }
 
     [Fact]
@@ -151,20 +154,24 @@ public sealed class TypeScriptGraphImprovementsTests
             new ExtractionContext(Absolute("/repo/web/tsconfig.json"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/Scene.ts:Scene.pick" &&
-            edge.CalleeId == "code:ts:web/src/buffers.ts:pickNode" &&
-            edge.EdgeType == EdgeType.Import);
-        result.Value.Edges.Should().NotContain(edge =>
-            edge.CallerId == "code:ts:web/src/Scene.ts:Scene.pick" &&
-            edge.CalleeId == "code:ts:web/src/palette.ts:darkPalette");
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/Scene.ts:Scene.theme" &&
-            edge.CalleeId == "code:ts:web/src/palette.ts:darkPalette" &&
-            edge.EdgeType == EdgeType.Import);
-        result.Value.Edges.Should().NotContain(edge =>
-            edge.CallerId == "code:ts:web/src/Scene.ts:Scene.theme" &&
-            edge.CalleeId == "code:ts:web/src/buffers.ts:pickNode");
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/Scene.ts:Scene.pick" &&
+                edge.CalleeId == "code:ts:web/src/buffers.ts:pickNode" &&
+                edge.EdgeType == EdgeType.Import);
+        result.Value.Edges.Should()
+            .NotContain(edge =>
+                edge.CallerId == "code:ts:web/src/Scene.ts:Scene.pick" &&
+                edge.CalleeId == "code:ts:web/src/palette.ts:darkPalette");
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/Scene.ts:Scene.theme" &&
+                edge.CalleeId == "code:ts:web/src/palette.ts:darkPalette" &&
+                edge.EdgeType == EdgeType.Import);
+        result.Value.Edges.Should()
+            .NotContain(edge =>
+                edge.CallerId == "code:ts:web/src/Scene.ts:Scene.theme" &&
+                edge.CalleeId == "code:ts:web/src/buffers.ts:pickNode");
     }
 
     [Fact]
@@ -239,42 +246,51 @@ public sealed class TypeScriptGraphImprovementsTests
             TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
-            edge.CalleeId == "code:ts:web/src/contracts.ts:BaseScene" &&
-            edge.EdgeType == EdgeType.Implements);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
-            edge.CalleeId == "code:ts:web/src/contracts.ts:IRenderer" &&
-            edge.EdgeType == EdgeType.Implements);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.render" &&
-            edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
-            edge.CalleeId == "code:ts:web/src/buffers.ts:BufferStore.find" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
-            edge.CalleeId == "code:ts:web/src/buffers.ts:pickGraphNode" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
-            edge.EdgeType == EdgeType.Instantiates);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.render" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
-            edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
+                edge.CalleeId == "code:ts:web/src/contracts.ts:BaseScene" &&
+                edge.EdgeType == EdgeType.Implements);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
+                edge.CalleeId == "code:ts:web/src/contracts.ts:IRenderer" &&
+                edge.EdgeType == EdgeType.Implements);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.render" &&
+                edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
+                edge.CalleeId == "code:ts:web/src/buffers.ts:BufferStore.find" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
+                edge.CalleeId == "code:ts:web/src/buffers.ts:pickGraphNode" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene" &&
+                edge.EdgeType == EdgeType.Instantiates);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.pick" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.CalleeId == "code:ts:web/src/GraphScene.ts:GraphScene.render" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
+                edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.EdgeType == EdgeType.MethodCall);
     }
 
     [Fact]
@@ -306,14 +322,16 @@ public sealed class TypeScriptGraphImprovementsTests
             TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
-            edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.EdgeType == EdgeType.Import);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
-            edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
-            edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
+                edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.EdgeType == EdgeType.Import);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/ExplorerPage.tsx:ExplorerPage" &&
+                edge.CalleeId == "code:ts:web/src/GraphCanvas.tsx:GraphCanvas" &&
+                edge.EdgeType == EdgeType.MethodCall);
     }
 
     [Fact]
@@ -353,14 +371,16 @@ public sealed class TypeScriptGraphImprovementsTests
             TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/Canvas.tsx:Canvas" &&
-            edge.CalleeId == "code:ts:web/src/Scene.ts:Scene.constructor" &&
-            edge.EdgeType == EdgeType.MethodCall);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:web/src/Scene.ts:Scene.constructor" &&
-            edge.CalleeId == "code:ts:web/src/Scene.ts:Scene.onPointerUp" &&
-            edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/Canvas.tsx:Canvas" &&
+                edge.CalleeId == "code:ts:web/src/Scene.ts:Scene.constructor" &&
+                edge.EdgeType == EdgeType.MethodCall);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:web/src/Scene.ts:Scene.constructor" &&
+                edge.CalleeId == "code:ts:web/src/Scene.ts:Scene.onPointerUp" &&
+                edge.EdgeType == EdgeType.MethodCall);
     }
 
     [Fact]
@@ -410,10 +430,7 @@ public sealed class TypeScriptGraphImprovementsTests
 
     private static MockFileSystem CreateRepositoryFileSystem(params (string Path, string Content)[] files)
     {
-        var data = new Dictionary<string, MockFileData>
-        {
-            [Absolute("/repo/.git/HEAD")] = new("ref: refs/heads/main")
-        };
+        var data = new Dictionary<string, MockFileData> { [Absolute("/repo/.git/HEAD")] = new("ref: refs/heads/main") };
         foreach (var (path, content) in files)
         {
             data[path] = new(content);

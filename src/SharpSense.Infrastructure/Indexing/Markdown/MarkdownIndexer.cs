@@ -13,6 +13,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
 {
     private const string DocumentRootSlug = "document-root";
     private static readonly string[] _externalLinkPrefixes = ["mailto:", "tel:", "data:", "file:"];
+
     private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions()
         .Build();
@@ -37,10 +38,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
 
         var lineMap = new LineMap(rawText);
         var chunkBuilders = new List<MarkdownChunkBuilder>();
-        var assignedSlugs = new HashSet<string>(StringComparer.Ordinal)
-        {
-            DocumentRootSlug
-        };
+        var assignedSlugs = new HashSet<string>(StringComparer.Ordinal) { DocumentRootSlug };
         var currentChunk = MarkdownChunkBuilder.CreateDocumentRoot();
         var activeHeadings = new MarkdownChunkBuilder?[7];
         activeHeadings[0] = currentChunk;
@@ -102,9 +100,9 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
         var emittedChunks = chunkBuilders
             .Select(chunk => (Chunk: chunk, Node: ToCodeNode(chunk, rawText, relativeFilePath)))
             .Where(static candidate => candidate.Node.FullyQualifiedName.EndsWith(
-                $"#{DocumentRootSlug}",
-                StringComparison.Ordinal) ||
-                                       !string.IsNullOrWhiteSpace(candidate.Node.Summary))
+                    $"#{DocumentRootSlug}",
+                    StringComparison.Ordinal) ||
+                !string.IsNullOrWhiteSpace(candidate.Node.Summary))
             .ToArray();
         var codeNodes = emittedChunks
             .Select(static candidate => candidate.Node)
@@ -154,7 +152,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
         var previousWasSeparator = false;
 
         foreach (var character in headingName.Trim()
-            .ToLowerInvariant())
+                     .ToLowerInvariant())
         {
             if (char.IsLetterOrDigit(character))
             {
@@ -207,12 +205,15 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
                 case LiteralInline literalInline:
                     builder.Append(literalInline.Content.ToString());
                     break;
+
                 case CodeInline codeInline:
                     builder.Append(codeInline.Content);
                     break;
+
                 case LineBreakInline:
                     builder.Append(' ');
                     break;
+
                 case ContainerInline childContainer:
                     AppendInlineText(builder, childContainer);
                     break;
@@ -313,8 +314,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
 
     private static IEnumerable<LinkInline> EnumerateLinkInlines(Block block)
     {
-        if (block is LeafBlock
-            { Inline: not null } leafBlock)
+        if (block is LeafBlock { Inline: not null } leafBlock)
         {
             foreach (var linkInline in EnumerateLinkInlines(leafBlock.Inline!))
             {
@@ -340,10 +340,10 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
         {
             switch (child)
             {
-                case LinkInline
-                { IsImage: false } linkInline:
+                case LinkInline { IsImage: false } linkInline:
                     yield return linkInline;
                     break;
+
                 case ContainerInline childContainer:
                     foreach (var nestedLink in EnumerateLinkInlines(childContainer))
                     {
@@ -455,9 +455,11 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
                 case CodeInline codeInline:
                     yield return codeInline;
                     break;
+
                 case LinkInline linkInline:
                     yield return linkInline;
                     break;
+
                 case ContainerInline childContainer:
                     foreach (var inline in EnumerateIgnoredWikiLinkInlines(childContainer))
                     {
@@ -619,12 +621,13 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
             return;
         }
 
-        edges.Add(new DependencyEdge
-        {
-            CallerId = callerId,
-            CalleeId = calleeId,
-            EdgeType = edgeType
-        });
+        edges.Add(
+            new DependencyEdge
+            {
+                CallerId = callerId,
+                CalleeId = calleeId,
+                EdgeType = edgeType
+            });
     }
 
     private static bool IsExternalLink(string rawTarget)
@@ -659,8 +662,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
             currentFilePath.Replace(
                 '/',
                 Path.DirectorySeparatorChar));
-        var currentDirectoryPath = Path.GetDirectoryName(currentAbsolutePath)
-                                   ?? repositoryRoot;
+        var currentDirectoryPath = Path.GetDirectoryName(currentAbsolutePath) ?? repositoryRoot;
         try
         {
             var resolvedAbsolutePath = Path.GetFullPath(
@@ -670,7 +672,9 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
             return Path.GetRelativePath(repositoryRoot, resolvedAbsolutePath)
                 .Replace('\\', '/');
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        catch (Exception exception) when (exception is ArgumentException or
+                                              NotSupportedException or
+                                              PathTooLongException)
         {
             return string.Empty;
         }
@@ -687,7 +691,6 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
         return Path.Combine(rootPath, "__sharpsense_markdown_root__");
     }
 
-
     private static string BuildDocumentNodeId(
         string relativeFilePath,
         string? fragment)
@@ -696,8 +699,9 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
     private static string NormalizeFragment(string rawFragment)
         => string.IsNullOrWhiteSpace(rawFragment)
             ? DocumentRootSlug
-            : Slugify(Uri.UnescapeDataString(rawFragment)
-                .Trim());
+            : Slugify(
+                Uri.UnescapeDataString(rawFragment)
+                    .Trim());
 
     private static CodeNode ToCodeNode(
         MarkdownChunkBuilder chunk,
@@ -721,8 +725,8 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
             EndLine = chunk.EndLine,
             Summary = summary,
             // The root represents the entire document; section memories track their own content.
-            BodyHash = Convert.ToHexStringLower(SHA256.HashData(
-                Encoding.UTF8.GetBytes(chunk.Slug == DocumentRootSlug ? rawText : summary)))
+            BodyHash = Convert.ToHexStringLower(
+                SHA256.HashData(Encoding.UTF8.GetBytes(chunk.Slug == DocumentRootSlug ? rawText : summary)))
         };
     }
 
@@ -815,10 +819,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
 
         public LineMap(string rawText)
         {
-            var lineStarts = new List<int>
-            {
-                0
-            };
+            var lineStarts = new List<int> { 0 };
 
             for (var index = 0; index < rawText.Length; index++)
             {
@@ -828,6 +829,7 @@ internal sealed class MarkdownIndexer : IMarkdownIndexer
                         lineStarts.Add(index + 2);
                         index++;
                         break;
+
                     case '\r':
                     case '\n':
                         lineStarts.Add(index + 1);

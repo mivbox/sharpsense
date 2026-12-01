@@ -37,13 +37,12 @@ internal sealed partial class EdgeExtractor
             .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
             .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
             .ThenBy(static edge => edge.EdgeType)
-            .Select(
-                static edge => new DependencyEdge
-                {
-                    CallerId = edge.CallerId,
-                    CalleeId = edge.CalleeId,
-                    EdgeType = edge.EdgeType
-                })
+            .Select(static edge => new DependencyEdge
+            {
+                CallerId = edge.CallerId,
+                CalleeId = edge.CalleeId,
+                EdgeType = edge.EdgeType
+            })
             .ToArray();
         edgeActivity.AddTag("index.dependency.count", edges.Length);
 

@@ -5,11 +5,10 @@ public class BindingElement(
     IPropertyName? propertyName,
     IBindingName name,
     IExpression? initializer)
-
     : NamedDeclaration<IBindingName>(SyntaxKind.BindingElement, name),
-    IArrayBindingElement,
-    IVariableLikeDeclaration,
-    IGetRestChildren
+      IArrayBindingElement,
+      IVariableLikeDeclaration,
+      IGetRestChildren
 {
     public DotDotDotToken? DotDotDotToken { get; } = dotDotDotToken;
 

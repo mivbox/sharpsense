@@ -26,7 +26,12 @@ internal sealed record GraphPageCursor(
     public static string ScopeHash(IEnumerable<int> directoryIds)
         => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join(',', directoryIds))));
 
-    public static GraphPageCursor? Decode(string? value, string? revision, string workspace, string scope, string kind)
+    public static GraphPageCursor? Decode(
+        string? value,
+        string? revision,
+        string workspace,
+        string scope,
+        string kind)
     {
         if (value is null)
         {
@@ -45,11 +50,19 @@ internal sealed record GraphPageCursor(
                 .Replace('_', '/');
             encoded = encoded.PadRight((encoded.Length + 3) / 4 * 4, '=');
             var cursor = JsonSerializer.Deserialize<GraphPageCursor>(Convert.FromBase64String(encoded));
-            if (cursor is null || cursor.Workspace != workspace || cursor.Scope != scope || cursor.Kind != kind ||
-                string.IsNullOrWhiteSpace(cursor.Revision) || cursor.Phase is < 0 or > 1 ||
-                cursor.NodeId < 0 || cursor.CallerId < 0 || cursor.CalleeId < 0 ||
-                (kind == "edges" && (!Enum.TryParse<EdgeType>(cursor.EdgeType, out var type) ||
-                    !Enum.IsDefined(type) || cursor.EdgeType != type.ToString())))
+            if (cursor is null ||
+                cursor.Workspace != workspace ||
+                cursor.Scope != scope ||
+                cursor.Kind != kind ||
+                string.IsNullOrWhiteSpace(cursor.Revision) ||
+                cursor.Phase is < 0 or > 1 ||
+                cursor.NodeId < 0 ||
+                cursor.CallerId < 0 ||
+                cursor.CalleeId < 0 ||
+                (kind == "edges" &&
+                    (!Enum.TryParse<EdgeType>(cursor.EdgeType, out var type) ||
+                        !Enum.IsDefined(type) ||
+                        cursor.EdgeType != type.ToString())))
             {
                 throw new FormatException();
             }

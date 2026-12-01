@@ -1,9 +1,11 @@
-
 namespace SharpSense.TypeScript.Parsing;
 
 internal static class Debug
 {
-    internal static void Assert(bool condition, string? message = null, params object[] args)
+    internal static void Assert(
+        bool condition,
+        string? message = null,
+        params object[] args)
     {
         if (!condition)
         {

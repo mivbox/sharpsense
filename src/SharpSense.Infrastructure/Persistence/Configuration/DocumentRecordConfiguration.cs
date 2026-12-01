@@ -40,12 +40,12 @@ internal sealed class DocumentRecordConfiguration : IEntityTypeConfiguration<Doc
             .HasForeignKey(document => document.DirectoryId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        builder.HasIndex(document => new
+        var directoryAndFileNameIndex = builder.HasIndex(document => new
         {
             document.DirectoryId,
             document.FileName
-        })
-            .IsUnique();
+        });
+        directoryAndFileNameIndex.IsUnique();
         builder.HasIndex(document => document.RelativePath)
             .IsUnique();
         builder.HasIndex(document => document.DirectoryId);

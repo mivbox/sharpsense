@@ -65,8 +65,7 @@ internal sealed partial class EdgeExtractor
 
             foreach (var parameter in constructor.Parameters)
             {
-                if (parameter.Type is not
-                    { TypeKind: not TypeKind.TypeParameter } dependencyType)
+                if (parameter.Type is not { TypeKind: not TypeKind.TypeParameter } dependencyType)
                 {
                     continue;
                 }
@@ -95,9 +94,8 @@ internal sealed partial class EdgeExtractor
         {
             foreach (var interfaceMember in interfaceSymbol.GetMembers())
             {
-                if (interfaceMember is not IMethodSymbol
-                    { MethodKind: MethodKind.Ordinary }
-                    && interfaceMember is not IPropertySymbol)
+                if (interfaceMember is not IMethodSymbol { MethodKind: MethodKind.Ordinary } &&
+                    interfaceMember is not IPropertySymbol)
                 {
                     continue;
                 }
@@ -136,8 +134,7 @@ internal sealed partial class EdgeExtractor
         {
             foreach (var member in currentType.GetMembers())
             {
-                if (member is IMethodSymbol
-                    { MethodKind: MethodKind.Ordinary } or IPropertySymbol)
+                if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary } or IPropertySymbol)
                 {
                     yield return member;
                 }
@@ -279,10 +276,8 @@ internal sealed partial class EdgeExtractor
 
     private static bool HaveSameType(ITypeSymbol candidateType, ITypeSymbol interfaceType)
     {
-        var candidateLookupKey = RoslynSymbolUtilities.GetLookupKey(
-            RoslynSymbolUtilities.Canonicalize(candidateType));
-        var interfaceLookupKey = RoslynSymbolUtilities.GetLookupKey(
-            RoslynSymbolUtilities.Canonicalize(interfaceType));
+        var candidateLookupKey = RoslynSymbolUtilities.GetLookupKey(RoslynSymbolUtilities.Canonicalize(candidateType));
+        var interfaceLookupKey = RoslynSymbolUtilities.GetLookupKey(RoslynSymbolUtilities.Canonicalize(interfaceType));
 
         return string.Equals(candidateLookupKey, interfaceLookupKey, StringComparison.Ordinal);
     }

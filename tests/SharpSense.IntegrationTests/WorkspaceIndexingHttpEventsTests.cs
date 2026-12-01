@@ -24,10 +24,7 @@ public sealed class WorkspaceIndexingHttpEventsTests
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         var ct = timeout.Token;
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             "/repo");
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var selection = catalog.Create("sse-fixture", "/repo", []);
@@ -40,41 +37,47 @@ public sealed class WorkspaceIndexingHttpEventsTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Action<WorkspaceIndexingUpdate>? publish = null;
         await using var coordinator = new WorkspaceIndexingCoordinator(
-            async (_, _, update, token) =>
+            async (
+                _, _,
+                update, token) =>
             {
                 publish = update;
-                snapshots.Notify(new(
-                    operationId,
-                    1,
-                    observedAt,
-                    AnalysisNotificationKind.Started,
-                    AnalysisOperationKind.Full));
-                snapshots.Notify(new(
-                    operationId,
-                    2,
-                    observedAt,
-                    AnalysisNotificationKind.PhaseChanged,
-                    AnalysisOperationKind.Full,
-                    Phase: AnalysisPhase.Extraction));
-                snapshots.Notify(new(
-                    operationId,
-                    3,
-                    observedAt,
-                    AnalysisNotificationKind.SourceStarted,
-                    AnalysisOperationKind.Full,
-                    Phase: AnalysisPhase.Extraction,
-                    Source: source));
-                snapshots.Notify(new(
-                    operationId,
-                    4,
-                    observedAt,
-                    AnalysisNotificationKind.SourceProgress,
-                    AnalysisOperationKind.Full,
-                    Phase: AnalysisPhase.Extraction,
-                    Source: source,
-                    Message: "Analyzing declarations",
-                    CompletedItems: 3,
-                    TotalItems: 10));
+                snapshots.Notify(
+                    new(
+                        operationId,
+                        1,
+                        observedAt,
+                        AnalysisNotificationKind.Started,
+                        AnalysisOperationKind.Full));
+                snapshots.Notify(
+                    new(
+                        operationId,
+                        2,
+                        observedAt,
+                        AnalysisNotificationKind.PhaseChanged,
+                        AnalysisOperationKind.Full,
+                        Phase: AnalysisPhase.Extraction));
+                snapshots.Notify(
+                    new(
+                        operationId,
+                        3,
+                        observedAt,
+                        AnalysisNotificationKind.SourceStarted,
+                        AnalysisOperationKind.Full,
+                        Phase: AnalysisPhase.Extraction,
+                        Source: source));
+                snapshots.Notify(
+                    new(
+                        operationId,
+                        4,
+                        observedAt,
+                        AnalysisNotificationKind.SourceProgress,
+                        AnalysisOperationKind.Full,
+                        Phase: AnalysisPhase.Extraction,
+                        Source: source,
+                        Message: "Analyzing declarations",
+                        CompletedItems: 3,
+                        TotalItems: 10));
                 update(new WorkspaceIndexingUpdate("indexing", "Analyzing declarations", Analysis: snapshots.Snapshot));
                 started.SetResult();
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
@@ -110,11 +113,17 @@ public sealed class WorkspaceIndexingHttpEventsTests
                 var initial = await ReadFrame(reader, ct);
                 initial.Type.Should().Be("status");
                 initial.Data.GetProperty("state")
-                    .GetString().Should().Be("idle");
+                    .GetString()
+                    .Should()
+                    .Be("idle");
                 initial.Data.GetProperty("workspaceId")
-                    .GetGuid().Should().Be(workspaceId);
-                initial.Id.Should().Be($"{initial.Data.GetProperty("streamId")
-                    .GetGuid()}:0");
+                    .GetGuid()
+                    .Should()
+                    .Be(workspaceId);
+                initial.Id.Should()
+                    .Be(
+                        $"{initial.Data.GetProperty("streamId")
+                            .GetGuid()}:0");
 
                 using var start = await client.PostAsJsonAsync(
                     path,
@@ -130,33 +139,60 @@ public sealed class WorkspaceIndexingHttpEventsTests
 
                 active.Type.Should().Be("status");
                 active.Data.GetProperty("state")
-                    .GetString().Should().Be("indexing");
-                active.Id.Should().Be($"{active.Data.GetProperty("streamId")
-                    .GetGuid()}:{active.Data.GetProperty("sequence")
-                        .GetInt64()}");
+                    .GetString()
+                    .Should()
+                    .Be("indexing");
+                active.Id.Should()
+                    .Be(
+                        $"{active.Data.GetProperty("streamId")
+                            .GetGuid()}:{active.Data.GetProperty("sequence")
+                            .GetInt64()}");
                 active.Data.GetProperty("startedAt")
-                    .TryGetDateTimeOffset(out _).Should().BeTrue();
+                    .TryGetDateTimeOffset(out _)
+                    .Should()
+                    .BeTrue();
                 active.Data.GetProperty("updatedAt")
-                    .TryGetDateTimeOffset(out _).Should().BeTrue();
+                    .TryGetDateTimeOffset(out _)
+                    .Should()
+                    .BeTrue();
                 var analysis = active.Data.GetProperty("analysis");
                 analysis.GetProperty("operationId")
-                    .GetGuid().Should().Be(operationId);
+                    .GetGuid()
+                    .Should()
+                    .Be(operationId);
                 analysis.GetProperty("operationKind")
-                    .GetString().Should().Be("Full");
+                    .GetString()
+                    .Should()
+                    .Be("Full");
                 analysis.GetProperty("phase")
-                    .GetString().Should().Be("Extraction");
+                    .GetString()
+                    .Should()
+                    .Be("Extraction");
                 analysis.GetProperty("startedAt")
-                    .GetDateTimeOffset().Should().Be(observedAt);
+                    .GetDateTimeOffset()
+                    .Should()
+                    .Be(observedAt);
                 var row = analysis.GetProperty("sources")
-                    .EnumerateArray().Should().ContainSingle().Which;
+                    .EnumerateArray()
+                    .Should()
+                    .ContainSingle()
+                    .Which;
                 row.GetProperty("kind")
-                    .GetString().Should().Be("CSharp");
+                    .GetString()
+                    .Should()
+                    .Be("CSharp");
                 row.GetProperty("path")
-                    .GetString().Should().Be("App.csproj");
+                    .GetString()
+                    .Should()
+                    .Be("App.csproj");
                 row.GetProperty("completedItems")
-                    .GetInt32().Should().Be(3);
+                    .GetInt32()
+                    .Should()
+                    .Be(3);
                 row.GetProperty("totalItems")
-                    .GetInt32().Should().Be(10);
+                    .GetInt32()
+                    .Should()
+                    .Be(10);
                 using var current = JsonDocument.Parse(await client.GetStringAsync(path, ct));
                 JsonElement.DeepEquals(current.RootElement, active.Data).Should().BeTrue();
                 previousEventId = active.Id;
@@ -166,19 +202,21 @@ public sealed class WorkspaceIndexingHttpEventsTests
             // the next connection receives its latest committed state rather than replay.
             coordinator.GetStatus(workspaceId).State.Should().Be("indexing");
             var summary = new AnalysisSummary(1, 10, 20, 0, 1, 0, 4, 6, 0);
-            snapshots.Notify(new(
-                operationId,
-                5,
-                observedAt.AddSeconds(1),
-                AnalysisNotificationKind.Committed,
-                AnalysisOperationKind.Full,
-                Phase: AnalysisPhase.Persistence,
-                Summary: summary));
-            publish!(new WorkspaceIndexingUpdate(
-                "watching",
-                "Watching workspace sources for changes.",
-                IndexCommitted: true,
-                Analysis: snapshots.Snapshot));
+            snapshots.Notify(
+                new(
+                    operationId,
+                    5,
+                    observedAt.AddSeconds(1),
+                    AnalysisNotificationKind.Committed,
+                    AnalysisOperationKind.Full,
+                    Phase: AnalysisPhase.Persistence,
+                    Summary: summary));
+            publish!(
+                new WorkspaceIndexingUpdate(
+                    "watching",
+                    "Watching workspace sources for changes.",
+                    IndexCommitted: true,
+                    Analysis: snapshots.Snapshot));
             using (var reconnect = new HttpRequestMessage(HttpMethod.Get, path + "/events"))
             {
                 reconnect.Headers.Add("Last-Event-ID", previousEventId);
@@ -189,16 +227,24 @@ public sealed class WorkspaceIndexingHttpEventsTests
                 latest.Type.Should().Be("status");
                 latest.Id.Should().NotBe(previousEventId);
                 latest.Data.GetProperty("state")
-                    .GetString().Should().Be("watching");
+                    .GetString()
+                    .Should()
+                    .Be("watching");
                 latest.Data.GetProperty("revision")
-                    .GetInt64().Should().Be(1);
+                    .GetInt64()
+                    .Should()
+                    .Be(1);
                 latest.Data.GetProperty("analysis")
                     .GetProperty("state")
-                    .GetString().Should().Be("completed");
+                    .GetString()
+                    .Should()
+                    .Be("completed");
                 latest.Data.GetProperty("analysis")
                     .GetProperty("lastCommittedSummary")
                     .GetProperty("nodes")
-                    .GetInt32().Should().Be(10);
+                    .GetInt32()
+                    .Should()
+                    .Be(10);
                 using var current = JsonDocument.Parse(await client.GetStringAsync(path, ct));
                 JsonElement.DeepEquals(current.RootElement, latest.Data).Should().BeTrue();
             }
@@ -208,7 +254,9 @@ public sealed class WorkspaceIndexingHttpEventsTests
             var stream = paths.GetProperty("/api/workspaces/{workspaceId}/indexing/events")
                 .GetProperty("get");
             stream.GetProperty("operationId")
-                .GetString().Should().Be("StreamWorkspaceIndexingStatus");
+                .GetString()
+                .Should()
+                .Be("StreamWorkspaceIndexingStatus");
             var streamSchema = stream.GetProperty("responses")
                 .GetProperty("200")
                 .GetProperty("content")
@@ -222,8 +270,11 @@ public sealed class WorkspaceIndexingHttpEventsTests
                 .GetProperty("application/json")
                 .GetProperty("schema");
             streamSchema.GetProperty("$ref")
-                .GetString().Should().Be(statusSchema.GetProperty("$ref")
-                    .GetString());
+                .GetString()
+                .Should()
+                .Be(
+                    statusSchema.GetProperty("$ref")
+                        .GetString());
             fileSystem.File.Exists(selection.Workspace.DatabasePath).Should().BeFalse();
         }
         finally
@@ -265,14 +316,17 @@ public sealed class WorkspaceIndexingHttpEventsTests
             {
                 value = value[1..];
             }
+
             switch (field)
             {
                 case "event":
                     type = value;
                     break;
+
                 case "id":
                     id = value;
                     break;
+
                 case "data":
                     data.Add(value);
                     break;
@@ -282,7 +336,11 @@ public sealed class WorkspaceIndexingHttpEventsTests
         throw new EndOfStreamException("SSE response ended before a complete event.");
     }
 
-    private static async Task WaitForServer(HttpClient client, string path, Task<int> runTask, CancellationToken ct)
+    private static async Task WaitForServer(
+        HttpClient client,
+        string path,
+        Task<int> runTask,
+        CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
@@ -290,6 +348,7 @@ public sealed class WorkspaceIndexingHttpEventsTests
             {
                 throw new InvalidOperationException($"UI command exited before accepting requests: {await runTask}.");
             }
+
             try
             {
                 using var response = await client.GetAsync(path, ct);
@@ -302,6 +361,7 @@ public sealed class WorkspaceIndexingHttpEventsTests
             {
                 // The loopback listener may not be bound yet.
             }
+
             await Task.Delay(TimeSpan.FromMilliseconds(50), ct);
         }
 
@@ -316,5 +376,8 @@ public sealed class WorkspaceIndexingHttpEventsTests
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    private sealed record EventFrame(string Type, string Id, JsonElement Data);
+    private sealed record EventFrame(
+        string Type,
+        string Id,
+        JsonElement Data);
 }

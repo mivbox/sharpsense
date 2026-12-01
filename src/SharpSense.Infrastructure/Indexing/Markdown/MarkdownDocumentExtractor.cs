@@ -23,11 +23,12 @@ internal sealed class MarkdownDocumentExtractor(DocumentDiscoverer documentDisco
             ct,
             context.IncludePatterns ?? []);
 
-        return Result.Ok(new ExtractedNodes(
-            [],
-            [.. discoveredDocuments.CodeNodes.Select(ToIndexedCodeNode)],
-            [.. discoveredDocuments.Edges.Select(ToIndexedDependency)],
-            []));
+        return Result.Ok(
+            new ExtractedNodes(
+                [],
+                [.. discoveredDocuments.CodeNodes.Select(ToIndexedCodeNode)],
+                [.. discoveredDocuments.Edges.Select(ToIndexedDependency)],
+                []));
     }
 
     private static IndexedCodeNode ToIndexedCodeNode(CodeNode codeNode)

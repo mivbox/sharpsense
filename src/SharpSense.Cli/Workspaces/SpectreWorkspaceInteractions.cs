@@ -59,6 +59,7 @@ internal sealed class SpectreWorkspaceInteractions(
                 {
                     return selected;
                 }
+
                 ShowError("Select at least one source.");
                 continue;
             }
@@ -73,6 +74,7 @@ internal sealed class SpectreWorkspaceInteractions(
                         console.WriteLine("No sources discovered. Enter an explicit path or glob.");
                         continue;
                     }
+
                     var sources = await console.PromptAsync(
                         new MultiSelectionPrompt<WorkspaceSource>()
                             .Title("Choose sources (space to select, enter to continue)")
@@ -80,11 +82,9 @@ internal sealed class SpectreWorkspaceInteractions(
                             .UseConverter(DescribeSource)
                             .AddChoices(discovered.Sources),
                         ct);
-                    selected.AddRange(sources
-                        .Select(source => source with
-                        {
-                            Path = Path.GetFullPath(source.Path, root)
-                        }));
+                    selected.AddRange(
+                        sources
+                            .Select(source => source with { Path = Path.GetFullPath(source.Path, root) }));
                 }
                 catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
                 {
@@ -108,6 +108,7 @@ internal sealed class SpectreWorkspaceInteractions(
                 var path = await console.PromptAsync(new TextPrompt<string>(label), ct);
                 selected.Add(new WorkspaceSource(kind, Path.GetFullPath(path, root)));
             }
+
             selected = selected
                 .Distinct()
                 .ToList();
@@ -116,13 +117,13 @@ internal sealed class SpectreWorkspaceInteractions(
 
     public Task<bool> Confirm(string message, CancellationToken ct) =>
         console.PromptAsync(
-            new ConfirmationPrompt(Markup.Escape(message))
-            {
-                DefaultValue = false
-            },
+            new ConfirmationPrompt(Markup.Escape(message)) { DefaultValue = false },
             ct);
 
-    public void ShowConfiguration(string name, string root, IReadOnlyList<WorkspaceSource> sources)
+    public void ShowConfiguration(
+        string name,
+        string root,
+        IReadOnlyList<WorkspaceSource> sources)
     {
         var table = new Table().AddColumn("Language")
             .AddColumn("Source");
@@ -130,6 +131,7 @@ internal sealed class SpectreWorkspaceInteractions(
         {
             table.AddRow(source.Kind.ToString(), Markup.Escape(source.Path));
         }
+
         console.Write(new Panel(table).Header(Markup.Escape(name)));
         console.WriteLine($"Workspace root: {root}");
     }
@@ -137,5 +139,6 @@ internal sealed class SpectreWorkspaceInteractions(
     private void ShowError(string message) => console.MarkupLine($"[red]Error:[/] {Markup.Escape(message)}");
 
     private static string DescribeSource(WorkspaceSource source) => Markup.Escape($"{source.Kind}: {source.Path}");
+
     private sealed record WorkspaceChoice(WorkspaceSelection? Selection);
 }

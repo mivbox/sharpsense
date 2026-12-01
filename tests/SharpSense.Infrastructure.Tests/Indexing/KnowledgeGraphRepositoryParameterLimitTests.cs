@@ -41,12 +41,14 @@ public sealed class KnowledgeGraphRepositoryParameterLimitTests
         (await context.Directories.CountAsync(ct)).Should().Be(130);
         (await context.DependencyEdges.CountAsync(ct)).Should().Be(127);
         (await context.CodeNodes
-            .Where(node => node.FullyQualifiedName == "Fixture.Node64")
-            .Select(node => node.Id)
-            .SingleAsync(ct)).Should().Be(survivorId);
+                .Where(node => node.FullyQualifiedName == "Fixture.Node64")
+                .Select(node => node.Id)
+                .SingleAsync(ct)).Should()
+            .Be(survivorId);
         (await context.MemoryNodes
-            .Select(node => node.Id)
-            .SingleAsync(ct)).Should().Be(memory.Id);
+                .Select(node => node.Id)
+                .SingleAsync(ct)).Should()
+            .Be(memory.Id);
         (await context.CodeNodes.AnyAsync(node => node.FullyQualifiedName == "Fixture.Node0", ct)).Should().BeFalse();
         (await SearchRowCount(context, ct)).Should().Be(128);
 
@@ -112,18 +114,21 @@ public sealed class KnowledgeGraphRepositoryParameterLimitTests
         (await context.DependencyEdges.CountAsync(ct)).Should().Be(95);
         (await SearchRowCount(context, ct)).Should().Be(96);
         (await context.CodeNodes
-            .Where(node => node.FullyQualifiedName == "Fixture.Node64")
-            .Select(node => node.Id)
-            .SingleAsync(ct)).Should().Be(survivorId);
+                .Where(node => node.FullyQualifiedName == "Fixture.Node64")
+                .Select(node => node.Id)
+                .SingleAsync(ct)).Should()
+            .Be(survivorId);
         (await context.MemoryNodes.CountAsync(ct)).Should().Be(1);
         (await context.CodeNodes
-            .Where(node => node.Id == survivorId)
-            .Select(node => node.BodyHash)
-            .SingleAsync(ct)).Should().Be("updated");
+                .Where(node => node.Id == survivorId)
+                .Select(node => node.BodyHash)
+                .SingleAsync(ct)).Should()
+            .Be("updated");
         (await context.CodeNodes
-            .Where(node => node.FullyQualifiedName == "Fixture.Node159")
-            .Select(node => node.BodyHash)
-            .SingleAsync(ct)).Should().Be("original");
+                .Where(node => node.FullyQualifiedName == "Fixture.Node159")
+                .Select(node => node.BodyHash)
+                .SingleAsync(ct)).Should()
+            .Be("original");
     }
 
     [Fact]
@@ -161,25 +166,29 @@ public sealed class KnowledgeGraphRepositoryParameterLimitTests
         LimitSqlParameters(factory);
 
         var failure = (await ((Func<Task>)(() => repository.ReplaceWorkspace(
-            Snapshot(64, 128),
-            ct))).Should().ThrowExactlyAsync<SqliteException>()).Which;
+                Snapshot(64, 128),
+                ct))).Should()
+            .ThrowExactlyAsync<SqliteException>()).Which;
 
         failure.Message.Should().Contain("injected prune failure");
         context.ChangeTracker.Clear();
         (await context.GraphNodes
-            .OrderBy(node => node.Id)
-            .Select(node => node.Id)
-            .ToArrayAsync(ct)).Should().Equal(originalIds);
+                .OrderBy(node => node.Id)
+                .Select(node => node.Id)
+                .ToArrayAsync(ct)).Should()
+            .Equal(originalIds);
         (await context.Documents.CountAsync(ct)).Should().Be(128);
         (await context.DependencyEdges.CountAsync(ct)).Should().Be(127);
         (await context.MemoryNodes
-            .Select(node => node.Id)
-            .SingleAsync(ct)).Should().Be(memory.Id);
+                .Select(node => node.Id)
+                .SingleAsync(ct)).Should()
+            .Be(memory.Id);
         (await SearchRowCount(context, ct)).Should().Be(128);
         (await context.CodeNodes.AnyAsync(node => node.FullyQualifiedName == "Fixture.Node191", ct)).Should().BeFalse();
         (await context.IndexRunState
-            .Select(state => state.GraphRevision)
-            .SingleAsync(ct)).Should().Be(originalRevision);
+                .Select(state => state.GraphRevision)
+                .SingleAsync(ct)).Should()
+            .Be(originalRevision);
     }
 
     private static void LimitSqlParameters(InMemoryContextFactory<SharpSenseDbContext> factory)
@@ -213,8 +222,11 @@ public sealed class KnowledgeGraphRepositoryParameterLimitTests
             [],
             nodes,
             nodes.Zip(
-                nodes.Skip(1),
-                (caller, callee) => new IndexedDependency(caller.CanonicalId, callee.CanonicalId, EdgeType.MethodCall))
+                    nodes.Skip(1),
+                    (caller, callee) => new IndexedDependency(
+                        caller.CanonicalId,
+                        callee.CanonicalId,
+                        EdgeType.MethodCall))
                 .ToArray(),
             []);
     }

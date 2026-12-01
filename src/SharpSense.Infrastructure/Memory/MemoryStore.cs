@@ -54,11 +54,11 @@ internal sealed class MemoryStore(
         var normalizedTags = MemoryTags.Normalize(tags);
         var contentHash = ComputeHash(normalizedContent);
         var vectorEmbedding = await context.MemoryNodes
-            .AsNoTracking()
-            .Where(memoryNode => memoryNode.ContentHash == contentHash)
-            .Select(memoryNode => memoryNode.VectorEmbedding)
-            .FirstOrDefaultAsync(ct)
-            ?? (await embeddingGenerator.Generate(normalizedContent, ct)).Vector;
+                .AsNoTracking()
+                .Where(memoryNode => memoryNode.ContentHash == contentHash)
+                .Select(memoryNode => memoryNode.VectorEmbedding)
+                .FirstOrDefaultAsync(ct) ??
+            (await embeddingGenerator.Generate(normalizedContent, ct)).Vector;
 
         var memory = new MemoryNodeRecord
         {
@@ -69,7 +69,7 @@ internal sealed class MemoryStore(
             ContentHash = contentHash,
             TagsJson = JsonSerializer.Serialize(normalizedTags),
             Intent = NormalizeIntent(intent)
-                    .ToString(),
+                .ToString(),
             VectorEmbedding = vectorEmbedding,
             CreatedAt = DateTimeOffset.UtcNow
         };
@@ -192,10 +192,12 @@ internal sealed class MemoryStore(
             })
             .FirstOrDefaultAsync(ct);
 
-        return targetNode is null ? null : Map(
-            record,
-            targetNode.FullyQualifiedName,
-            targetNode.BodyHash ?? string.Empty);
+        return targetNode is null
+            ? null
+            : Map(
+                record,
+                targetNode.FullyQualifiedName,
+                targetNode.BodyHash ?? string.Empty);
     }
 
     public async Task<IReadOnlyDictionary<Guid, MemoryNode?>> GetMemories(
@@ -308,32 +310,43 @@ internal sealed class MemoryStore(
         foreach (var row in rows)
         {
             var tags = DeserializeTags(row.TagsJson);
-            if (normalizedTags.Length > 0 && !normalizedTags.All(required => tags.Contains(required, StringComparer.Ordinal)))
+            if (normalizedTags.Length > 0 &&
+                !normalizedTags.All(required => tags.Contains(required, StringComparer.Ordinal)))
             {
                 continue;
             }
 
-            if (searchText is not null && !MatchesSearchText(row.Content, row.TargetFullyQualifiedName, row.TargetRelativeFilePath, tags, searchText))
+            if (searchText is not null &&
+                !MatchesSearchText(
+                    row.Content,
+                    row.TargetFullyQualifiedName,
+                    row.TargetRelativeFilePath,
+                    tags,
+                    searchText))
             {
                 continue;
             }
 
-            var isStale = !string.Equals(row.CurrentBodyHash ?? string.Empty, row.TargetCodeHash, StringComparison.Ordinal);
+            var isStale = !string.Equals(
+                row.CurrentBodyHash ?? string.Empty,
+                row.TargetCodeHash,
+                StringComparison.Ordinal);
             if (isStale)
             {
                 staleCount++;
             }
 
-            matched.Add(new MemoryNodeSummary(
-                row.Id,
-                row.TargetCodeNodeId,
-                row.TargetFullyQualifiedName,
-                row.TargetRelativeFilePath,
-                ParseIntent(row.Intent),
-                tags,
-                isStale,
-                row.CreatedAt,
-                CreateContentPreview(row.Content)));
+            matched.Add(
+                new MemoryNodeSummary(
+                    row.Id,
+                    row.TargetCodeNodeId,
+                    row.TargetFullyQualifiedName,
+                    row.TargetRelativeFilePath,
+                    ParseIntent(row.Intent),
+                    tags,
+                    isStale,
+                    row.CreatedAt,
+                    CreateContentPreview(row.Content)));
         }
 
         var ordered = matched
@@ -355,10 +368,10 @@ internal sealed class MemoryStore(
         string relativeFilePath,
         string[] tags,
         string searchText)
-        => content.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || fullyQualifiedName.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || relativeFilePath.Contains(searchText, StringComparison.OrdinalIgnoreCase)
-            || tags.Any(tag => tag.Contains(searchText, StringComparison.OrdinalIgnoreCase));
+        => content.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            fullyQualifiedName.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            relativeFilePath.Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+            tags.Any(tag => tag.Contains(searchText, StringComparison.OrdinalIgnoreCase));
 
     private static string CreateContentPreview(string content)
     {
@@ -385,7 +398,10 @@ internal sealed class MemoryStore(
             .ToArray();
     }
 
-    private static MemoryNode Map(MemoryNodeRecord record, string fullyQualifiedName, string currentCodeHash)
+    private static MemoryNode Map(
+        MemoryNodeRecord record,
+        string fullyQualifiedName,
+        string currentCodeHash)
         => new(
             record.Id,
             fullyQualifiedName,

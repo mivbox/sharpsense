@@ -18,12 +18,13 @@ internal sealed partial class WorkspaceIndexingCoordinator
     {
         lock (_gate)
         {
-            var channel = Channel.CreateBounded<WorkspaceIndexingStatus>(new BoundedChannelOptions(1)
-            {
-                FullMode = BoundedChannelFullMode.DropOldest,
-                SingleReader = true,
-                AllowSynchronousContinuations = false
-            });
+            var channel = Channel.CreateBounded<WorkspaceIndexingStatus>(
+                new BoundedChannelOptions(1)
+                {
+                    FullMode = BoundedChannelFullMode.DropOldest,
+                    SingleReader = true,
+                    AllowSynchronousContinuations = false
+                });
             if (_stopping)
             {
                 channel.Writer.TryComplete();
@@ -55,6 +56,7 @@ internal sealed partial class WorkspaceIndexingCoordinator
                         {
                             _subscribers.Remove(workspaceId);
                         }
+
                         channel.Writer.TryComplete();
                     }
                 });
@@ -106,6 +108,7 @@ internal sealed partial class WorkspaceIndexingCoordinator
             {
                 latest = status;
             }
+
             if (latest is not null)
             {
                 yield return Event(latest);
@@ -114,10 +117,7 @@ internal sealed partial class WorkspaceIndexingCoordinator
     }
 
     private static SseItem<WorkspaceIndexingStatus> Event(WorkspaceIndexingStatus status)
-        => new(status, "status")
-        {
-            EventId = $"{status.StreamId}:{status.Sequence}"
-        };
+        => new(status, "status") { EventId = $"{status.StreamId}:{status.Sequence}" };
 
     // Caller holds _gate. The sequence orders every status change, independently of graph commits.
     private void Publish(Job job)
@@ -148,6 +148,7 @@ internal sealed partial class WorkspaceIndexingCoordinator
                     channel.Writer.TryComplete();
                 }
             }
+
             _subscribers.Clear();
         }
     }

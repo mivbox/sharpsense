@@ -18,12 +18,15 @@ public sealed class WorkspaceIndexingCoordinatorTests
         started[first.Definition.Id] = Completion();
         started[second.Definition.Id] = Completion();
         var counts = new ConcurrentDictionary<Guid, int>();
-        await using var coordinator = Create(async (selection, _, update, ct) =>
+        await using var coordinator = Create(async (
+            selection, _,
+            update, ct) =>
         {
             counts.AddOrUpdate(selection.Definition.Id, 1, static (_, count) => count + 1);
-            update(new WorkspaceIndexingUpdate(
-                "watching",
-                $"Watching {selection.Definition.Name}."));
+            update(
+                new WorkspaceIndexingUpdate(
+                    "watching",
+                    $"Watching {selection.Definition.Name}."));
             started[selection.Definition.Id].SetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
         });
@@ -39,8 +42,9 @@ public sealed class WorkspaceIndexingCoordinatorTests
         counts[first.Definition.Id].Should().Be(1);
         counts[second.Definition.Id].Should().Be(1);
         ((Action)(() => coordinator.UpdateWhileIdle(
-            first.Definition.Id,
-            () => "updated"))).Should().ThrowExactly<WorkspaceBusyException>();
+                first.Definition.Id,
+                () => "updated"))).Should()
+            .ThrowExactly<WorkspaceBusyException>();
         var stopped = await coordinator.Stop(first.Definition.Id, TestContext.Current.CancellationToken);
         stopped!.State.Should().Be("stopped");
         stopped.CompletedAt.Should().NotBeNull();
@@ -59,7 +63,9 @@ public sealed class WorkspaceIndexingCoordinatorTests
         var started = Completion();
         var cleanedUp = Completion();
         await using var coordinator = new WorkspaceIndexingCoordinator(
-            async (_, _, _, ct) =>
+            async (
+                _, _,
+                _, ct) =>
             {
                 started.SetResult();
                 try
@@ -82,8 +88,9 @@ public sealed class WorkspaceIndexingCoordinatorTests
         cleanedUp.Task.IsCompletedSuccessfully.Should().BeTrue();
         coordinator.GetStatus(selection.Definition.Id).State.Should().Be("stopped");
         ((Action)(() => coordinator.Start(
-            selection,
-            new StartWorkspaceIndexingRequest()))).Should().ThrowExactly<InvalidOperationException>();
+                selection,
+                new StartWorkspaceIndexingRequest()))).Should()
+            .ThrowExactly<InvalidOperationException>();
     }
 
     [Fact]
@@ -91,14 +98,18 @@ public sealed class WorkspaceIndexingCoordinatorTests
     {
         var selection = Selection("app");
         var attempts = 0;
-        await using var coordinator = Create((_, _, _, _) =>
+        await using var coordinator = Create((
+                _, _,
+                _, _) =>
             Interlocked.Increment(ref attempts) == 1
-            ? Task.FromException(new InvalidOperationException("Selected source could not be read."))
-            : Task.CompletedTask);
+                ? Task.FromException(new InvalidOperationException("Selected source could not be read."))
+                : Task.CompletedTask);
 
         var failed = coordinator.Start(selection, new StartWorkspaceIndexingRequest());
         await WaitForState(coordinator, selection.Definition.Id, "failed", TestContext.Current.CancellationToken);
-        coordinator.GetStatus(selection.Definition.Id).Diagnostics.Should().Contain("Selected source could not be read.");
+        coordinator.GetStatus(selection.Definition.Id)
+            .Diagnostics.Should()
+            .Contain("Selected source could not be read.");
 
         var restarted = coordinator.Start(selection, new StartWorkspaceIndexingRequest());
         await WaitForState(coordinator, selection.Definition.Id, "completed", TestContext.Current.CancellationToken);
@@ -111,20 +122,23 @@ public sealed class WorkspaceIndexingCoordinatorTests
     {
         var selection = Selection("app");
         var updated = Completion();
-        await using var coordinator = Create(async (_, _, update, ct) =>
+        await using var coordinator = Create(async (
+            _, _,
+            update, ct) =>
         {
             update(new WorkspaceIndexingUpdate("watching", "Initial index saved.", IndexCommitted: true));
             update(new WorkspaceIndexingUpdate("indexing", "Reindexing changes..."));
-            update(new WorkspaceIndexingUpdate(
-                "watching",
-                new string('m', 3000),
-                3,
-                10,
-                [
-                    .. Enumerable.Range(0, 30)
-                        .Select(index => $"{index}:" + new string('d', 3000))
-                ],
-                IndexCommitted: true));
+            update(
+                new WorkspaceIndexingUpdate(
+                    "watching",
+                    new string('m', 3000),
+                    3,
+                    10,
+                    [
+                        .. Enumerable.Range(0, 30)
+                            .Select(index => $"{index}:" + new string('d', 3000))
+                    ],
+                    IndexCommitted: true));
             updated.SetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, ct);
         });
@@ -142,7 +156,8 @@ public sealed class WorkspaceIndexingCoordinatorTests
     }
 
     private static WorkspaceIndexingCoordinator Create(
-        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken, Task> run)
+        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
+            Task> run)
         => new(run, TestContext.Current.CancellationToken, NullLogger<WorkspaceIndexingCoordinator>.Instance);
 
     private static TaskCompletionSource Completion() => new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -159,7 +174,11 @@ public sealed class WorkspaceIndexingCoordinatorTests
             "/home/workspace/workspace.yaml",
             Mock.Of<IRepositoryWorkspace>());
 
-    private static async Task WaitForState(WorkspaceIndexingCoordinator coordinator, Guid workspaceId, string state, CancellationToken ct)
+    private static async Task WaitForState(
+        WorkspaceIndexingCoordinator coordinator,
+        Guid workspaceId,
+        string state,
+        CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));

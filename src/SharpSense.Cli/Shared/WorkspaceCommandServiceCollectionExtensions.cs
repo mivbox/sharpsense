@@ -18,8 +18,8 @@ internal static class WorkspaceCommandServiceCollectionExtensions
             services.AddWorkspaceCatalog();
             services
                 .TryAddSingleton(provider =>
-                provider.GetRequiredService<IWorkspaceCatalog>()
-                    .ResolveFromDirectory(workingDirectory));
+                    provider.GetRequiredService<IWorkspaceCatalog>()
+                        .ResolveFromDirectory(workingDirectory));
         }
 
         services.AddRepositoryWorkspace(settings.Workspace);

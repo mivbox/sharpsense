@@ -33,10 +33,11 @@ internal sealed class NodeExtractor
         {
             var project = orderedProjects[projectIndex];
             var currentCount = projectIndex + 1;
-            progress?.Report(new IndexingProgress(
-                $"Parsing {project.Name}...",
-                currentCount,
-                orderedProjects.Count));
+            progress?.Report(
+                new IndexingProgress(
+                    $"Parsing {project.Name}...",
+                    currentCount,
+                    orderedProjects.Count));
 
             using var projectActivity = SharpSenseTraceSpan.Start("roslyn.parse-project");
             projectActivity.AddTag("project.name", project.Name);
@@ -120,10 +121,14 @@ internal sealed class NodeExtractor
     {
         // A field shares its type, modifiers and attributes with its siblings, but
         // another variable's initializer must not invalidate this field's memories.
-        if (syntax is VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: BaseFieldDeclarationSyntax field } declaration } variable)
+        if (syntax is VariableDeclaratorSyntax
+            {
+                Parent: VariableDeclarationSyntax { Parent: BaseFieldDeclarationSyntax field } declaration
+            } variable)
         {
-            return field.WithDeclaration(declaration.WithVariables(
-                Microsoft.CodeAnalysis.CSharp.SyntaxFactory.SingletonSeparatedList(variable)));
+            return field.WithDeclaration(
+                declaration.WithVariables(
+                    Microsoft.CodeAnalysis.CSharp.SyntaxFactory.SingletonSeparatedList(variable)));
         }
 
         return syntax;
@@ -254,7 +259,6 @@ internal sealed class NodeExtractor
         var fullyQualifiedName = RoslynSymbolUtilities.GetFullyQualifiedName(canonicalSymbol);
         var (startLine, endLine) = GetSourceLineRange(declarationSyntax);
 
-
         // Partial declarations share an identity within their declaring project.
         // Identically named declarations in different projects remain distinct.
         if (!codeNodesByCanonicalId.ContainsKey(canonicalId))
@@ -275,12 +279,13 @@ internal sealed class NodeExtractor
             };
         }
 
-        declaredSymbols.Add(new DeclaredSymbolContext(
-            canonicalId,
-            projectId,
-            canonicalSymbol,
-            declarationSyntax,
-            semanticModel));
+        declaredSymbols.Add(
+            new DeclaredSymbolContext(
+                canonicalId,
+                projectId,
+                canonicalSymbol,
+                declarationSyntax,
+                semanticModel));
     }
 
     private static (int StartLine, int EndLine) GetSourceLineRange(SyntaxNode declarationSyntax)

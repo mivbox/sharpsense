@@ -26,13 +26,11 @@ internal static class WorkspaceExtractionPlan
                 continue;
             }
 
-            steps.Add(new WorkspaceExtractionStep(
-                source,
-                GetExtractor(registeredExtractors, source.Kind),
-                context with
-                {
-                    TargetPath = targetPath
-                }));
+            steps.Add(
+                new WorkspaceExtractionStep(
+                    source,
+                    GetExtractor(registeredExtractors, source.Kind),
+                    context with { TargetPath = targetPath }));
         }
 
         var markdownPatterns = sources
@@ -44,14 +42,15 @@ internal static class WorkspaceExtractionPlan
         {
             // All documentation selections share a repository-root interpretation and one
             // extraction pass, so cross-selection links are committed in the same snapshot.
-            steps.Add(new WorkspaceExtractionStep(
-                new WorkspaceSource(WorkspaceSourceKind.Markdown, "."),
-                GetExtractor(registeredExtractors, WorkspaceSourceKind.Markdown),
-                context with
-                {
-                    TargetPath = paths.RootPath,
-                    IncludePatterns = markdownPatterns
-                }));
+            steps.Add(
+                new WorkspaceExtractionStep(
+                    new WorkspaceSource(WorkspaceSourceKind.Markdown, "."),
+                    GetExtractor(registeredExtractors, WorkspaceSourceKind.Markdown),
+                    context with
+                    {
+                        TargetPath = paths.RootPath,
+                        IncludePatterns = markdownPatterns
+                    }));
         }
 
         return steps;
@@ -97,6 +96,6 @@ internal static class WorkspaceExtractionPlan
     private static ILanguageExtractor GetExtractor(
         IReadOnlyList<ILanguageExtractor> extractors,
         WorkspaceSourceKind kind)
-        => extractors.SingleOrDefault(extractor => extractor.SourceKind == kind)
-           ?? throw new InvalidOperationException($"No extractor is registered for workspace source kind '{kind}'.");
+        => extractors.SingleOrDefault(extractor => extractor.SourceKind == kind) ??
+            throw new InvalidOperationException($"No extractor is registered for workspace source kind '{kind}'.");
 }

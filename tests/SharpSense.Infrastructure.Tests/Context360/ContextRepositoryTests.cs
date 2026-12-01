@@ -27,13 +27,19 @@ public sealed class ContextRepositoryTests
         result.Should().NotBeNull();
         result!.TargetNode.Name.Should().Be(KnowledgeGraphFixture.TargetDisplayName);
         result.Callers
-            .Select(static node => node.Name).Should().Equal("MessageConsumer.Render", "ServiceRegistration.Configure");
+            .Select(static node => node.Name)
+            .Should()
+            .Equal("MessageConsumer.Render", "ServiceRegistration.Configure");
         result.Implementers.Should().BeEmpty();
         result.Callees
-            .Select(static node => node.Name).Should().Equal("MessageFormatter.Format", "Message");
+            .Select(static node => node.Name)
+            .Should()
+            .Equal("MessageFormatter.Format", "Message");
         result.Inherits.Should().BeEmpty();
         result.Parents
-            .Select(static node => node.Name).Should().Equal("MessageProvider");
+            .Select(static node => node.Name)
+            .Should()
+            .Equal("MessageProvider");
         result.Children.Should().BeEmpty();
     }
 
@@ -72,9 +78,13 @@ public sealed class ContextRepositoryTests
         result.Callees.Should().BeEmpty();
         result.Inherits.Should().BeEmpty();
         result.Parents
-            .Select(static node => node.Name).Should().Equal("Fixture.App");
+            .Select(static node => node.Name)
+            .Should()
+            .Equal("Fixture.App");
         result.Children
-            .Select(static node => node.Name).Should().Equal(
+            .Select(static node => node.Name)
+            .Should()
+            .Equal(
                 "MessageProvider.GetCachedMessage",
                 "MessageProvider.GetMessage");
     }
@@ -98,12 +108,15 @@ public sealed class ContextRepositoryTests
         result.Callees.Should().BeEmpty();
         result.Inherits.Should().BeEmpty();
         result.Parents
-            .Select(static node => node.Name).Should().Equal("Guide");
+            .Select(static node => node.Name)
+            .Should()
+            .Equal("Guide");
         result.Children.Should().BeEmpty();
     }
 
     [Fact]
-    public async Task WhenMaxRelatedTruncatesAndSectionsAreFiltered_ThenItReturnsExactTotalsAndOmitsUnrequestedSections()
+    public async Task
+        WhenMaxRelatedTruncatesAndSectionsAreFiltered_ThenItReturnsExactTotalsAndOmitsUnrequestedSections()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(
@@ -130,13 +143,15 @@ public sealed class ContextRepositoryTests
         result.Implementers.Should().BeEmpty();
         result.Inherits.Should().BeEmpty();
         result.Children.Should().BeEmpty();
-        result.Totals.Should().Be(new Context360Totals(
-            Callers: 2,
-            Implementers: 0,
-            Callees: 0,
-            Inherits: 0,
-            Parents: 1,
-            Children: 0));
+        result.Totals.Should()
+            .Be(
+                new Context360Totals(
+                    Callers: 2,
+                    Implementers: 0,
+                    Callees: 0,
+                    Inherits: 0,
+                    Parents: 1,
+                    Children: 0));
         result.IncludedSections.Should().Equal(ContextSection.Callers, ContextSection.Parents);
     }
 

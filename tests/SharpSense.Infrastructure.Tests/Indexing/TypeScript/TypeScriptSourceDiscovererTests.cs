@@ -29,14 +29,14 @@ public sealed class TypeScriptSourceDiscovererTests
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
             .ReturnsAsync(
-                [
-                    new DiscoveredFile(Absolute("/repo/src/App.ts"), "src/App.ts"),
-                    new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx"),
-                    new DiscoveredFile(Absolute("/repo/src/build/App.ts"), "src/build/App.ts"),
-                    new DiscoveredFile(Absolute("/repo/src/dist/App.tsx"), "src/dist/App.tsx"),
-                    new DiscoveredFile(Absolute("/repo/src/node_modules/Generated.ts"), "src/node_modules/Generated.ts"),
-                    new DiscoveredFile(Absolute("/repo/src/Styles.css"), "src/Styles.css")
-                ]);
+            [
+                new DiscoveredFile(Absolute("/repo/src/App.ts"), "src/App.ts"),
+                new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx"),
+                new DiscoveredFile(Absolute("/repo/src/build/App.ts"), "src/build/App.ts"),
+                new DiscoveredFile(Absolute("/repo/src/dist/App.tsx"), "src/dist/App.tsx"),
+                new DiscoveredFile(Absolute("/repo/src/node_modules/Generated.ts"), "src/node_modules/Generated.ts"),
+                new DiscoveredFile(Absolute("/repo/src/Styles.css"), "src/Styles.css")
+            ]);
         var fileSystem = new MockFileSystem(
             new Dictionary<string, MockFileData>
             {
@@ -81,61 +81,58 @@ public sealed class TypeScriptSourceDiscovererTests
                 Absolute("/repo/apps/web"),
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
-            .ReturnsAsync(
-                [
-                    new DiscoveredFile(Absolute("/repo/apps/web/src/App.tsx"), "apps/web/src/App.tsx")
-                ]);
+            .ReturnsAsync([new DiscoveredFile(Absolute("/repo/apps/web/src/App.tsx"), "apps/web/src/App.tsx")]);
         fileDiscoverer
             .Setup(candidate => candidate.GetAllowedFiles(
                 Absolute("/repo"),
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
             .ReturnsAsync(
-                [
-                    new DiscoveredFile(Absolute("/repo/apps/web/src/App.tsx"), "apps/web/src/App.tsx"),
-                    new DiscoveredFile(
-                        Absolute("/repo/packages/graph-api/src/query-hooks/index.ts"),
-                        "packages/graph-api/src/query-hooks/index.ts"),
-                    new DiscoveredFile(
-                        Absolute("/repo/packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts"),
-                        "packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts")
-                ]);
+            [
+                new DiscoveredFile(Absolute("/repo/apps/web/src/App.tsx"), "apps/web/src/App.tsx"),
+                new DiscoveredFile(
+                    Absolute("/repo/packages/graph-api/src/query-hooks/index.ts"),
+                    "packages/graph-api/src/query-hooks/index.ts"),
+                new DiscoveredFile(
+                    Absolute("/repo/packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts"),
+                    "packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts")
+            ]);
         var fileSystem = new MockFileSystem(
             new Dictionary<string, MockFileData>
             {
                 [Absolute("/repo/apps/web/src/App.tsx")] = new(
                     """
-                import { useGetNodeById } from "@sharpsense/graph-api/query-hooks";
+                    import { useGetNodeById } from "@sharpsense/graph-api/query-hooks";
 
-                export function App() {
-                    return useGetNodeById();
-                }
-                """),
+                    export function App() {
+                        return useGetNodeById();
+                    }
+                    """),
                 [Absolute("/repo/apps/web/tsconfig.json")] = new("{}"),
                 [Absolute("/repo/packages/graph-api/package.json")] = new(
                     """
-                {
-                  "name": "@sharpsense/graph-api"
-                }
-                """),
+                    {
+                      "name": "@sharpsense/graph-api"
+                    }
+                    """),
                 [Absolute("/repo/packages/graph-api/tsconfig.json")] = new(
                     """
-                {
-                  "compilerOptions": {
-                    "baseUrl": "src"
-                  }
-                }
-                """),
+                    {
+                      "compilerOptions": {
+                        "baseUrl": "src"
+                      }
+                    }
+                    """),
                 [Absolute("/repo/packages/graph-api/src/query-hooks/index.ts")] = new(
                     """
-                export { useGetNodeById } from "./use-get-node-by-id-query.g";
-                """),
+                    export { useGetNodeById } from "./use-get-node-by-id-query.g";
+                    """),
                 [Absolute("/repo/packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts")] = new(
                     """
-                export function useGetNodeById() {
-                    return null;
-                }
-                """)
+                    export function useGetNodeById() {
+                        return null;
+                    }
+                    """)
             },
             Absolute("/repo"));
         var discoverer = new TypeScriptSourceDiscoverer(

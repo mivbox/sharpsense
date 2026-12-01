@@ -1,7 +1,9 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class IfStatement(IExpression expression, IStatement thenStatement, IStatement? elseStatement = null)
+public class IfStatement(
+    IExpression expression,
+    IStatement thenStatement,
+    IStatement? elseStatement = null)
     : Statement(SyntaxKind.IfStatement), IFlowContainer, IGetRestChildren
 {
     public IExpression Expression { get; } = expression;

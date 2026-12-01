@@ -51,7 +51,8 @@ internal static class WorkspaceDatabaseMigrator
         }
 
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
-        var currentMigrationIds = dbContext.GetService<IMigrationsAssembly>().Migrations.Keys
+        var currentMigrationIds = dbContext.GetService<IMigrationsAssembly>()
+            .Migrations.Keys
             .ToHashSet(StringComparer.Ordinal);
 
         var connectionString = new SqliteConnectionStringBuilder
@@ -70,8 +71,7 @@ internal static class WorkspaceDatabaseMigrator
         }
 
         var hasNonHistoryTables = userTableNames
-            .Any(
-                static tableName => !string.Equals(tableName, MigrationHistoryTableName, StringComparison.Ordinal));
+            .Any(static tableName => !string.Equals(tableName, MigrationHistoryTableName, StringComparison.Ordinal));
         if (!hasNonHistoryTables)
         {
             return null;
@@ -106,11 +106,11 @@ internal static class WorkspaceDatabaseMigrator
     {
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT name
-            FROM sqlite_master
-            WHERE type = 'table'
-              AND name NOT LIKE 'sqlite_%';
-            """;
+                              SELECT name
+                              FROM sqlite_master
+                              WHERE type = 'table'
+                                AND name NOT LIKE 'sqlite_%';
+                              """;
 
         var tableNames = new HashSet<string>(StringComparer.Ordinal);
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -128,9 +128,9 @@ internal static class WorkspaceDatabaseMigrator
     {
         using var command = connection.CreateCommand();
         command.CommandText = $"""
-            SELECT "MigrationId"
-            FROM "{MigrationHistoryTableName}";
-            """;
+                               SELECT "MigrationId"
+                               FROM "{MigrationHistoryTableName}";
+                               """;
 
         var migrationIds = new HashSet<string>(StringComparer.Ordinal);
         await using var reader = await command.ExecuteReaderAsync(ct);

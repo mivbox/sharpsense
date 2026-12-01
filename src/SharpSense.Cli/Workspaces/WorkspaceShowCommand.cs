@@ -32,7 +32,11 @@ internal sealed class WorkspaceShowCommand : WorkspaceCatalogCommand<WorkspaceSh
         }
     }
 
-    protected override Task<int> Execute(CommandContext context, Settings settings, IHost host, CancellationToken ct)
+    protected override Task<int> Execute(
+        CommandContext context,
+        Settings settings,
+        IHost host,
+        CancellationToken ct)
     {
         var selection = host.Services.GetRequiredService<IWorkspaceCatalog>()
             .Resolve(settings.Name ?? settings.Workspace);

@@ -33,10 +33,7 @@ internal static class TypeScriptNodeIdentity
             ? displayName
             : $"{displayName} {signatureContext}";
         var pathContext = FormatPathContext(relativeFilePath);
-        var parts = new List<string>(3)
-        {
-            header
-        };
+        var parts = new List<string>(3) { header };
         if (!string.IsNullOrWhiteSpace(pathContext))
         {
             parts.Add(pathContext);

@@ -58,7 +58,8 @@ internal static class SharpSenseLogging
         ArgumentNullException.ThrowIfNull(configuration);
 
         configuration
-            .MinimumLevel.Is(isVerbose ? LogEventLevel.Verbose : LogEventLevel.Information).Enrich.FromLogContext();
+            .MinimumLevel.Is(isVerbose ? LogEventLevel.Verbose : LogEventLevel.Information)
+            .Enrich.FromLogContext();
 
         if (enableFileLogging)
         {
@@ -88,7 +89,8 @@ internal static class SharpSenseLogging
         var builder = new StringBuilder(normalizedValue.Length);
         foreach (var character in normalizedValue)
         {
-            builder.Append(_invalidFileNameCharacters.Contains(character) || char.IsWhiteSpace(character) ? '-' : character);
+            builder.Append(
+                _invalidFileNameCharacters.Contains(character) || char.IsWhiteSpace(character) ? '-' : character);
         }
 
         return builder.Length == 0

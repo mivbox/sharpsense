@@ -47,7 +47,8 @@ public sealed class RoslynTargetAnalysisEngineTests
         payload.CodeNodes.Should().Contain(codeNode => codeNode.FullyQualifiedName == "App.MessageConsumer.Render()");
         payload.CodeNodes
             .Select(node => node.CanonicalId)
-            .Should().OnlyHaveUniqueItems();
+            .Should()
+            .OnlyHaveUniqueItems();
         AssertContainsEdge(
             payload.Edges,
             fullyQualifiedNamesById,
@@ -72,10 +73,11 @@ public sealed class RoslynTargetAnalysisEngineTests
             "App.ServiceRegistrationExtensions.AddMessagePipeline(Microsoft.Extensions.DependencyInjection.IServiceCollection)",
             "App.MessageProvider",
             EdgeType.ServiceRegistration);
-        payload.Edges.Should().Contain(edge =>
-            edge.CallerId == "project:App/App.csproj" &&
-            edge.CalleeId == "project:Contracts/Contracts.csproj" &&
-            edge.EdgeType == EdgeType.ProjectReference);
+        payload.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "project:App/App.csproj" &&
+                edge.CalleeId == "project:Contracts/Contracts.csproj" &&
+                edge.EdgeType == EdgeType.ProjectReference);
     }
 
     [Fact]
@@ -87,13 +89,13 @@ public sealed class RoslynTargetAnalysisEngineTests
         var engine = services.GetRequiredService<ITargetAnalysisEngine>();
         var solution = CreateFixtureSolution().Solution;
         const string source = """
-            namespace Shared;
-            public class Options
-            {
-                public void Save() { }
-                public void Run() { Save(); }
-            }
-            """;
+                              namespace Shared;
+                              public class Options
+                              {
+                                  public void Save() { }
+                                  public void Run() { Save(); }
+                              }
+                              """;
 
         foreach (var project in solution.Projects.ToArray())
         {
@@ -115,17 +117,25 @@ public sealed class RoslynTargetAnalysisEngineTests
             .ToArray();
         options.Should().HaveCount(2);
         options
-            .Select(node => node.ProjectId).Should().OnlyHaveUniqueItems();
+            .Select(node => node.ProjectId)
+            .Should()
+            .OnlyHaveUniqueItems();
         foreach (var option in options)
         {
             var caller = result.CodeNodes.Single(node =>
                 node.ProjectId == option.ProjectId && node.FullyQualifiedName == "Shared.Options.Run()");
             var callee = result.CodeNodes.Single(node =>
                 node.ProjectId == option.ProjectId && node.FullyQualifiedName == "Shared.Options.Save()");
-            result.Edges.Should().Contain(edge => edge.EdgeType == EdgeType.MethodCall &&
-                edge.CallerId == caller.CanonicalId && edge.CalleeId == callee.CanonicalId);
-            result.Edges.Should().NotContain(edge => edge.EdgeType == EdgeType.MethodCall &&
-                edge.CallerId == caller.CanonicalId && edge.CalleeId != callee.CanonicalId);
+            result.Edges.Should()
+                .Contain(edge
+                    => edge.EdgeType == EdgeType.MethodCall &&
+                    edge.CallerId == caller.CanonicalId &&
+                    edge.CalleeId == callee.CanonicalId);
+            result.Edges.Should()
+                .NotContain(edge
+                    => edge.EdgeType == EdgeType.MethodCall &&
+                    edge.CallerId == caller.CanonicalId &&
+                    edge.CalleeId != callee.CanonicalId);
         }
     }
 
@@ -197,10 +207,11 @@ public sealed class RoslynTargetAnalysisEngineTests
                 static codeNode => codeNode.FullyQualifiedName,
                 StringComparer.Ordinal);
 
-        payload.Edges.Should().Contain(edge =>
-            edge.CallerId == "project:App/App.csproj" &&
-            fullyQualifiedNamesById.GetValueOrDefault(edge.CalleeId) == "App.MessageProvider" &&
-            edge.EdgeType == EdgeType.ParentOf);
+        payload.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "project:App/App.csproj" &&
+                fullyQualifiedNamesById.GetValueOrDefault(edge.CalleeId) == "App.MessageProvider" &&
+                edge.EdgeType == EdgeType.ParentOf);
         AssertContainsEdge(
             payload.Edges,
             fullyQualifiedNamesById,
@@ -248,25 +259,25 @@ public sealed class RoslynTargetAnalysisEngineTests
         var engine = serviceProvider.GetRequiredService<ITargetAnalysisEngine>();
         using var fixture = CreateFixtureSolution();
         var updatedSource = """
-            using Contracts;
+                            using Contracts;
 
-            namespace App;
+                            namespace App;
 
-            public sealed class MessageProvider : IMessageProvider
-            {
-                public string Name => "provider";
+                            public sealed class MessageProvider : IMessageProvider
+                            {
+                                public string Name => "provider";
 
-                public string GetMessage()
-                {
-                    return "Hello";
-                }
+                                public string GetMessage()
+                                {
+                                    return "Hello";
+                                }
 
-                public string GetCopiedMessage()
-                {
-                    return GetMessage();
-                }
-            }
-            """;
+                                public string GetCopiedMessage()
+                                {
+                                    return GetMessage();
+                                }
+                            }
+                            """;
         var updatedSolution = fixture.Solution.WithDocumentText(
             fixture.MessageProviderDocumentId,
             SourceText.From(updatedSource));
@@ -283,7 +294,8 @@ public sealed class RoslynTargetAnalysisEngineTests
                 StringComparer.Ordinal);
 
         payload.Projects.Should().NotBeEmpty();
-        payload.CodeNodes.Should().Contain(codeNode => codeNode.FullyQualifiedName == "App.MessageProvider.GetCopiedMessage()");
+        payload.CodeNodes.Should()
+            .Contain(codeNode => codeNode.FullyQualifiedName == "App.MessageProvider.GetCopiedMessage()");
         payload.CodeNodes.Should().Contain(codeNode => codeNode.RelativeFilePath == "App/MessageProvider.cs");
         AssertContainsEdge(
             payload.Edges,
@@ -335,25 +347,25 @@ public sealed class RoslynTargetAnalysisEngineTests
         var engine = serviceProvider.GetRequiredService<ITargetAnalysisEngine>();
         using var fixture = CreateFixtureSolution();
         const string documentedSource = """
-            namespace App;
+                                        namespace App;
 
-            public sealed class DocumentedProcessor
-            {
-                /// <summary>
-                /// Processes inbound messages.
-                /// </summary>
-                /// <remarks>
-                /// Writes audit entries and returns <see langword="null"/> when empty.
-                /// </remarks>
-                /// <param name="payload">Ignored parameter text.</param>
-                /// <returns>Ignored return text.</returns>
-                /// <exception cref="System.InvalidOperationException">Ignored exception text.</exception>
-                public string Process(string payload)
-                {
-                    return payload.Trim();
-                }
-            }
-            """;
+                                        public sealed class DocumentedProcessor
+                                        {
+                                            /// <summary>
+                                            /// Processes inbound messages.
+                                            /// </summary>
+                                            /// <remarks>
+                                            /// Writes audit entries and returns <see langword="null"/> when empty.
+                                            /// </remarks>
+                                            /// <param name="payload">Ignored parameter text.</param>
+                                            /// <returns>Ignored return text.</returns>
+                                            /// <exception cref="System.InvalidOperationException">Ignored exception text.</exception>
+                                            public string Process(string payload)
+                                            {
+                                                return payload.Trim();
+                                            }
+                                        }
+                                        """;
         var documentedDocumentId = DocumentId.CreateNewId(fixture.AppProject.Id, "DocumentedProcessor.cs");
         var updatedSolution = fixture.Solution.AddDocument(
             documentedDocumentId,
@@ -367,17 +379,23 @@ public sealed class RoslynTargetAnalysisEngineTests
             workspace,
             ct: TestContext.Current.CancellationToken);
         var documentedMethod = payload.CodeNodes.Should()
-            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "App.DocumentedProcessor.Process(string)").Subject;
+            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "App.DocumentedProcessor.Process(string)")
+            .Subject;
         var fallbackMethod = payload.CodeNodes.Should()
-            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "App.MessageConsumer.Render()").Subject;
+            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "App.MessageConsumer.Render()")
+            .Subject;
         var interfaceMethod = payload.CodeNodes.Should()
-            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "Contracts.IMessageProvider.GetMessage()").Subject;
+            .ContainSingle(codeNode => codeNode.FullyQualifiedName == "Contracts.IMessageProvider.GetMessage()")
+            .Subject;
 
-        documentedMethod.Summary.Should().Be("Processes inbound messages.\nWrites audit entries and returns null when empty.");
+        documentedMethod.Summary.Should()
+            .Be("Processes inbound messages.\nWrites audit entries and returns null when empty.");
         documentedMethod.Summary.Should().NotContain("Ignored parameter text");
         documentedMethod.Summary.Should().NotContain("Ignored return text");
         documentedMethod.Summary.Should().NotContain("Ignored exception text");
-        documentedMethod.SearchText.Should().Be("DocumentedProcessor.Process(string)\nProcesses inbound messages.\nWrites audit entries and returns null when empty.");
+        documentedMethod.SearchText.Should()
+            .Be(
+                "DocumentedProcessor.Process(string)\nProcesses inbound messages.\nWrites audit entries and returns null when empty.");
         documentedMethod.BodyHash.Should().NotBeNullOrWhiteSpace();
         fallbackMethod.SearchText.Should().Be("MessageConsumer.Render()");
         interfaceMethod.BodyHash.Should().NotBeNullOrWhiteSpace();
@@ -396,8 +414,10 @@ public sealed class RoslynTargetAnalysisEngineTests
         using var listener = new ActivityListener
         {
             ShouldListenTo = static source => source.Name == SharpSenseTraceSpan.ActivitySourceName,
-            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            SampleUsingParentId = static (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
+            Sample =
+                static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            SampleUsingParentId =
+                static (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = activity =>
             {
                 if (activity.TraceId == parent.TraceId)
@@ -428,10 +448,11 @@ public sealed class RoslynTargetAnalysisEngineTests
         string callerFullyQualifiedName,
         string calleeFullyQualifiedName,
         EdgeType edgeType)
-        => edges.Should().Contain(
-            edge => edge.EdgeType == edgeType &&
-                    fullyQualifiedNamesById.GetValueOrDefault(edge.CallerId) == callerFullyQualifiedName &&
-                    fullyQualifiedNamesById.GetValueOrDefault(edge.CalleeId) == calleeFullyQualifiedName);
+        => edges.Should()
+            .Contain(edge
+                => edge.EdgeType == edgeType &&
+                fullyQualifiedNamesById.GetValueOrDefault(edge.CallerId) == callerFullyQualifiedName &&
+                fullyQualifiedNamesById.GetValueOrDefault(edge.CalleeId) == calleeFullyQualifiedName);
 
     private static MockFileSystem CreateRepositoryFileSystem()
     {
@@ -466,22 +487,24 @@ public sealed class RoslynTargetAnalysisEngineTests
         var contractsProjectId = ProjectId.CreateNewId("Contracts");
         var appProjectId = ProjectId.CreateNewId("App");
 
-        solution = solution.AddProject(ProjectInfo.Create(
-            contractsProjectId,
-            VersionStamp.Create(),
-            "Contracts",
-            "Contracts",
-            LanguageNames.CSharp,
-            filePath: "/repo/Contracts/Contracts.csproj",
-            metadataReferences: metadataReferences));
-        solution = solution.AddProject(ProjectInfo.Create(
-            appProjectId,
-            VersionStamp.Create(),
-            "App",
-            "App",
-            LanguageNames.CSharp,
-            filePath: "/repo/App/App.csproj",
-            metadataReferences: metadataReferences));
+        solution = solution.AddProject(
+            ProjectInfo.Create(
+                contractsProjectId,
+                VersionStamp.Create(),
+                "Contracts",
+                "Contracts",
+                LanguageNames.CSharp,
+                filePath: "/repo/Contracts/Contracts.csproj",
+                metadataReferences: metadataReferences));
+        solution = solution.AddProject(
+            ProjectInfo.Create(
+                appProjectId,
+                VersionStamp.Create(),
+                "App",
+                "App",
+                LanguageNames.CSharp,
+                filePath: "/repo/App/App.csproj",
+                metadataReferences: metadataReferences));
         solution = solution.AddProjectReference(appProjectId, new ProjectReference(contractsProjectId));
 
         var contractsDocumentId = DocumentId.CreateNewId(contractsProjectId, "IMessageProvider.cs");
@@ -506,7 +529,7 @@ public sealed class RoslynTargetAnalysisEngineTests
             SourceText.From(
                 """
                 namespace Contracts;
-                
+
                 public interface IPaymentGateway
                 {
                    void ProcessPayment();
@@ -544,9 +567,9 @@ public sealed class RoslynTargetAnalysisEngineTests
                 """
                 using System;
                 using System.Linq.Expressions;
-                
+
                 namespace App;
-                
+
                 public sealed class Mock<T>
                 {
                    public void Setup(Expression<Action<T>> expression)
@@ -561,7 +584,7 @@ public sealed class RoslynTargetAnalysisEngineTests
             SourceText.From(
                 """
                 namespace App;
-                
+
                 public sealed class OuterProcessor
                 {
                    public sealed class InnerProcessor
@@ -579,7 +602,7 @@ public sealed class RoslynTargetAnalysisEngineTests
             SourceText.From(
                 """
                 namespace App;
-                
+
                 public sealed partial class PartialProcessor
                 {
                    public string Build()
@@ -595,7 +618,7 @@ public sealed class RoslynTargetAnalysisEngineTests
             SourceText.From(
                 """
                 namespace App;
-                
+
                 public sealed partial class PartialProcessor
                 {
                    public string Format()
@@ -629,9 +652,9 @@ public sealed class RoslynTargetAnalysisEngineTests
             SourceText.From(
                 """
                 using Contracts;
-                
+
                 namespace App;
-                
+
                 public sealed class PaymentGatewayExpectationBuilder
                 {
                    public void Configure()
@@ -674,8 +697,7 @@ public sealed class RoslynTargetAnalysisEngineTests
     private static MetadataReference[] GetMetadataReferences()
     {
         var trustedPlatformAssemblies = ((string?)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES"))
-            ?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            ?? [];
+            ?.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries) ?? [];
         var locations = new HashSet<string>(trustedPlatformAssemblies, StringComparer.OrdinalIgnoreCase)
         {
             typeof(IServiceCollection).Assembly.Location

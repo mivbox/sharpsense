@@ -24,7 +24,8 @@ public sealed class TypeScriptWatchOrchestrationTests
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(
             Path.GetTempPath(),
-            "sharpsense-ts-watch-" + Guid.NewGuid()
+            "sharpsense-ts-watch-" +
+            Guid.NewGuid()
                 .ToString("N"));
         var databasePath = Path.Combine(root, "test-index.db");
         var previousConsole = AnsiConsole.Console;
@@ -72,13 +73,15 @@ public sealed class TypeScriptWatchOrchestrationTests
                 if (!extendedConfig)
                 {
                     File.Delete(Path.Combine(root, "client/src/deleted.ts"));
-                    changes.Add(new(
-                        WorkspaceFileChangeAction.Deleted,
-                        OldPath: Path.Combine(root, "client/src/deleted.ts")));
+                    changes.Add(
+                        new(
+                            WorkspaceFileChangeAction.Deleted,
+                            OldPath: Path.Combine(root, "client/src/deleted.ts")));
                     // Watching TS targets must not try to load a tsconfig as a Roslyn workspace.
-                    changes.Add(new(
-                        WorkspaceFileChangeAction.Modified,
-                        NewPath: Path.Combine(root, "Backend/Feature.cs")));
+                    changes.Add(
+                        new(
+                            WorkspaceFileChangeAction.Modified,
+                            NewPath: Path.Combine(root, "Backend/Feature.cs")));
                 }
 
                 await onBatchChanged(changes, token);
@@ -92,10 +95,7 @@ public sealed class TypeScriptWatchOrchestrationTests
                     services.AddSingleton<IWorkspaceCatalog>(catalog);
                     services.RemoveAll<WorkspaceSelection>();
                     services
-                        .AddSingleton(selection with
-                        {
-                            Workspace = workspace
-                        });
+                        .AddSingleton(selection with { Workspace = workspace });
                     services.RemoveAll<IRepositoryWorkspace>();
                     services.AddSingleton<IRepositoryWorkspace>(workspace);
                     services.RemoveAll<IWorkspaceWatcher>();
@@ -133,14 +133,18 @@ public sealed class TypeScriptWatchOrchestrationTests
             async Task<string[]> ReadConsumerTargets()
             {
                 var options = new DbContextOptionsBuilder<SharpSenseDbContext>()
-                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared").Options;
+                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared")
+                    .Options;
                 await using var context = new SharpSenseDbContext(options);
 
-                return await (from edge in context.DependencyEdges
-                              join caller in context.GraphNodes on edge.CallerNodeId equals caller.Id
-                              join callee in context.GraphNodes on edge.CalleeNodeId equals callee.Id
-                              where caller.CanonicalId == "code:ts:client/src/consumer.ts:consumer"
-                              select callee.CanonicalId)
+                var query =
+                    from edge in context.DependencyEdges
+                    join caller in context.GraphNodes on edge.CallerNodeId equals caller.Id
+                    join callee in context.GraphNodes on edge.CalleeNodeId equals callee.Id
+                    where caller.CanonicalId == "code:ts:client/src/consumer.ts:consumer"
+                    select callee.CanonicalId;
+
+                return await query
                     .Distinct()
                     .ToArrayAsync(ct);
             }
@@ -148,7 +152,8 @@ public sealed class TypeScriptWatchOrchestrationTests
             async Task<string[]> ReadPaths()
             {
                 var options = new DbContextOptionsBuilder<SharpSenseDbContext>()
-                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared").Options;
+                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared")
+                    .Options;
                 await using var context = new SharpSenseDbContext(options);
 
                 return await context.Documents
@@ -159,7 +164,8 @@ public sealed class TypeScriptWatchOrchestrationTests
         finally
         {
             AnsiConsole.Console = previousConsole;
-            using var connection = new SqliteConnection($"Data Source={databasePath};Mode=ReadWriteCreate;Cache=Shared");
+            using var connection =
+                new SqliteConnection($"Data Source={databasePath};Mode=ReadWriteCreate;Cache=Shared");
             SqliteConnection.ClearPool(connection);
             if (Directory.Exists(root))
             {
@@ -186,12 +192,18 @@ public sealed class TypeScriptWatchOrchestrationTests
         try
         {
             Directory.CreateDirectory(root);
-            await File.WriteAllTextAsync(Path.Combine(root, "tsconfig.json"), """{ "files": ["app.tsx", "model.ts"] }""", ct);
+            await File.WriteAllTextAsync(
+                Path.Combine(root, "tsconfig.json"),
+                """{ "files": ["app.tsx", "model.ts"] }""",
+                ct);
             await File.WriteAllTextAsync(
                 Path.Combine(root, "app.tsx"),
                 "import type { Model } from './model'; export const View = () => <div>A & B</div>;",
                 ct);
-            await File.WriteAllTextAsync(Path.Combine(root, "model.ts"), "export interface Model { name: string; }", ct);
+            await File.WriteAllTextAsync(
+                Path.Combine(root, "model.ts"),
+                "export interface Model { name: string; }",
+                ct);
             var catalog = new WorkspaceCatalog(new FileSystem(), Path.Combine(root, "home"));
             var selection = catalog.Create("parser", root, [new(WorkspaceSourceKind.TypeScript, "tsconfig.json")]);
             databasePath = selection.Workspace.DatabasePath;
@@ -200,7 +212,9 @@ public sealed class TypeScriptWatchOrchestrationTests
             {
                 before = await Snapshot();
                 await BreakSource();
-                await changed([new(WorkspaceFileChangeAction.Modified, NewPath: Path.Combine(root, "model.ts"))], token);
+                await changed(
+                    [new(WorkspaceFileChangeAction.Modified, NewPath: Path.Combine(root, "model.ts"))],
+                    token);
             });
             string[] arguments = watch
                 ? ["analyze", "--workspace", "parser", "--repo-root", root, "--no-embeddings", "--watch"]
@@ -225,7 +239,10 @@ public sealed class TypeScriptWatchOrchestrationTests
             failed.SuccessfulRun.Should().Be(before.SuccessfulRun);
             console.Output.Should().Contain("model.ts").And.Contain("previous index preserved");
 
-            await File.WriteAllTextAsync(Path.Combine(root, "model.ts"), "export interface Model<out T> { value: T; }", ct);
+            await File.WriteAllTextAsync(
+                Path.Combine(root, "model.ts"),
+                "export interface Model<out T> { value: T; }",
+                ct);
             (await CreateApp().RunAsync(arguments, ct)).Should().Be(0);
 
             var recovered = await Snapshot();
@@ -256,17 +273,29 @@ public sealed class TypeScriptWatchOrchestrationTests
             async Task<PersistedSnapshot> Snapshot()
             {
                 var options = new DbContextOptionsBuilder<SharpSenseDbContext>()
-                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared").Options;
+                    .UseSqlite($"Data Source={databasePath};Mode=ReadWrite;Cache=Shared")
+                    .Options;
                 await using var context = new SharpSenseDbContext(options);
-                var nodes = await (from graph in context.GraphNodes
-                                   join code in context.CodeNodes on graph.Id equals code.Id
-                                   orderby graph.CanonicalId
-                                   select new { graph.CanonicalId, code.BodyHash }).ToArrayAsync(ct);
+                var nodesQuery =
+                    from graph in context.GraphNodes
+                    join code in context.CodeNodes on graph.Id equals code.Id
+                    orderby graph.CanonicalId
+                    select new
+                    {
+                        graph.CanonicalId,
+                        code.BodyHash
+                    };
+                var nodes = await nodesQuery.ToArrayAsync(ct);
                 var edges = await context.DependencyEdges
                     .OrderBy(edge => edge.CallerNodeId)
                     .ThenBy(edge => edge.CalleeNodeId)
                     .ThenBy(edge => edge.EdgeType)
-                    .Select(edge => new { edge.CallerNodeId, edge.CalleeNodeId, edge.EdgeType })
+                    .Select(edge => new
+                    {
+                        edge.CallerNodeId,
+                        edge.CalleeNodeId,
+                        edge.EdgeType
+                    })
                     .ToArrayAsync(ct);
                 var state = await context.IndexRunState.SingleAsync(ct);
 
@@ -344,7 +373,8 @@ public sealed class TypeScriptWatchOrchestrationTests
 
         public string ToRepositoryRelativePath(string? filePath) => inner.ToRepositoryRelativePath(filePath);
 
-        public string GetRequiredTargetDirectoryPath(string targetPath) => inner.GetRequiredTargetDirectoryPath(targetPath);
+        public string GetRequiredTargetDirectoryPath(string targetPath)
+            => inner.GetRequiredTargetDirectoryPath(targetPath);
 
         public bool TryToRepositoryRelativePath(string? filePath, out string relativePath)
             => inner.TryToRepositoryRelativePath(filePath, out relativePath);

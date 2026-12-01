@@ -39,10 +39,8 @@ internal sealed class TsConfigResolver(
         {
             return [];
         }
-        var visited = new HashSet<string>(FileSystemPaths.Comparer)
-        {
-            configPath
-        };
+
+        var visited = new HashSet<string>(FileSystemPaths.Comparer) { configPath };
         var pending = new Queue<string>();
         pending.Enqueue(configPath);
         var result = new List<string>();
@@ -71,14 +69,18 @@ internal sealed class TsConfigResolver(
         {
             return files;
         }
+
         var config = LoadConfig(configPath);
         var explicitFiles = (config.Files ?? []).ToHashSet(FileSystemPaths.Comparer);
-        var includes = config.Includes ?? (config.Files is null ?
-        [
-            fileSystem.Path.Combine(
-                config.ConfigDirectoryPath,
-                "**/*")
-        ] : []);
+        var includes = config.Includes ??
+            (config.Files is null
+                ?
+                [
+                    fileSystem.Path.Combine(
+                        config.ConfigDirectoryPath,
+                        "**/*")
+                ]
+                : []);
         var selectedFiles = files
             .Where(file => explicitFiles.Contains(file.AbsolutePath) ||
                 includes.Any(pattern => MatchesPattern(file.AbsolutePath, pattern)) &&
@@ -99,9 +101,10 @@ internal sealed class TsConfigResolver(
 
     private string? GetTargetConfigPath(string targetPath)
     {
-        var absolute = GetAbsolutePath(fileSystem.Path.IsPathRooted(targetPath)
-            ? targetPath
-            : fileSystem.Path.Combine(repositoryWorkspace.RootPath, targetPath));
+        var absolute = GetAbsolutePath(
+            fileSystem.Path.IsPathRooted(targetPath)
+                ? targetPath
+                : fileSystem.Path.Combine(repositoryWorkspace.RootPath, targetPath));
         var config = absolute;
         if (!absolute.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
         {
@@ -109,6 +112,7 @@ internal sealed class TsConfigResolver(
             {
                 return null;
             }
+
             config = fileSystem.Path.Combine(absolute, "tsconfig.json");
             if (!fileSystem.File.Exists(config))
             {
@@ -131,10 +135,13 @@ internal sealed class TsConfigResolver(
         {
             pattern = pattern.TrimEnd('/') + "/**/*";
         }
-        var expression = "^" + Regex.Escape(pattern)
-            .Replace(@"\*\*/", "(?:.*/)?")
-            .Replace(@"\*", "[^/]*")
-            .Replace(@"\?", "[^/]") + "$";
+
+        var expression = "^" +
+            Regex.Escape(pattern)
+                .Replace(@"\*\*/", "(?:.*/)?")
+                .Replace(@"\*", "[^/]*")
+                .Replace(@"\?", "[^/]") +
+            "$";
 
         return Regex.IsMatch(
             path.Replace('\\', '/'),
@@ -160,22 +167,28 @@ internal sealed class TsConfigResolver(
         }
     }
 
-    private string? ResolveImportCore(string importPath, string sourceFilePath, CancellationToken ct)
+    private string? ResolveImportCore(
+        string importPath,
+        string sourceFilePath,
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(importPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceFilePath);
 
         var absoluteSourceFilePath = GetAbsolutePath(sourceFilePath);
-        var sourceDirectoryPath = fileSystem.Path.GetDirectoryName(absoluteSourceFilePath)
-            ?? throw new InvalidOperationException($"Unable to determine the source directory for '{absoluteSourceFilePath}'.");
-        var resolvedConfig = _sourceConfigs.GetValueOrDefault(absoluteSourceFilePath) ?? FindNearestConfig(absoluteSourceFilePath);
+        var sourceDirectoryPath = fileSystem.Path.GetDirectoryName(absoluteSourceFilePath) ??
+            throw new InvalidOperationException(
+                $"Unable to determine the source directory for '{absoluteSourceFilePath}'.");
+        var resolvedConfig = _sourceConfigs.GetValueOrDefault(absoluteSourceFilePath) ??
+            FindNearestConfig(absoluteSourceFilePath);
 
         if (IsRelativeImport(importPath))
         {
             return BindImportedSource(
-                ResolveModulePath(fileSystem.Path.Combine(
-                    sourceDirectoryPath,
-                    importPath)),
+                ResolveModulePath(
+                    fileSystem.Path.Combine(
+                        sourceDirectoryPath,
+                        importPath)),
                 resolvedConfig);
         }
 
@@ -199,15 +212,17 @@ internal sealed class TsConfigResolver(
                         return BindImportedSource(resolvedPath, resolvedConfig);
                     }
                 }
+
                 // Only the best matching paths key is eligible; its target list supplies fallbacks.
                 break;
             }
 
             if (resolvedConfig.BaseUrlPath is not null)
             {
-                var baseUrlResolvedPath = ResolveModulePath(fileSystem.Path.Combine(
-                    resolvedConfig.BaseUrlPath,
-                    importPath));
+                var baseUrlResolvedPath = ResolveModulePath(
+                    fileSystem.Path.Combine(
+                        resolvedConfig.BaseUrlPath,
+                        importPath));
                 if (baseUrlResolvedPath is not null)
                 {
                     return BindImportedSource(baseUrlResolvedPath, resolvedConfig);
@@ -285,23 +300,23 @@ internal sealed class TsConfigResolver(
             throw new InvalidDataException($"Detected a circular tsconfig extends chain at '{absoluteConfigPath}'.");
         }
 
-        var configDirectoryPath = fileSystem.Path.GetDirectoryName(absoluteConfigPath)
-            ?? throw new InvalidOperationException($"Unable to determine the tsconfig directory for '{absoluteConfigPath}'.");
+        var configDirectoryPath = fileSystem.Path.GetDirectoryName(absoluteConfigPath) ??
+            throw new InvalidOperationException(
+                $"Unable to determine the tsconfig directory for '{absoluteConfigPath}'.");
         var configDocument = ReadConfig(absoluteConfigPath);
         ResolvedTsConfig? baseConfig = null;
         var extendsPaths = configDocument.Extends.ValueKind switch
         {
-            JsonValueKind.String => new[]
-            {
-                configDocument.Extends.GetString()!
-            },
+            JsonValueKind.String => new[] { configDocument.Extends.GetString()! },
             JsonValueKind.Array => configDocument.Extends.EnumerateArray()
                 .Select(value => value.ValueKind == JsonValueKind.String
                     ? value.GetString()!
-                    : throw new InvalidDataException($"The tsconfig 'extends' entries in '{absoluteConfigPath}' must be strings."))
+                    : throw new InvalidDataException(
+                        $"The tsconfig 'extends' entries in '{absoluteConfigPath}' must be strings."))
                 .ToArray(),
             JsonValueKind.Undefined or JsonValueKind.Null => [],
-            _ => throw new InvalidDataException($"The tsconfig 'extends' value in '{absoluteConfigPath}' must be a string or an array of strings.")
+            _ => throw new InvalidDataException(
+                $"The tsconfig 'extends' value in '{absoluteConfigPath}' must be a string or an array of strings.")
         };
         foreach (var extendsPath in extendsPaths)
         {
@@ -319,6 +334,7 @@ internal sealed class TsConfigResolver(
                     HasExcludes = inherited.HasExcludes || baseConfig.HasExcludes
                 };
         }
+
         var baseUrlPath = !string.IsNullOrWhiteSpace(configDocument.CompilerOptions?.BaseUrl)
             ? GetAbsolutePath(fileSystem.Path.Combine(configDirectoryPath, configDocument.CompilerOptions.BaseUrl))
             : baseConfig?.BaseUrlPath;
@@ -363,9 +379,10 @@ internal sealed class TsConfigResolver(
             ResolvePatterns(configDocument.Include, configDirectoryPath) ?? baseConfig?.Includes,
             ResolvePatterns(configDocument.Exclude, configDirectoryPath) ?? baseConfig?.Excludes ?? [],
             configDocument.Exclude is not null || baseConfig?.HasExcludes == true,
-            configDocument.References?.Select(reference => GetAbsolutePath(fileSystem.Path.Combine(
-                configDirectoryPath,
-                reference.Path)))
+            configDocument.References?.Select(reference => GetAbsolutePath(
+                    fileSystem.Path.Combine(
+                        configDirectoryPath,
+                        reference.Path)))
                 .ToArray() ?? []);
         if (!string.IsNullOrWhiteSpace(configDocument.CompilerOptions?.OutDir))
         {
@@ -374,12 +391,14 @@ internal sealed class TsConfigResolver(
                 Excludes =
                 [
                     .. resolvedConfig.Excludes,
-                    GetAbsolutePath(fileSystem.Path.Combine(
-                        configDirectoryPath,
-                        configDocument.CompilerOptions.OutDir))
+                    GetAbsolutePath(
+                        fileSystem.Path.Combine(
+                            configDirectoryPath,
+                            configDocument.CompilerOptions.OutDir))
                 ]
             };
         }
+
         _configCache[absoluteConfigPath] = resolvedConfig;
 
         return resolvedConfig;
@@ -521,7 +540,7 @@ internal sealed class TsConfigResolver(
         }
 
         if (!GetWorkspacePackageRootsByName(ct)
-            .TryGetValue(packageName, out var packageRootPath))
+                .TryGetValue(packageName, out var packageRootPath))
         {
             return null;
         }
@@ -559,6 +578,7 @@ internal sealed class TsConfigResolver(
             {
                 continue;
             }
+
             var packageManifestPath = fileSystem.Path.Combine(directoryPath, "package.json");
             if (fileSystem.File.Exists(packageManifestPath))
             {
@@ -597,10 +617,10 @@ internal sealed class TsConfigResolver(
         var seenPaths = new HashSet<string>(FileSystemPaths.Comparer);
 
         foreach (var candidatePath in EnumerateWorkspacePackageCandidateRoots(packageRootPath)
-            .Select(candidateRootPath =>
+                     .Select(candidateRootPath =>
                          string.IsNullOrWhiteSpace(normalizedSubpath)
-                         ? candidateRootPath
-                         : fileSystem.Path.Combine(candidateRootPath, normalizedSubpath)))
+                             ? candidateRootPath
+                             : fileSystem.Path.Combine(candidateRootPath, normalizedSubpath)))
         {
             var absoluteCandidatePath = GetAbsolutePath(candidatePath);
             if (seenPaths.Add(absoluteCandidatePath))
@@ -669,8 +689,9 @@ internal sealed class TsConfigResolver(
 
         // TypeScript source commonly uses emitted .js specifiers under NodeNext/bundler resolution.
         if (extension.Equals(
-            ".js",
-            StringComparison.OrdinalIgnoreCase) || extension.Equals(
+                ".js",
+                StringComparison.OrdinalIgnoreCase) ||
+            extension.Equals(
                 ".jsx",
                 StringComparison.OrdinalIgnoreCase))
         {
@@ -737,7 +758,7 @@ internal sealed class TsConfigResolver(
 
     private static bool IsRelativeImport(string importPath)
         => importPath.StartsWith("./", StringComparison.Ordinal) ||
-           importPath.StartsWith("../", StringComparison.Ordinal);
+            importPath.StartsWith("../", StringComparison.Ordinal);
 
     private bool ShouldSkipWorkspacePackageDirectory(string directoryPath)
     {

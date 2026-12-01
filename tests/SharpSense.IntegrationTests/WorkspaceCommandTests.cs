@@ -38,18 +38,24 @@ public sealed class WorkspaceCommandTests
         result.ExitCode.Should().Be(0, result.Output);
         using var document = JsonDocument.Parse(result.Output);
         document.RootElement.GetProperty("name")
-            .GetString().Should().Be("product");
+            .GetString()
+            .Should()
+            .Be("product");
         document.RootElement.GetProperty("sources")
-            .GetArrayLength().Should().Be(5);
+            .GetArrayLength()
+            .Should()
+            .Be(5);
         var selection = fixture.Catalog.Resolve("product");
-        selection.Definition.Sources.Should().BeEquivalentTo(new[]
-        {
-            new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
-            new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Core/Core.csproj"),
-            new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Jobs/Jobs.csproj"),
-            new WorkspaceSource(WorkspaceSourceKind.TypeScript, "frontend/tsconfig.json"),
-            new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md")
-        });
+        selection.Definition.Sources.Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
+                    new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Core/Core.csproj"),
+                    new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Jobs/Jobs.csproj"),
+                    new WorkspaceSource(WorkspaceSourceKind.TypeScript, "frontend/tsconfig.json"),
+                    new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md")
+                });
         fixture.FileSystem.File.Exists(selection.ConfigurationPath).Should().BeTrue();
         fixture.FileSystem.File.Exists(selection.Workspace.DatabasePath).Should().BeFalse();
         fixture.FileSystem.File.Exists("/repo/sharpsense.yaml").Should().BeFalse();
@@ -60,50 +66,57 @@ public sealed class WorkspaceCommandTests
     {
         var fixture = new Fixture();
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            "workspace",
-            "create",
-            "backend",
-            "--repo-root",
-            "/repo",
-            "--csharp",
-            "src/Api/Api.csproj")).ExitCode.Should().Be(0);
+                TestContext.Current.CancellationToken,
+                "workspace",
+                "create",
+                "backend",
+                "--repo-root",
+                "/repo",
+                "--csharp",
+                "src/Api/Api.csproj")).ExitCode.Should()
+            .Be(0);
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            "workspace",
-            "create",
-            "frontend",
-            "--repo-root",
-            "/repo",
-            "--typescript",
-            "frontend/tsconfig.json")).ExitCode.Should().Be(0);
+                TestContext.Current.CancellationToken,
+                "workspace",
+                "create",
+                "frontend",
+                "--repo-root",
+                "/repo",
+                "--typescript",
+                "frontend/tsconfig.json")).ExitCode.Should()
+            .Be(0);
         var backend = fixture.Catalog.Resolve("backend");
         fixture.FileSystem.AddFile(backend.Workspace.DatabasePath, new MockFileData("preserved database"));
 
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            "workspace",
-            "add",
-            "backend",
-            "--repo-root",
-            "/repo",
-            "--markdown",
-            "docs/**/*.md")).ExitCode.Should().Be(0);
-        fixture.Catalog.Resolve("backend").Definition.Sources.Should().BeEquivalentTo(new[]
-        {
-            new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
-            new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md")
-        });
+                TestContext.Current.CancellationToken,
+                "workspace",
+                "add",
+                "backend",
+                "--repo-root",
+                "/repo",
+                "--markdown",
+                "docs/**/*.md")).ExitCode.Should()
+            .Be(0);
+        fixture.Catalog.Resolve("backend")
+            .Definition.Sources.Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
+                    new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md")
+                });
 
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            "workspace",
-            "remove",
-            "backend",
-            "--repo-root",
-            "/repo",
-            "--markdown",
-            "docs/**/*.md")).ExitCode.Should().Be(0);
+                TestContext.Current.CancellationToken,
+                "workspace",
+                "remove",
+                "backend",
+                "--repo-root",
+                "/repo",
+                "--markdown",
+                "docs/**/*.md")).ExitCode.Should()
+            .Be(0);
         var merged = await fixture.Run(
             TestContext.Current.CancellationToken,
             "workspace",
@@ -115,15 +128,20 @@ public sealed class WorkspaceCommandTests
 
         merged.ExitCode.Should().Be(0, merged.Output);
         var product = fixture.Catalog.Resolve("product");
-        product.Definition.Sources.Should().BeEquivalentTo(new[]
-        {
-            new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
-            new WorkspaceSource(WorkspaceSourceKind.TypeScript, "frontend/tsconfig.json")
-        });
+        product.Definition.Sources.Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"),
+                    new WorkspaceSource(WorkspaceSourceKind.TypeScript, "frontend/tsconfig.json")
+                });
         product.Definition.Id.Should().NotBe(backend.Definition.Id);
         fixture.Catalog.List().Should().HaveCount(3);
-        fixture.Catalog.Resolve("backend").Definition.Sources.Should()
-            .ContainSingle().Which.Should().Be(new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"));
+        fixture.Catalog.Resolve("backend")
+            .Definition.Sources.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"));
         fixture.FileSystem.File.ReadAllText(backend.Workspace.DatabasePath).Should().Be("preserved database");
     }
 
@@ -153,8 +171,18 @@ public sealed class WorkspaceCommandTests
     {
         var fixture = new Fixture();
 
-        var legacy = await fixture.Run(TestContext.Current.CancellationToken, "analyze", "src/Api/Api.csproj", "--repo-root", "/repo");
-        var unregistered = await fixture.Run(TestContext.Current.CancellationToken, "analyze", "--repo-root", "/repo", "--no-embeddings");
+        var legacy = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "analyze",
+            "src/Api/Api.csproj",
+            "--repo-root",
+            "/repo");
+        var unregistered = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "analyze",
+            "--repo-root",
+            "/repo",
+            "--no-embeddings");
 
         legacy.ExitCode.Should().NotBe(0);
         unregistered.ExitCode.Should().Be(1);
@@ -183,10 +211,17 @@ public sealed class WorkspaceCommandTests
         selected.ExitCode.Should().Be(0);
         using var list = JsonDocument.Parse(listed.Output);
         using var detail = JsonDocument.Parse(selected.Output);
-        list.RootElement.EnumerateArray().Should().ContainSingle().Which.GetProperty("name")
-            .GetString().Should().Be("healthy");
+        list.RootElement.EnumerateArray()
+            .Should()
+            .ContainSingle()
+            .Which.GetProperty("name")
+            .GetString()
+            .Should()
+            .Be("healthy");
         detail.RootElement.GetProperty("name")
-            .GetString().Should().Be("healthy");
+            .GetString()
+            .Should()
+            .Be("healthy");
         listed.Output.Should().NotContain("Skipping");
         listed.Output.Should().NotContain("private");
     }
@@ -207,8 +242,19 @@ public sealed class WorkspaceCommandTests
             .ToDictionary(path => path, path => fixture.FileSystem.File.ReadAllText(path));
 
         var listed = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "list", "--json");
-        var ambiguous = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "--repo-root", "/repo");
-        var selected = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "--workspace", "frontend", "--json");
+        var ambiguous = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "--repo-root",
+            "/repo");
+        var selected = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "--workspace",
+            "frontend",
+            "--json");
 
         listed.ExitCode.Should().Be(0);
         ambiguous.ExitCode.Should().Be(1);
@@ -216,7 +262,9 @@ public sealed class WorkspaceCommandTests
         selected.ExitCode.Should().Be(0, selected.Output);
         using var document = JsonDocument.Parse(selected.Output);
         document.RootElement.GetProperty("name")
-            .GetString().Should().Be("frontend");
+            .GetString()
+            .Should()
+            .Be("frontend");
         fixture.FileSystem.AllFiles
             .ToDictionary(path => path, path => fixture.FileSystem.File.ReadAllText(path))
             .Should()
@@ -231,8 +279,20 @@ public sealed class WorkspaceCommandTests
         var second = fixture.Catalog.Create("second", "/repo", []);
 
         var used = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "use", "second", "--json");
-        var shown = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "--repo-root", "/elsewhere", "--json");
-        var overridden = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "--workspace", "first", "--json");
+        var shown = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "--repo-root",
+            "/elsewhere",
+            "--json");
+        var overridden = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "--workspace",
+            "first",
+            "--json");
         var listed = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "ls", "--json");
 
         used.ExitCode.Should().Be(0);
@@ -243,15 +303,29 @@ public sealed class WorkspaceCommandTests
         using var overrideJson = JsonDocument.Parse(overridden.Output);
         using var listJson = JsonDocument.Parse(listed.Output);
         defaultJson.RootElement.GetProperty("id")
-            .GetGuid().Should().Be(second.Definition.Id);
+            .GetGuid()
+            .Should()
+            .Be(second.Definition.Id);
         overrideJson.RootElement.GetProperty("id")
-            .GetGuid().Should().Be(first.Definition.Id);
-        listJson.RootElement.EnumerateArray().Should().ContainSingle(item => item.GetProperty("isDefault")
-            .GetBoolean()).Which.GetProperty("id")
-            .GetGuid().Should().Be(second.Definition.Id);
-        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "ls")).Output.Should().Contain("(default)");
+            .GetGuid()
+            .Should()
+            .Be(first.Definition.Id);
+        listJson.RootElement.EnumerateArray()
+            .Should()
+            .ContainSingle(item => item.GetProperty("isDefault")
+                .GetBoolean())
+            .Which.GetProperty("id")
+            .GetGuid()
+            .Should()
+            .Be(second.Definition.Id);
+        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "ls")).Output.Should()
+            .Contain("(default)");
 
-        var noExplicitMcp = await fixture.Run(TestContext.Current.CancellationToken, "mcp", "--workspace-root", "/repo");
+        var noExplicitMcp = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "mcp",
+            "--workspace-root",
+            "/repo");
         noExplicitMcp.ExitCode.Should().NotBe(0);
         noExplicitMcp.Output.Should().Contain("Multiple workspaces match");
         fixture.Catalog.GetDefaultWorkspaceId().Should().Be(second.Definition.Id);
@@ -283,10 +357,7 @@ public sealed class WorkspaceCommandTests
             services.AddSingleton<IFileSystem>(fixture.FileSystem);
             services.AddSingleton<IWorkspaceCatalog>(fixture.Catalog);
             services.AddSelectedWorkspace(
-                new McpCommand.Settings
-                {
-                    Workspace = name
-                },
+                new McpCommand.Settings { Workspace = name },
                 discoverFromDirectory: true);
 
             return services.BuildServiceProvider();
@@ -317,10 +388,7 @@ public sealed class WorkspaceCommandTests
         services.AddSingleton<IFileSystem>(fixture.FileSystem);
         services.AddSingleton<IWorkspaceCatalog>(fixture.Catalog);
         services.AddSelectedWorkspace(
-            new McpCommand.Settings
-            {
-                WorkspaceRoot = "/repo/frontend"
-            },
+            new McpCommand.Settings { WorkspaceRoot = "/repo/frontend" },
             discoverFromDirectory: true);
         using var host = services.BuildServiceProvider();
 
@@ -354,7 +422,9 @@ public sealed class WorkspaceCommandTests
         result.ExitCode.Should().Be(0, result.Output);
         using var json = JsonDocument.Parse(result.Output);
         json.RootElement.GetProperty("repositoryRoot")
-            .GetString().Should().Be("/repo/frontend");
+            .GetString()
+            .Should()
+            .Be("/repo/frontend");
         var selection = fixture.Catalog.Resolve("frontend");
         selection.Definition.WorkspaceRoot.Should().Be("/repo/frontend");
         selection.Definition.Sources.Should().ContainSingle().Which.Path.Should().Be("tsconfig.json");
@@ -366,7 +436,12 @@ public sealed class WorkspaceCommandTests
         var fixture = new Fixture();
         fixture.Catalog.Create("product", "/repo", []);
 
-        var result = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "--workspace-root", "/repo");
+        var result = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "--workspace-root",
+            "/repo");
 
         result.ExitCode.Should().Be(1);
         result.Output.Should().Contain("No workspace is selected");
@@ -465,12 +540,21 @@ public sealed class WorkspaceCommandTests
             removed.ExitCode.Should().Be(0);
             using var document = JsonDocument.Parse(removed.Output);
             document.RootElement.GetProperty("name")
-                .GetString().Should().Be("api");
+                .GetString()
+                .Should()
+                .Be("api");
             document.RootElement.GetProperty("removedSources")
-                .GetArrayLength().Should().Be(2);
+                .GetArrayLength()
+                .Should()
+                .Be(2);
             document.RootElement.GetProperty("unmatchedSources")
-                .EnumerateArray().Should().ContainSingle().Which.GetProperty("path")
-                .GetString().Should().Be("src/Api/missing/**/*.md");
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which.GetProperty("path")
+                .GetString()
+                .Should()
+                .Be("src/Api/missing/**/*.md");
             var remaining = fixture.Catalog.Resolve("api").Definition.Sources;
             remaining.Length.Should().Be(2);
             remaining.Should().Contain(new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"));
@@ -495,28 +579,29 @@ public sealed class WorkspaceCommandTests
 
         var result = await fixture.Run(
             TestContext.Current.CancellationToken,
-            [
-                "workspace",
-                "remove",
-                "docs",
-                "--repo-root",
-                "/repo",
-                "--markdown",
-                "typo/**/*.md",
-                .. outputOptions
-            ]);
+            ["workspace", "remove", "docs", "--repo-root", "/repo", "--markdown", "typo/**/*.md", .. outputOptions]);
 
         result.ExitCode.Should().Be(0);
-        fixture.Catalog.Resolve("docs").Definition.Sources.Should()
-            .ContainSingle().Which.Should().Be(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md"));
+        fixture.Catalog.Resolve("docs")
+            .Definition.Sources.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md"));
         if (json)
         {
             using var document = JsonDocument.Parse(result.Output);
             document.RootElement.GetProperty("removedSources")
-                .EnumerateArray().Should().BeEmpty();
+                .EnumerateArray()
+                .Should()
+                .BeEmpty();
             document.RootElement.GetProperty("unmatchedSources")
-                .EnumerateArray().Should().ContainSingle().Which.GetProperty("path")
-                .GetString().Should().Be("typo/**/*.md");
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which.GetProperty("path")
+                .GetString()
+                .Should()
+                .Be("typo/**/*.md");
         }
         else
         {
@@ -562,14 +647,23 @@ public sealed class WorkspaceCommandTests
             "/repo",
             "--markdown",
             "more/**/*.md");
-        var conflicting = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "show", "docs", "--workspace", "other");
+        var conflicting = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "show",
+            "docs",
+            "--workspace",
+            "other");
 
         unsupported.ExitCode.Should().NotBe(0);
         unsupported.Output.Should().Contain("Unknown option");
         conflicting.ExitCode.Should().NotBe(0);
         conflicting.Output.Should().Contain("either a workspace argument or --workspace");
-        fixture.Catalog.Resolve("docs").Definition.Sources.Should()
-            .ContainSingle().Which.Should().Be(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md"));
+        fixture.Catalog.Resolve("docs")
+            .Definition.Sources.Should()
+            .ContainSingle()
+            .Which.Should()
+            .Be(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/**/*.md"));
     }
 
     [Theory]
@@ -607,8 +701,12 @@ public sealed class WorkspaceCommandTests
                     .Select(item => item.GetProperty("name").GetString())
                     .Should()
                     .BeEquivalentTo(new[] { "first", "second" });
-                document.RootElement.EnumerateArray().Should().AllSatisfy(item => item.GetProperty("isDefault")
-                    .GetBoolean().Should().BeFalse());
+                document.RootElement.EnumerateArray()
+                    .Should()
+                    .AllSatisfy(item => item.GetProperty("isDefault")
+                        .GetBoolean()
+                        .Should()
+                        .BeFalse());
             }
             else
             {
@@ -625,7 +723,8 @@ public sealed class WorkspaceCommandTests
             Console.SetError(previousError);
         }
 
-        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "use", "second")).ExitCode.Should().Be(0);
+        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "use", "second")).ExitCode.Should()
+            .Be(0);
         fixture.Catalog.Resolve(null).Definition.Name.Should().Be("second");
     }
 

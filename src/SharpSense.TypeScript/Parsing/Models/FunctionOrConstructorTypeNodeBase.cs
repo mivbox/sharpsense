@@ -5,8 +5,7 @@ public class FunctionOrConstructorTypeNodeBase(
     NodeArray<TypeParameterDeclaration> typeParameters,
     NodeArray<ParameterDeclaration> parameters,
     ITypeNode type)
-
     : SignatureDeclarationBase(kind, name: null, typeParameters, parameters, type),
-    IFunctionOrConstructorTypeNode
+      IFunctionOrConstructorTypeNode
 {
 }

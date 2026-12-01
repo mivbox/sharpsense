@@ -34,8 +34,8 @@ internal static class GetNodeMemoriesEndpoint
 
         var filter = new List<MemoryIntent>();
         foreach (var raw in (intents ?? "").Split(
-            ',',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                     ',',
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (!Enum.TryParse<MemoryIntent>(raw, true, out var intent) || !Enum.IsDefined(intent))
             {

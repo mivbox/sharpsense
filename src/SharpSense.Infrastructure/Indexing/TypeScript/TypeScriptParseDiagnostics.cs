@@ -37,7 +37,9 @@ internal sealed class TypeScriptParseDiagnostics
         yield return new ServiceError(
             ServiceErrorCode.ThirdPartyError,
             $"TypeScript parsing failed for {_failedFiles} file(s); previous index preserved. " +
-            (omitted > 0 ? $"Showing {_errors.Count} file diagnostics; {omitted} omitted." : "All file diagnostics follow."));
+            (omitted > 0
+                ? $"Showing {_errors.Count} file diagnostics; {omitted} omitted."
+                : "All file diagnostics follow."));
 
         foreach (var error in _errors)
         {

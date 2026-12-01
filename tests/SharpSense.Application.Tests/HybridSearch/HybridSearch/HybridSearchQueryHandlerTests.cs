@@ -26,9 +26,12 @@ public sealed class HybridSearchQueryHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().ContainSingle()
-            .Which.Should().BeOfType<ServiceError>()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ServiceError>()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         searcher.VerifyNoOtherCalls();
     }
 
@@ -43,9 +46,12 @@ public sealed class HybridSearchQueryHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().ContainSingle()
-            .Which.Should().BeOfType<ServiceError>()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ServiceError>()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         searcher.VerifyNoOtherCalls();
     }
 

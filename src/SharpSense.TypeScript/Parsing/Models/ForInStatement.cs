@@ -1,7 +1,9 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class ForInStatement(IForInitializer initializer, IExpression expression, IStatement statement)
+public class ForInStatement(
+    IForInitializer initializer,
+    IExpression expression,
+    IStatement statement)
     : IterationStatement(SyntaxKind.ForInStatement, statement), IFlowContainer, IGetRestChildren
 {
     public IForInitializer Initializer { get; } = initializer;

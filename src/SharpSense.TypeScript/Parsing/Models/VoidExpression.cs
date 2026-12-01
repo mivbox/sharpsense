@@ -3,7 +3,7 @@ namespace SharpSense.TypeScript.Parsing.Models;
 public class VoidExpression(IExpression expression)
     : UnaryExpressionBase(SyntaxKind.VoidExpression), IGetRestChildren
 {
-    public /*UnaryExpression*/IExpression Expression { get; } = expression;
+    public /*UnaryExpression*/ IExpression Expression { get; } = expression;
 
     public IEnumerable<INode?> GetRestChildren()
     {

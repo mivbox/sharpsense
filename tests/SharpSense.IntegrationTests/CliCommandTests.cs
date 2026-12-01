@@ -38,7 +38,8 @@ public sealed class CliCommandTests
         await using var database = await CliCommandTestDatabase.Create(TestContext.Current.CancellationToken);
         using var console = new TestConsole();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var handler = new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
+        var handler =
+            new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
         handler
             .Setup(candidate => candidate.Handle(It.IsAny<ExecuteProcessCommand>(), It.IsAny<CancellationToken>()))
             .Returns((ExecuteProcessCommand _, CancellationToken ct) =>
@@ -121,17 +122,29 @@ public sealed class CliCommandTests
 
         var node = nodes[0];
         node.GetProperty("id")
-            .GetInt32().Should().Be(CliCommandTestDatabase.CallerNodeId);
+            .GetInt32()
+            .Should()
+            .Be(CliCommandTestDatabase.CallerNodeId);
         node.GetProperty("canonicalId")
-            .GetString().Should().Be(CliCommandTestDatabase.CallerCanonicalId);
+            .GetString()
+            .Should()
+            .Be(CliCommandTestDatabase.CallerCanonicalId);
         node.GetProperty("fullyQualifiedName")
-            .GetString().Should().Be("Fixture.App.HttpEndpoint.Handle()");
+            .GetString()
+            .Should()
+            .Be("Fixture.App.HttpEndpoint.Handle()");
         node.GetProperty("displayName")
-            .GetString().Should().Be("HttpEndpoint.Handle()");
+            .GetString()
+            .Should()
+            .Be("HttpEndpoint.Handle()");
         node.GetProperty("startLine")
-            .GetInt32().Should().Be(5);
+            .GetInt32()
+            .Should()
+            .Be(5);
         node.GetProperty("endLine")
-            .GetInt32().Should().Be(12);
+            .GetInt32()
+            .Should()
+            .Be(12);
     }
 
     [Fact]
@@ -154,9 +167,11 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            $"- [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" + Environment.NewLine +
-            $"  -> [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
+        console.Output.Should()
+            .Be(
+                $"- [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" +
+                Environment.NewLine +
+                $"  -> [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
     }
 
     [Fact]
@@ -167,13 +182,21 @@ public sealed class CliCommandTests
         var app = CreateCommandApp(console, database);
 
         var exitCode = await app.RunAsync(
-            ["trace", CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture), "--toon", "--repo-root", RepositoryRoot],
+            [
+                "trace",
+                CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture),
+                "--toon",
+                "--repo-root",
+                RepositoryRoot
+            ],
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            $"- [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" + Environment.NewLine +
-            $"  -> [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
+        console.Output.Should()
+            .Be(
+                $"- [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" +
+                Environment.NewLine +
+                $"  -> [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
     }
 
     [Fact]
@@ -196,9 +219,11 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            $"- [M] `{CliCommandTestDatabase.CallerNodeId}` HttpEndpoint.Handle @ src/Fixture.App/HttpEndpoint.cs:L5-12" + Environment.NewLine +
-            $"  -> [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28");
+        console.Output.Should()
+            .Be(
+                $"- [M] `{CliCommandTestDatabase.CallerNodeId}` HttpEndpoint.Handle @ src/Fixture.App/HttpEndpoint.cs:L5-12" +
+                Environment.NewLine +
+                $"  -> [M] `{CliCommandTestDatabase.SeedNodeId}` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28");
     }
 
     [Fact]
@@ -213,10 +238,13 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "src/Fixture.App/:" + Environment.NewLine +
-            "  MessageProvider.cs:" + Environment.NewLine +
-            $"    - [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage L7-11");
+        console.Output.Should()
+            .Be(
+                "src/Fixture.App/:" +
+                Environment.NewLine +
+                "  MessageProvider.cs:" +
+                Environment.NewLine +
+                $"    - [M] `{CliCommandTestDatabase.CalleeNodeId}` MessageProvider.GetMessage L7-11");
     }
 
     [Fact]
@@ -231,10 +259,13 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "docs/:" + Environment.NewLine +
-            "  Guide.md:" + Environment.NewLine +
-            $"    - [D] `{CliCommandTestDatabase.DocumentNodeId}` Guide#getting-started L1-3");
+        console.Output.Should()
+            .Be(
+                "docs/:" +
+                Environment.NewLine +
+                "  Guide.md:" +
+                Environment.NewLine +
+                $"    - [D] `{CliCommandTestDatabase.DocumentNodeId}` Guide#getting-started L1-3");
     }
 
     [Fact]
@@ -293,23 +324,41 @@ public sealed class CliCommandTests
         var context = json.RootElement;
         var target = context.GetProperty("targetNode");
         target.GetProperty("id")
-            .GetInt32().Should().Be(CliCommandTestDatabase.SeedNodeId);
+            .GetInt32()
+            .Should()
+            .Be(CliCommandTestDatabase.SeedNodeId);
         target.GetProperty("name")
-            .GetString().Should().Be("MessageConsumer.Render()");
+            .GetString()
+            .Should()
+            .Be("MessageConsumer.Render()");
         target.GetProperty("kind")
-            .GetString().Should().Be("Method");
+            .GetString()
+            .Should()
+            .Be("Method");
         var caller = context.GetProperty("callers")
-            .EnumerateArray().Should().ContainSingle().Which;
+            .EnumerateArray()
+            .Should()
+            .ContainSingle()
+            .Which;
         caller.GetProperty("id")
-            .GetInt32().Should().Be(CliCommandTestDatabase.CallerNodeId);
+            .GetInt32()
+            .Should()
+            .Be(CliCommandTestDatabase.CallerNodeId);
         var callee = context.GetProperty("callees")
-            .EnumerateArray().Should().ContainSingle().Which;
+            .EnumerateArray()
+            .Should()
+            .ContainSingle()
+            .Which;
         callee.GetProperty("id")
-            .GetInt32().Should().Be(CliCommandTestDatabase.CalleeNodeId);
+            .GetInt32()
+            .Should()
+            .Be(CliCommandTestDatabase.CalleeNodeId);
         foreach (var relationship in new[] { "implementers", "inherits", "parents", "children" })
         {
             context.GetProperty(relationship)
-                .EnumerateArray().Should().BeEmpty();
+                .EnumerateArray()
+                .Should()
+                .BeEmpty();
         }
 
         context.TryGetProperty("memories", out var memories).Should().Be(includeMemories);
@@ -338,24 +387,38 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "node:" + Environment.NewLine +
-            $"  id: {CliCommandTestDatabase.SeedNodeId}" + Environment.NewLine +
-            "  name: MessageConsumer.Render()" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/MessageConsumer.cs:20-28" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            $"  callers: [HttpEndpoint.Handle (Id:{CliCommandTestDatabase.CallerNodeId} @ src/Fixture.App/HttpEndpoint.cs:5)]" + Environment.NewLine +
-            "  implementers: []" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            $"  callees: [MessageProvider.GetMessage (Id:{CliCommandTestDatabase.CalleeNodeId} @ src/Fixture.App/MessageProvider.cs:7)]" + Environment.NewLine +
-            "  inherits: []" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: []" + Environment.NewLine +
-            "  children: []");
+        console.Output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                $"  id: {CliCommandTestDatabase.SeedNodeId}" +
+                Environment.NewLine +
+                "  name: MessageConsumer.Render()" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/MessageConsumer.cs:20-28" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                $"  callers: [HttpEndpoint.Handle (Id:{CliCommandTestDatabase.CallerNodeId} @ src/Fixture.App/HttpEndpoint.cs:5)]" +
+                Environment.NewLine +
+                "  implementers: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                $"  callees: [MessageProvider.GetMessage (Id:{CliCommandTestDatabase.CalleeNodeId} @ src/Fixture.App/MessageProvider.cs:7)]" +
+                Environment.NewLine +
+                "  inherits: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: []" +
+                Environment.NewLine +
+                "  children: []");
     }
 
     [Fact]
@@ -377,24 +440,38 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "node:" + Environment.NewLine +
-            $"  id: {CliCommandTestDatabase.InterfaceNodeId}" + Environment.NewLine +
-            "  name: IMessageRenderer" + Environment.NewLine +
-            "  kind: I" + Environment.NewLine +
-            "  file: src/Fixture.App/IMessageRenderer.cs:3-8" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: []" + Environment.NewLine +
-            $"  implementers: [HtmlRenderer (Id:{CliCommandTestDatabase.HtmlRendererNodeId} @ src/Fixture.App/HtmlRenderer.cs:3), TerminalRenderer (Id:{CliCommandTestDatabase.TerminalRendererNodeId} @ src/Fixture.App/TerminalRenderer.cs:3)]" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            "  callees: []" + Environment.NewLine +
-            "  inherits: []" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: []" + Environment.NewLine +
-            "  children: []");
+        console.Output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                $"  id: {CliCommandTestDatabase.InterfaceNodeId}" +
+                Environment.NewLine +
+                "  name: IMessageRenderer" +
+                Environment.NewLine +
+                "  kind: I" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/IMessageRenderer.cs:3-8" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: []" +
+                Environment.NewLine +
+                $"  implementers: [HtmlRenderer (Id:{CliCommandTestDatabase.HtmlRendererNodeId} @ src/Fixture.App/HtmlRenderer.cs:3), TerminalRenderer (Id:{CliCommandTestDatabase.TerminalRendererNodeId} @ src/Fixture.App/TerminalRenderer.cs:3)]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                "  callees: []" +
+                Environment.NewLine +
+                "  inherits: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: []" +
+                Environment.NewLine +
+                "  children: []");
     }
 
     [Fact]
@@ -416,24 +493,38 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "node:" + Environment.NewLine +
-            $"  id: {CliCommandTestDatabase.DerivedClassNodeId}" + Environment.NewLine +
-            "  name: FancyRenderer" + Environment.NewLine +
-            "  kind: C" + Environment.NewLine +
-            "  file: src/Fixture.App/FancyRenderer.cs:3-18" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: []" + Environment.NewLine +
-            "  implementers: []" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            "  callees: []" + Environment.NewLine +
-            $"  inherits: [BaseRenderer (Id:{CliCommandTestDatabase.BaseClassNodeId} @ src/Fixture.App/BaseRenderer.cs:3)]" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: []" + Environment.NewLine +
-            "  children: []");
+        console.Output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                $"  id: {CliCommandTestDatabase.DerivedClassNodeId}" +
+                Environment.NewLine +
+                "  name: FancyRenderer" +
+                Environment.NewLine +
+                "  kind: C" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/FancyRenderer.cs:3-18" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: []" +
+                Environment.NewLine +
+                "  implementers: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                "  callees: []" +
+                Environment.NewLine +
+                $"  inherits: [BaseRenderer (Id:{CliCommandTestDatabase.BaseClassNodeId} @ src/Fixture.App/BaseRenderer.cs:3)]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: []" +
+                Environment.NewLine +
+                "  children: []");
     }
 
     [Fact]
@@ -456,9 +547,11 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            $"- [D] `{CliCommandTestDatabase.DocumentRootNodeId}` DocA @ docs/DocA.md:L1" + Environment.NewLine +
-            $"  -> [D] `{CliCommandTestDatabase.LinkedDocumentRootNodeId}` Reference @ docs/Reference.md:L1");
+        console.Output.Should()
+            .Be(
+                $"- [D] `{CliCommandTestDatabase.DocumentRootNodeId}` DocA @ docs/DocA.md:L1" +
+                Environment.NewLine +
+                $"  -> [D] `{CliCommandTestDatabase.LinkedDocumentRootNodeId}` Reference @ docs/Reference.md:L1");
     }
 
     [Theory]
@@ -468,10 +561,7 @@ public sealed class CliCommandTests
     {
         using var console = new TestConsole();
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
         var app = Cli.Program.CreateCommandApp(
             console,
@@ -523,7 +613,9 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be($"[C] `{CliCommandTestDatabase.DerivedClassNodeId}` FancyRenderer @ src/Fixture.App/FancyRenderer.cs:3-18");
+        console.Output.Should()
+            .Be(
+                $"[C] `{CliCommandTestDatabase.DerivedClassNodeId}` FancyRenderer @ src/Fixture.App/FancyRenderer.cs:3-18");
     }
 
     [Fact]
@@ -544,10 +636,11 @@ public sealed class CliCommandTests
             TestContext.Current.CancellationToken);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            $"[C] `{CliCommandTestDatabase.HtmlRendererNodeId}` HtmlRenderer @ src/Fixture.App/HtmlRenderer.cs:3-16" +
-            Environment.NewLine +
-            $"[C] `{CliCommandTestDatabase.TerminalRendererNodeId}` TerminalRenderer @ src/Fixture.App/TerminalRenderer.cs:3-15");
+        console.Output.Should()
+            .Be(
+                $"[C] `{CliCommandTestDatabase.HtmlRendererNodeId}` HtmlRenderer @ src/Fixture.App/HtmlRenderer.cs:3-16" +
+                Environment.NewLine +
+                $"[C] `{CliCommandTestDatabase.TerminalRendererNodeId}` TerminalRenderer @ src/Fixture.App/TerminalRenderer.cs:3-15");
     }
 
     [Fact]
@@ -579,18 +672,14 @@ public sealed class CliCommandTests
             .Setup(candidate => candidate.ReadRange(
                 new ExecutionLineRange(1, 1),
                 It.Is<CancellationToken>(token => token == executionToken)))
-            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>(
-                [
-                    new ExecutionLogLine(1, "Build succeeded in 13.7s")
-                ]));
+            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>([new ExecutionLogLine(1, "Build succeeded in 13.7s")]));
         executeLogIndex
             .Setup(candidate => candidate.DisposeAsync())
             .Returns(ValueTask.CompletedTask);
         processRunner
             .Setup(candidate => candidate.Execute(
                 It.Is<CommandProcessRequest>(request =>
-                    request.Command == "dotnet build SharpSense.sln" &&
-                    request.WorkingDirectory == RepositoryRoot),
+                    request.Command == "dotnet build SharpSense.sln" && request.WorkingDirectory == RepositoryRoot),
                 It.IsAny<Func<string, CancellationToken, Task>>(),
                 It.Is<CancellationToken>(token => token == executionToken)))
             .Returns(async (
@@ -614,26 +703,49 @@ public sealed class CliCommandTests
             });
 
         var exitCode = await app.RunAsync(
-            ["execute", "dotnet build SharpSense.sln", "--query", "Build succeeded", "--toon", "--repo-root", RepositoryRoot],
+            [
+                "execute",
+                "dotnet build SharpSense.sln",
+                "--query",
+                "Build succeeded",
+                "--toon",
+                "--repo-root",
+                RepositoryRoot
+            ],
             ct);
 
         exitCode.Should().Be(0);
-        console.Output.Should().Be(
-            "command: dotnet build SharpSense.sln" + Environment.NewLine +
-            "status: success" + Environment.NewLine +
-            "exit_code: 0" + Environment.NewLine +
-            "working_directory: /repo" + Environment.NewLine +
-            "query: Build succeeded" + Environment.NewLine +
-            "metrics:" + Environment.NewLine +
-            "  captured_lines: 1" + Environment.NewLine +
-            "  matched_lines: 1" + Environment.NewLine +
-            "  block_count: 1" + Environment.NewLine +
-            "  truncated: false" + Environment.NewLine +
-            "summary: Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s)." + Environment.NewLine +
-            "output:" + Environment.NewLine +
-            "  - span: 1-1" + Environment.NewLine +
-            "    text: |" + Environment.NewLine +
-            "      1| Build succeeded in 13.7s");
+        console.Output.Should()
+            .Be(
+                "command: dotnet build SharpSense.sln" +
+                Environment.NewLine +
+                "status: success" +
+                Environment.NewLine +
+                "exit_code: 0" +
+                Environment.NewLine +
+                "working_directory: /repo" +
+                Environment.NewLine +
+                "query: Build succeeded" +
+                Environment.NewLine +
+                "metrics:" +
+                Environment.NewLine +
+                "  captured_lines: 1" +
+                Environment.NewLine +
+                "  matched_lines: 1" +
+                Environment.NewLine +
+                "  block_count: 1" +
+                Environment.NewLine +
+                "  truncated: false" +
+                Environment.NewLine +
+                "summary: Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s)." +
+                Environment.NewLine +
+                "output:" +
+                Environment.NewLine +
+                "  - span: 1-1" +
+                Environment.NewLine +
+                "    text: |" +
+                Environment.NewLine +
+                "      1| Build succeeded in 13.7s");
     }
 
     [Fact]
@@ -657,8 +769,7 @@ public sealed class CliCommandTests
         processRunner
             .Setup(candidate => candidate.Execute(
                 It.Is<CommandProcessRequest>(request =>
-                    request.Command == "missing-command" &&
-                    request.WorkingDirectory == RepositoryRoot),
+                    request.Command == "missing-command" && request.WorkingDirectory == RepositoryRoot),
                 It.IsAny<Func<string, CancellationToken, Task>>(),
                 It.Is<CancellationToken>(token => token == executionToken)))
             .ReturnsAsync(Result.Fail<CommandProcessResult>("Failed to start command 'missing-command'."));
@@ -681,11 +792,17 @@ public sealed class CliCommandTests
 
         using var jsonDocument = JsonDocument.Parse(console.Output);
         jsonDocument.RootElement.GetProperty("command")
-            .GetString().Should().Be("missing-command");
+            .GetString()
+            .Should()
+            .Be("missing-command");
         jsonDocument.RootElement.GetProperty("status")
-            .GetString().Should().Be("error");
+            .GetString()
+            .Should()
+            .Be("error");
         jsonDocument.RootElement.GetProperty("errorMessage")
-            .GetString().Should().Be("Failed to start command 'missing-command'.");
+            .GetString()
+            .Should()
+            .Be("Failed to start command 'missing-command'.");
     }
 
     private static Spectre.Console.Cli.CommandApp CreateCommandApp(
@@ -696,10 +813,7 @@ public sealed class CliCommandTests
         bool useRealEmbeddings = false)
     {
         fileSystem ??= new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
 
         return Cli.Program.CreateCommandApp(
@@ -721,30 +835,49 @@ public sealed class CliCommandTests
         using var console = new TestConsole();
         MemoryNode? saved = null;
         MemoryNode? other = null;
-        var app = CreateCommandApp(console, database, configureServices: services =>
-            services.AddScoped<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>>(provider =>
-            {
-                var store = provider.GetRequiredService<IMemoryRepository>();
-                var handler = new Mock<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>>();
-                handler.Setup(candidate => candidate.Handle(It.IsAny<AttachMemoryCommand>(), It.IsAny<CancellationToken>()))
-                    .Returns(async (AttachMemoryCommand command, CancellationToken token) =>
-                    {
-                        var result = await new AttachMemoryCommandHandler(store).Handle(command, token);
-                        result.IsSuccess.Should().BeTrue();
-                        saved = result.Value;
-                        var competing = await store.AttachMemory(command.NodeId, "Another writer's note", [], MemoryIntent.Warning, token);
-                        competing.IsSuccess.Should().BeTrue();
-                        other = competing.Value;
+        var app = CreateCommandApp(
+            console,
+            database,
+            configureServices: services =>
+                services.AddScoped<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>>(provider =>
+                {
+                    var store = provider.GetRequiredService<IMemoryRepository>();
+                    var handler = new Mock<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>>();
+                    handler.Setup(candidate => candidate.Handle(
+                            It.IsAny<AttachMemoryCommand>(),
+                            It.IsAny<CancellationToken>()))
+                        .Returns(async (AttachMemoryCommand command, CancellationToken token) =>
+                        {
+                            var result = await new AttachMemoryCommandHandler(store).Handle(command, token);
+                            result.IsSuccess.Should().BeTrue();
+                            saved = result.Value;
+                            var competing = await store.AttachMemory(
+                                command.NodeId,
+                                "Another writer's note",
+                                [],
+                                MemoryIntent.Warning,
+                                token);
+                            competing.IsSuccess.Should().BeTrue();
+                            other = competing.Value;
 
-                        return result;
-                    });
+                            return result;
+                        });
 
-                return handler.Object;
-            }));
+                    return handler.Object;
+                }));
 
         var exitCode = await app.RunAsync(
-            ["memory", "add", "--node-id", CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture),
-             "--content", "My note", "--repo-root", RepositoryRoot], ct);
+            [
+                "memory",
+                "add",
+                "--node-id",
+                CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture),
+                "--content",
+                "My note",
+                "--repo-root",
+                RepositoryRoot
+            ],
+            ct);
 
         exitCode.Should().Be(0, console.Output);
         saved.Should().NotBeNull();
@@ -1017,16 +1150,27 @@ public sealed class CliCommandTests
         {
             using var json = JsonDocument.Parse(contextConsole.Output);
             var memory = json.RootElement.GetProperty("memories")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             memory.GetProperty("id")
-                .GetGuid().Should().Be(memoryId);
+                .GetGuid()
+                .Should()
+                .Be(memoryId);
             memory.GetProperty("intent")
-                .GetString().Should().Be("Convention");
+                .GetString()
+                .Should()
+                .Be("Convention");
             memory.GetProperty("isStale")
-                .GetBoolean().Should().BeFalse();
+                .GetBoolean()
+                .Should()
+                .BeFalse();
             memory.GetProperty("tags")
                 .EnumerateArray()
-                .Select(tag => tag.GetString()).Should().Equal("convention");
+                .Select(tag => tag.GetString())
+                .Should()
+                .Equal("convention");
             memory.TryGetProperty("content", out _).Should().BeFalse();
         }
     }
@@ -1049,15 +1193,22 @@ public sealed class CliCommandTests
         }
 
         var nodeId = CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture);
-        await Run("memory", "add", "--node-id", nodeId, "--content", "Production composition keeps memories available.");
+        await Run(
+            "memory",
+            "add",
+            "--node-id",
+            nodeId,
+            "--content",
+            "Production composition keeps memories available.");
         var memoryId = await GetSingleMemoryId(database, ct);
 
         (await Run("memory", "list", "--node-id", nodeId)).Should().Contain(memoryId.ToString());
         (await Run(
-            "memory",
-            "get",
-            "--memory-id",
-            memoryId.ToString())).Should().Contain("Production composition keeps memories available.");
+                "memory",
+                "get",
+                "--memory-id",
+                memoryId.ToString())).Should()
+            .Contain("Production composition keeps memories available.");
         (await Run("context", "--node-id", nodeId, "--include-memories")).Should().Contain(memoryId.ToString());
         (await Run("trace", nodeId, "--include-memories", "--toon")).Should().Contain(memoryId.ToString());
         await Run("memory", "remove", "--memory-id", memoryId.ToString());
@@ -1079,7 +1230,18 @@ public sealed class CliCommandTests
         var ct = TestContext.Current.CancellationToken;
         var nodeId = CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture);
         var addExitCode = await seedApp.RunAsync(
-            ["memory", "add", "--node-id", nodeId, "--content", "Private note content", "--tag", "review", "--repo-root", RepositoryRoot],
+            [
+                "memory",
+                "add",
+                "--node-id",
+                nodeId,
+                "--content",
+                "Private note content",
+                "--tag",
+                "review",
+                "--repo-root",
+                RepositoryRoot
+            ],
             ct);
         addExitCode.Should().Be(0, seedConsole.Output);
         var memoryId = await GetSingleMemoryId(database, ct);
@@ -1099,24 +1261,38 @@ public sealed class CliCommandTests
             using var json = JsonDocument.Parse(console.Output);
             json.RootElement.GetProperty("rootNode")
                 .GetProperty("id")
-                .GetInt32().Should().Be(CliCommandTestDatabase.SeedNodeId);
+                .GetInt32()
+                .Should()
+                .Be(CliCommandTestDatabase.SeedNodeId);
             json.RootElement.GetProperty("nodes")
                 .EnumerateArray()
                 .Select(node => node.GetProperty("id").GetInt32())
                 .Should()
-                .Equal(direction == "caller" ? CliCommandTestDatabase.CallerNodeId : CliCommandTestDatabase.CalleeNodeId);
+                .Equal(
+                    direction == "caller" ? CliCommandTestDatabase.CallerNodeId : CliCommandTestDatabase.CalleeNodeId);
             var memory = json.RootElement.GetProperty("memoriesByNodeId")
                 .GetProperty(nodeId)
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             memory.GetProperty("id")
-                .GetGuid().Should().Be(memoryId);
+                .GetGuid()
+                .Should()
+                .Be(memoryId);
             memory.GetProperty("intent")
-                .GetString().Should().Be("Convention");
+                .GetString()
+                .Should()
+                .Be("Convention");
             memory.GetProperty("isStale")
-                .GetBoolean().Should().BeFalse();
+                .GetBoolean()
+                .Should()
+                .BeFalse();
             memory.GetProperty("tags")
                 .EnumerateArray()
-                .Select(tag => tag.GetString()).Should().Equal("review");
+                .Select(tag => tag.GetString())
+                .Should()
+                .Equal("review");
         }
     }
 
@@ -1127,39 +1303,41 @@ public sealed class CliCommandTests
         await using var database = await CliCommandTestDatabase.Create(ct);
 
         using var addConsole = new TestConsole();
-        var addExit = await CreateCommandApp(addConsole, database).RunAsync(
-            [
-                "memory",
-                "add",
-                "--node-id",
-                CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture),
-                "--content",
-                "Keep rendering deterministic.",
-                "--intent",
-                "Invariant",
-                "--tag",
-                "rendering",
-                "--repo-root",
-                RepositoryRoot
-            ],
-            ct);
+        var addExit = await CreateCommandApp(addConsole, database)
+            .RunAsync(
+                [
+                    "memory",
+                    "add",
+                    "--node-id",
+                    CliCommandTestDatabase.SeedNodeId.ToString(CultureInfo.InvariantCulture),
+                    "--content",
+                    "Keep rendering deterministic.",
+                    "--intent",
+                    "Invariant",
+                    "--tag",
+                    "rendering",
+                    "--repo-root",
+                    RepositoryRoot
+                ],
+                ct);
         addExit.Should().Be(0);
 
         using var listConsole = new TestConsole();
-        var listExit = await CreateCommandApp(listConsole, database).RunAsync(
-            [
-                "memory",
-                "list",
-                "--intent-filter",
-                "Invariant",
-                "--tag",
-                "rendering",
-                "--query",
-                "deterministic",
-                "--repo-root",
-                RepositoryRoot
-            ],
-            ct);
+        var listExit = await CreateCommandApp(listConsole, database)
+            .RunAsync(
+                [
+                    "memory",
+                    "list",
+                    "--intent-filter",
+                    "Invariant",
+                    "--tag",
+                    "rendering",
+                    "--query",
+                    "deterministic",
+                    "--repo-root",
+                    RepositoryRoot
+                ],
+                ct);
 
         listExit.Should().Be(0);
         listConsole.Output.Should().EndWith(Environment.NewLine);
@@ -1222,7 +1400,8 @@ public sealed class CliCommandTests
                     .ToArray());
     }
 
-    private sealed class CliCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory) : IAsyncDisposable
+    private sealed class CliCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory)
+        : IAsyncDisposable
     {
         public const string ProjectId = "project-app";
         public const int SeedNodeId = 1;

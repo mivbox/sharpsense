@@ -26,21 +26,12 @@ public sealed class IndexingDiagnosticsTests
     {
         var ct = TestContext.Current.CancellationToken;
         using var fixture = new Fixture();
-        var cached = Node("Cached") with
-        {
-            VectorEmbedding = [1f, 2f]
-        };
+        var cached = Node("Cached") with { VectorEmbedding = [1f, 2f] };
         var changed = Node("Changed");
         fixture.Options.SkipEmbeddings = false;
         fixture.Extraction = new ExtractedNodes(
             [],
-            [
-                cached with
-                {
-                    VectorEmbedding = null
-                },
-                changed
-            ],
+            [cached with { VectorEmbedding = null }, changed],
             [],
             []);
         fixture.Repository
@@ -74,6 +65,7 @@ public sealed class IndexingDiagnosticsTests
         {
             releaseCommit.TrySetResult(true);
         }
+
         var result = await indexing;
 
         result.IsSuccess.Should().BeTrue();
@@ -99,8 +91,9 @@ public sealed class IndexingDiagnosticsTests
     {
         using var fixture = new Fixture
         {
-            Extraction = Result.Fail<ExtractedNodes>(new Error("Invalid source syntax")
-                .WithMetadata("filePath", "src/broken.ts"))
+            Extraction = Result.Fail<ExtractedNodes>(
+                new Error("Invalid source syntax")
+                    .WithMetadata("filePath", "src/broken.ts"))
         };
 
         var result = await fixture.Handle(incremental, TestContext.Current.CancellationToken);
@@ -226,16 +219,19 @@ public sealed class IndexingDiagnosticsTests
         private readonly IndexingHandlers _handlers = new();
 
         public void Dispose() => _handlers.Dispose();
+
         public Mock<ILanguageExtractor> Extractor { get; } = new(MockBehavior.Strict);
         public Mock<IKnowledgeGraphRepository> Repository { get; } = new(MockBehavior.Strict);
         public Mock<IEmbeddingGenerator> Embeddings { get; } = new(MockBehavior.Strict);
         public Mock<IIndexingWorkspacePaths> Paths { get; } = new(MockBehavior.Strict);
+
         public WorkspaceExecutionOptions Options { get; } = new()
         {
             WorkspaceSources = [new(WorkspaceSourceKind.CSharp, "App.sln")],
             RepositoryRoot = "/repo",
             SkipEmbeddings = true
         };
+
         public RecordingStore Store { get; } = new();
         public Result<ExtractedNodes> Extraction { get; set; } = Result.Ok(new ExtractedNodes([], [], [], []));
 
@@ -286,10 +282,11 @@ public sealed class IndexingDiagnosticsTests
         {
             if (incremental)
             {
-                return await CreateIncrementalHandler().Handle(
-                    new UpdateWorkspaceFilesCommand(
-                        [new(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/Feature.cs")]),
-                    ct);
+                return await CreateIncrementalHandler()
+                    .Handle(
+                        new UpdateWorkspaceFilesCommand(
+                            [new(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/Feature.cs")]),
+                        ct);
             }
 
             var handler = _handlers.Create(

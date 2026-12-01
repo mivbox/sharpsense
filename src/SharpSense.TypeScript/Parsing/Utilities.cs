@@ -13,7 +13,9 @@ internal static class Utilities
     internal static LanguageVariant GetLanguageVariant(ScriptKind scriptKind)
     {
         // .tsx and .jsx files are treated as jsx language variant.
-        return scriptKind == ScriptKind.TSX || scriptKind == ScriptKind.JSX || scriptKind == ScriptKind.JS ? LanguageVariant.JSX : LanguageVariant.Standard;
+        return scriptKind == ScriptKind.TSX || scriptKind == ScriptKind.JSX || scriptKind == ScriptKind.JS
+            ? LanguageVariant.JSX
+            : LanguageVariant.Standard;
     }
 
     internal static INode? ContainsParseError(INode node)
@@ -47,7 +49,9 @@ internal static class Utilities
             }
 
             var thisNodeOrAnySubNodesHasError = (entry.Node.Flags & NodeFlags.ThisNodeHasError) != 0 ||
-                entry.Node.ForEachChild(child => (child.Flags & NodeFlags.ThisNodeOrAnySubNodesHasError) != 0 ? child : null) != null;
+                entry.Node.ForEachChild(child
+                    => (child.Flags & NodeFlags.ThisNodeOrAnySubNodesHasError) != 0 ? child : null) !=
+                null;
             if (thisNodeOrAnySubNodesHasError)
             {
                 ((Node)entry.Node).Flags |= NodeFlags.ThisNodeOrAnySubNodesHasError;
@@ -98,11 +102,21 @@ internal static class Utilities
     {
         return token switch
         {
-            SyntaxKind.AbstractKeyword or SyntaxKind.AccessorKeyword or SyntaxKind.AsyncKeyword
-                or SyntaxKind.ConstKeyword or SyntaxKind.DeclareKeyword or SyntaxKind.DefaultKeyword
-                or SyntaxKind.ExportKeyword or SyntaxKind.InKeyword or SyntaxKind.PublicKeyword
-                or SyntaxKind.PrivateKeyword or SyntaxKind.ProtectedKeyword or SyntaxKind.ReadonlyKeyword
-                or SyntaxKind.StaticKeyword or SyntaxKind.OutKeyword or SyntaxKind.OverrideKeyword => true,
+            SyntaxKind.AbstractKeyword or
+                SyntaxKind.AccessorKeyword or
+                SyntaxKind.AsyncKeyword or
+                SyntaxKind.ConstKeyword or
+                SyntaxKind.DeclareKeyword or
+                SyntaxKind.DefaultKeyword or
+                SyntaxKind.ExportKeyword or
+                SyntaxKind.InKeyword or
+                SyntaxKind.PublicKeyword or
+                SyntaxKind.PrivateKeyword or
+                SyntaxKind.ProtectedKeyword or
+                SyntaxKind.ReadonlyKeyword or
+                SyntaxKind.StaticKeyword or
+                SyntaxKind.OutKeyword or
+                SyntaxKind.OverrideKeyword => true,
             _ => false,
         };
     }
@@ -162,19 +176,37 @@ internal static class Utilities
     {
         return kind switch
         {
-            SyntaxKind.PropertyAccessExpression or SyntaxKind.ElementAccessExpression or SyntaxKind.NewExpression
-                or SyntaxKind.CallExpression or SyntaxKind.JsxElement or SyntaxKind.JsxSelfClosingElement
-                or SyntaxKind.JsxFragment or SyntaxKind.TaggedTemplateExpression
-                or SyntaxKind.ArrayLiteralExpression or SyntaxKind.ParenthesizedExpression
-                or SyntaxKind.ObjectLiteralExpression or SyntaxKind.ClassExpression
-                or SyntaxKind.FunctionExpression or SyntaxKind.Identifier or SyntaxKind.PrivateIdentifier
-                or SyntaxKind.RegularExpressionLiteral or SyntaxKind.NumericLiteral or SyntaxKind.BigIntLiteral
-                or SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral
-                or SyntaxKind.TemplateExpression or SyntaxKind.FalseKeyword or SyntaxKind.NullKeyword
-                or SyntaxKind.ThisKeyword or SyntaxKind.TrueKeyword or SyntaxKind.SuperKeyword
-                or SyntaxKind.NonNullExpression or SyntaxKind.ExpressionWithTypeArguments
-                or SyntaxKind.MetaProperty or SyntaxKind.ImportKeyword
-                or SyntaxKind.MissingDeclaration => true,
+            SyntaxKind.PropertyAccessExpression or
+                SyntaxKind.ElementAccessExpression or
+                SyntaxKind.NewExpression or
+                SyntaxKind.CallExpression or
+                SyntaxKind.JsxElement or
+                SyntaxKind.JsxSelfClosingElement or
+                SyntaxKind.JsxFragment or
+                SyntaxKind.TaggedTemplateExpression or
+                SyntaxKind.ArrayLiteralExpression or
+                SyntaxKind.ParenthesizedExpression or
+                SyntaxKind.ObjectLiteralExpression or
+                SyntaxKind.ClassExpression or
+                SyntaxKind.FunctionExpression or
+                SyntaxKind.Identifier or
+                SyntaxKind.PrivateIdentifier or
+                SyntaxKind.RegularExpressionLiteral or
+                SyntaxKind.NumericLiteral or
+                SyntaxKind.BigIntLiteral or
+                SyntaxKind.StringLiteral or
+                SyntaxKind.NoSubstitutionTemplateLiteral or
+                SyntaxKind.TemplateExpression or
+                SyntaxKind.FalseKeyword or
+                SyntaxKind.NullKeyword or
+                SyntaxKind.ThisKeyword or
+                SyntaxKind.TrueKeyword or
+                SyntaxKind.SuperKeyword or
+                SyntaxKind.NonNullExpression or
+                SyntaxKind.ExpressionWithTypeArguments or
+                SyntaxKind.MetaProperty or
+                SyntaxKind.ImportKeyword or
+                SyntaxKind.MissingDeclaration => true,
             _ => false,
         };
     }
@@ -318,7 +350,6 @@ internal static class Utilities
         DiagnosticMessage message,
         object? argument = null)
     {
-
         if ((start + length) > sourceText.Length)
         {
             length = sourceText.Length - start;
@@ -375,7 +406,11 @@ internal static class Utilities
             SyntaxKind.JsxText => new JsxText(text, containsOnlyTriviaWhiteSpaces: false),
             SyntaxKind.JsxTextAllWhiteSpaces => new JsxText(text, containsOnlyTriviaWhiteSpaces: true),
             SyntaxKind.RegularExpressionLiteral => new RegularExpressionLiteral(text),
-            SyntaxKind.NoSubstitutionTemplateLiteral => CreateTemplateLiteralLikeNode(kind, text, rawText: null, templateFlags: 0),
+            SyntaxKind.NoSubstitutionTemplateLiteral => CreateTemplateLiteralLikeNode(
+                kind,
+                text,
+                rawText: null,
+                templateFlags: 0),
             _ => null,
         };
     }
@@ -403,16 +438,20 @@ internal static class Utilities
         return false;
     }
 
-    static readonly string[] _supportedDeclarationExtensions = [".d.ts" /* Dts */, ".d.cts" /* Dcts */, ".d.mts" /* Dmts */];
+    static readonly string[] _supportedDeclarationExtensions =
+    [
+        ".d.ts" /* Dts */, ".d.cts" /* Dcts */, ".d.mts" /* Dmts */
+    ];
 
     internal static bool IsDeclarationFileName(string fileName)
     {
         return FileExtensionIsOneOf(fileName, _supportedDeclarationExtensions) ||
-            (FileExtensionIs(fileName, ".ts") && System.IO.Path.GetFileName(fileName)
+            (FileExtensionIs(fileName, ".ts") &&
+                System.IO.Path.GetFileName(fileName)
 #if NETSTANDARD2_0
             .IndexOf(".d.") >= 0);
 #else
-            .Contains(".d.", StringComparison.Ordinal));
+                    .Contains(".d.", StringComparison.Ordinal));
 #endif
     }
 
@@ -425,53 +464,54 @@ internal static class Utilities
     {
         var kind = node.Kind;
 
-        return kind == SyntaxKind.TypeParameter
-            || kind == SyntaxKind.Parameter
-            || kind == SyntaxKind.PropertySignature
-            || kind == SyntaxKind.PropertyDeclaration
-            || kind == SyntaxKind.MethodSignature
-            || kind == SyntaxKind.MethodDeclaration
-            || kind == SyntaxKind.Constructor
-            || kind == SyntaxKind.GetAccessor
-            || kind == SyntaxKind.SetAccessor
-            || kind == SyntaxKind.IndexSignature
-            || kind == SyntaxKind.ConstructorType
-            || kind == SyntaxKind.FunctionExpression
-            || kind == SyntaxKind.ArrowFunction
-            || kind == SyntaxKind.ClassExpression
-            || kind == SyntaxKind.VariableStatement
-            || kind == SyntaxKind.FunctionDeclaration
-            || kind == SyntaxKind.ClassDeclaration
-            || kind == SyntaxKind.InterfaceDeclaration
-            || kind == SyntaxKind.TypeAliasDeclaration
-            || kind == SyntaxKind.EnumDeclaration
-            || kind == SyntaxKind.ModuleDeclaration
-            || kind == SyntaxKind.ImportEqualsDeclaration
-            || kind == SyntaxKind.ImportDeclaration
-            || kind == SyntaxKind.ExportAssignment
-            || kind == SyntaxKind.ExportDeclaration;
+        return kind == SyntaxKind.TypeParameter ||
+            kind == SyntaxKind.Parameter ||
+            kind == SyntaxKind.PropertySignature ||
+            kind == SyntaxKind.PropertyDeclaration ||
+            kind == SyntaxKind.MethodSignature ||
+            kind == SyntaxKind.MethodDeclaration ||
+            kind == SyntaxKind.Constructor ||
+            kind == SyntaxKind.GetAccessor ||
+            kind == SyntaxKind.SetAccessor ||
+            kind == SyntaxKind.IndexSignature ||
+            kind == SyntaxKind.ConstructorType ||
+            kind == SyntaxKind.FunctionExpression ||
+            kind == SyntaxKind.ArrowFunction ||
+            kind == SyntaxKind.ClassExpression ||
+            kind == SyntaxKind.VariableStatement ||
+            kind == SyntaxKind.FunctionDeclaration ||
+            kind == SyntaxKind.ClassDeclaration ||
+            kind == SyntaxKind.InterfaceDeclaration ||
+            kind == SyntaxKind.TypeAliasDeclaration ||
+            kind == SyntaxKind.EnumDeclaration ||
+            kind == SyntaxKind.ModuleDeclaration ||
+            kind == SyntaxKind.ImportEqualsDeclaration ||
+            kind == SyntaxKind.ImportDeclaration ||
+            kind == SyntaxKind.ExportAssignment ||
+            kind == SyntaxKind.ExportDeclaration;
     }
 
     internal static bool HasModifierOfKind(INode node, SyntaxKind kind)
     {
-        return node is IHasModifierLike hasModifiers && hasModifiers.Modifiers != null &&
+        return node is IHasModifierLike hasModifiers &&
+            hasModifiers.Modifiers != null &&
             hasModifiers.Modifiers.Any(m => m.Kind == kind);
     }
 
     private static bool IsAnExternalModuleIndicatorNode(INode node)
     {
-        return (CanHaveModifiers(node) && HasModifierOfKind(node, SyntaxKind.ExportKeyword))
-            || (node is ImportEqualsDeclaration importEquals && importEquals.ModuleReference is ExternalModuleReference)
-            || node is ImportDeclaration
-            || node is ExportAssignment
-            || node is ExportDeclaration;
+        return (CanHaveModifiers(node) && HasModifierOfKind(node, SyntaxKind.ExportKeyword)) ||
+            (node is ImportEqualsDeclaration importEquals && importEquals.ModuleReference is ExternalModuleReference) ||
+            node is ImportDeclaration ||
+            node is ExportAssignment ||
+            node is ExportDeclaration;
     }
 
     private static INode? GetImportMetaIfNecessary(SourceFile sourceFile)
     {
-        return (sourceFile.Flags & NodeFlags.PossiblyContainsImportMeta) != 0 ?
-            WalkTreeForImportMeta(sourceFile) :
-            null;
+        return (sourceFile.Flags & NodeFlags.PossiblyContainsImportMeta) != 0
+            ? WalkTreeForImportMeta(sourceFile)
+            : null;
     }
 
     private static INode? WalkTreeForImportMeta(INode node)
@@ -497,7 +537,10 @@ internal static class Utilities
         sourceFile.ExternalModuleIndicator = IsFileProbablyExternalModule(sourceFile);
     }
 
-    internal static ITextRange SetTextRangePosEnd(ITextRange range, int pos, int end)
+    internal static ITextRange SetTextRangePosEnd(
+        ITextRange range,
+        int pos,
+        int end)
     {
         ((TextRange)range).Pos = pos;
         ((TextRange)range).End = end;
@@ -505,14 +548,19 @@ internal static class Utilities
         return range;
     }
 
-    internal static ITextRange SetTextRangePosWidth(ITextRange range, int pos, int width)
+    internal static ITextRange SetTextRangePosWidth(
+        ITextRange range,
+        int pos,
+        int width)
     {
         return SetTextRangePosEnd(range, pos, pos + width);
     }
 
     internal static ITextRange SetTextRange(ITextRange range, ITextRange location)
     {
-        return location != null ? SetTextRangePosEnd(range, location.Pos ?? 0, location.End ?? location.Pos ?? 0) : range;
+        return location != null
+            ? SetTextRangePosEnd(range, location.Pos ?? 0, location.End ?? location.Pos ?? 0)
+            : range;
     }
 
     internal static ITextRange SetTextRangePos(ITextRange range, int pos)
@@ -532,16 +580,24 @@ internal static class Utilities
             SyntaxKind.BarToken => OperatorPrecedence.BitwiseOR,
             SyntaxKind.CaretToken => OperatorPrecedence.BitwiseXOR,
             SyntaxKind.AmpersandToken => OperatorPrecedence.BitwiseAND,
-            SyntaxKind.EqualsEqualsToken or SyntaxKind.ExclamationEqualsToken or SyntaxKind.EqualsEqualsEqualsToken
-                or SyntaxKind.ExclamationEqualsEqualsToken => OperatorPrecedence.Equality,
-            SyntaxKind.LessThanToken or SyntaxKind.GreaterThanToken or SyntaxKind.LessThanEqualsToken
-                or SyntaxKind.GreaterThanEqualsToken or SyntaxKind.InstanceOfKeyword or SyntaxKind.InKeyword
-                or SyntaxKind.AsKeyword or SyntaxKind.SatisfiesKeyword => OperatorPrecedence.Relational,
-            SyntaxKind.LessThanLessThanToken or SyntaxKind.GreaterThanGreaterThanToken
-                or SyntaxKind.GreaterThanGreaterThanGreaterThanToken => OperatorPrecedence.Shift,
+            SyntaxKind.EqualsEqualsToken or
+                SyntaxKind.ExclamationEqualsToken or
+                SyntaxKind.EqualsEqualsEqualsToken or
+                SyntaxKind.ExclamationEqualsEqualsToken => OperatorPrecedence.Equality,
+            SyntaxKind.LessThanToken or
+                SyntaxKind.GreaterThanToken or
+                SyntaxKind.LessThanEqualsToken or
+                SyntaxKind.GreaterThanEqualsToken or
+                SyntaxKind.InstanceOfKeyword or
+                SyntaxKind.InKeyword or
+                SyntaxKind.AsKeyword or
+                SyntaxKind.SatisfiesKeyword => OperatorPrecedence.Relational,
+            SyntaxKind.LessThanLessThanToken or
+                SyntaxKind.GreaterThanGreaterThanToken or
+                SyntaxKind.GreaterThanGreaterThanGreaterThanToken => OperatorPrecedence.Shift,
             SyntaxKind.PlusToken or SyntaxKind.MinusToken => OperatorPrecedence.Additive,
-            SyntaxKind.AsteriskToken or SyntaxKind.SlashToken
-                or SyntaxKind.PercentToken => OperatorPrecedence.Multiplicative,
+            SyntaxKind.AsteriskToken or SyntaxKind.SlashToken or SyntaxKind.PercentToken => OperatorPrecedence
+                .Multiplicative,
             SyntaxKind.AsteriskAsteriskToken => OperatorPrecedence.Exponentiation,
             // -1 is lower than all other precedences.  Returning it will cause binary expression
             // parsing to stop.
@@ -575,7 +631,8 @@ internal static class Utilities
         // If we are at this statement then we must have PropertyAccessExpression and because tag name in Jsx element can only
         // take forms of JsxTagNameExpression which includes an identifier, "this" expression, or another propertyAccessExpression
         // it is safe to case the expression property as such. See parseJsxElementName for how we parse tag name in Jsx element
-        return lhs is PropertyAccessExpression lhsAccessExpr && rhs is PropertyAccessExpression rhsAccessExpr &&
+        return lhs is PropertyAccessExpression lhsAccessExpr &&
+            rhs is PropertyAccessExpression rhsAccessExpr &&
             lhsAccessExpr.Name?.EscapedText == rhsAccessExpr.Name?.EscapedText &&
             lhsAccessExpr.Expression is IJsxTagNameExpression lhsJsxTag &&
             rhsAccessExpr.Expression is IJsxTagNameExpression rhsJsxTag &&

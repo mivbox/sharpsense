@@ -24,12 +24,14 @@ internal static class ListWorkspacesEndpoint
         {
             initialId = selections
                 .FirstOrDefault(selection => string.Equals(
-                    selection.Definition.Name,
-                    options.InitialWorkspace,
-                    StringComparison.OrdinalIgnoreCase) || string.Equals(
+                        selection.Definition.Name,
+                        options.InitialWorkspace,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(
                         selection.Definition.Id.ToString(),
                         options.InitialWorkspace,
-                        StringComparison.OrdinalIgnoreCase))?.Definition.Id;
+                        StringComparison.OrdinalIgnoreCase))
+                ?.Definition.Id;
         }
 
         var workspaces = selections

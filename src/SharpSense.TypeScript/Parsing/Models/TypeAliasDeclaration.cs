@@ -5,11 +5,10 @@ public class TypeAliasDeclaration(
     Identifier name,
     NodeArray<TypeParameterDeclaration>? typeParameters,
     ITypeNode? type)
-
     : DeclarationStatement<Identifier>(SyntaxKind.TypeAliasDeclaration, name),
-    IHasModifiers,
-    IGetRestChildren,
-    IDeclarationWithTypeParameterChildren
+      IHasModifiers,
+      IGetRestChildren,
+      IDeclarationWithTypeParameterChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

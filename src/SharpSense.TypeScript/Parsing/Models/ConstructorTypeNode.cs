@@ -5,9 +5,8 @@ public class ConstructorTypeNode(
     NodeArray<TypeParameterDeclaration> typeParameters,
     NodeArray<ParameterDeclaration> parameters,
     ITypeNode type)
-
     : FunctionOrConstructorTypeNodeBase(SyntaxKind.ConstructorType, typeParameters, parameters, type),
-    IHasModifiers
+      IHasModifiers
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 }

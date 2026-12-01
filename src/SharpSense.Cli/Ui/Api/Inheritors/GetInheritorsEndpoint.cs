@@ -34,8 +34,8 @@ internal static class GetInheritorsEndpoint
         }
 
         if (await navigator.GetRootNode(
-            request.NodeId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ct) is null)
+                request.NodeId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ct) is null)
         {
             return UiProblemResults.MissingNode(request.NodeId);
         }

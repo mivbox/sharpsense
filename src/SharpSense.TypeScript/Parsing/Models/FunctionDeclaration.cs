@@ -8,17 +8,16 @@ public class FunctionDeclaration(
     NodeArray<ParameterDeclaration> parameters,
     ITypeNode type,
     Block body)
-
     : FunctionLikeDeclarationBase(
-        SyntaxKind.FunctionDeclaration,
-        name,
-        typeParameters,
-        parameters,
-        type,
-        asteriskToken: asteriskToken,
-        body: body),
-    IDeclarationStatement,
-    IHasModifiers
+          SyntaxKind.FunctionDeclaration,
+          name,
+          typeParameters,
+          parameters,
+          type,
+          asteriskToken: asteriskToken,
+          body: body),
+      IDeclarationStatement,
+      IHasModifiers
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 }

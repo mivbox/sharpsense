@@ -28,23 +28,40 @@ public sealed class TypeScriptPackageTests
 #endif
             List<string> packArguments =
             [
-                "pack", "src/SharpSense.Cli/SharpSense.Cli.csproj", "--no-build", "-c", configuration,
-                $"-p:Version={version}", "-o", packages
+                "pack",
+                "src/SharpSense.Cli/SharpSense.Cli.csproj",
+                "--no-build",
+                "-c",
+                configuration,
+                $"-p:Version={version}",
+                "-o",
+                packages
             ];
 
             await Run("dotnet", RepositoryPaths.Root, [.. packArguments]);
             var nugetConfig = Path.Combine(directory.FullName, "NuGet.Config");
-            new XDocument(new XElement(
-                "configuration",
-                new XElement(
-                    "packageSources",
-                    new XElement("clear"),
-                    new XElement("add", new XAttribute("key", "smoke"), new XAttribute("value", packages)))))
+            new XDocument(
+                    new XElement(
+                        "configuration",
+                        new XElement(
+                            "packageSources",
+                            new XElement("clear"),
+                            new XElement("add", new XAttribute("key", "smoke"), new XAttribute("value", packages)))))
                 .Save(nugetConfig);
             await Run(
                 "dotnet",
                 source,
-                ["tool", "install", "SharpSense.Cli", "--version", version, "--configfile", nugetConfig, "--tool-path", tool],
+                [
+                    "tool",
+                    "install",
+                    "SharpSense.Cli",
+                    "--version",
+                    version,
+                    "--configfile",
+                    nugetConfig,
+                    "--tool-path",
+                    tool
+                ],
                 isolateNuGet: true);
             var executable = Path.Combine(tool, OperatingSystem.IsWindows() ? "sharpsense.exe" : "sharpsense");
             var files = new Dictionary<string, string>
@@ -52,7 +69,8 @@ public sealed class TypeScriptPackageTests
                 ["tsconfig.json"] = """{"include":["*.ts","*.tsx"]}""",
                 ["model.ts"] = "export interface Model<out T> { value: T; check: (string) => boolean; }",
                 ["barrel.ts"] = "export type * from './model'; export type * as models from './model';",
-                ["view.tsx"] = "import type { Model } from './barrel'; export const View = () => <div>😀 A & B &amp; C</div>;",
+                ["view.tsx"] =
+                    "import type { Model } from './barrel'; export const View = () => <div>😀 A & B &amp; C</div>;",
                 ["api.ts"] = "export function load() { return axios.get<typeof import('./model')>('/orders', {},); }"
             };
             foreach (var (name, content) in files)
@@ -63,7 +81,16 @@ public sealed class TypeScriptPackageTests
             await Run(
                 executable,
                 source,
-                ["workspace", "create", "parser-smoke", "--repo-root", source, "--typescript", "tsconfig.json", "--json"]);
+                [
+                    "workspace",
+                    "create",
+                    "parser-smoke",
+                    "--repo-root",
+                    source,
+                    "--typescript",
+                    "tsconfig.json",
+                    "--json"
+                ]);
             await Run(executable, source, ["analyze", "--workspace", "parser-smoke"]);
 
             var report = await Doctor();
@@ -97,7 +124,11 @@ public sealed class TypeScriptPackageTests
 
             async Task<JsonElement> Doctor(int expectedExit = 0)
             {
-                var output = await Run(executable, source, ["doctor", "--workspace", "parser-smoke", "--json"], expectedExit);
+                var output = await Run(
+                    executable,
+                    source,
+                    ["doctor", "--workspace", "parser-smoke", "--json"],
+                    expectedExit);
                 using var document = JsonDocument.Parse(output);
 
                 return document.RootElement.Clone();
@@ -110,10 +141,7 @@ public sealed class TypeScriptPackageTests
                 int expectedExit = 0,
                 bool isolateNuGet = false)
             {
-                var start = new ProcessStartInfo(command)
-                {
-                    WorkingDirectory = workingDirectory
-                };
+                var start = new ProcessStartInfo(command) { WorkingDirectory = workingDirectory };
                 start.Environment["SHARPSENSE_HOME"] = home;
                 start.Environment["DOTNET_NOLOGO"] = "true";
                 if (isolateNuGet)

@@ -12,7 +12,8 @@ public sealed class WorkspaceTreeRepositoryTests
     [Fact]
     public async Task WhenReadingRoot_ThenReturnsOrderedTopLevelRows()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
         await SeedTree(context, TestContext.Current.CancellationToken);
         var repository = new WorkspaceTreeRepository(context);
@@ -30,7 +31,8 @@ public sealed class WorkspaceTreeRepositoryTests
     [Fact]
     public async Task WhenReadingChildPath_ThenReturnsImmediateChildrenOnly()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
         await SeedTree(context, TestContext.Current.CancellationToken);
         var repository = new WorkspaceTreeRepository(context);
@@ -47,7 +49,8 @@ public sealed class WorkspaceTreeRepositoryTests
     [Fact]
     public async Task WhenReadingFolderNamedRoot_ThenReturnsItsChildren()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
         await SeedTree(context, TestContext.Current.CancellationToken);
         var repository = new WorkspaceTreeRepository(context);
@@ -65,22 +68,25 @@ public sealed class WorkspaceTreeRepositoryTests
     public async Task WhenProjectHasMultipleTargets_ThenShowsItsDocumentOnce()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var database = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var database =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await database.GetContext(ct);
         await SeedTree(context, ct);
         var existingProject = await context.ProjectNodes.SingleAsync(ct);
-        context.GraphNodes.Add(new GraphNodeRecord
-        {
-            Id = 999,
-            CanonicalId = "project:SharpSense.App.csproj#other-target",
-            Kind = GraphNodeKind.Project
-        });
-        context.ProjectNodes.Add(new ProjectNodeRecord
-        {
-            Id = 999,
-            Name = "SharpSense.App(other-target)",
-            ProjectDocumentId = existingProject.ProjectDocumentId
-        });
+        context.GraphNodes.Add(
+            new GraphNodeRecord
+            {
+                Id = 999,
+                CanonicalId = "project:SharpSense.App.csproj#other-target",
+                Kind = GraphNodeKind.Project
+            });
+        context.ProjectNodes.Add(
+            new ProjectNodeRecord
+            {
+                Id = 999,
+                Name = "SharpSense.App(other-target)",
+                ProjectDocumentId = existingProject.ProjectDocumentId
+            });
         await context.SaveChangesAsync(ct);
         var repository = new WorkspaceTreeRepository(context);
 

@@ -14,4 +14,3 @@ internal interface IKeywordCandidateProvider
     /// </summary>
     Task<string> GetMatchQuery(HybridSearchQuery query, CancellationToken ct);
 }
-

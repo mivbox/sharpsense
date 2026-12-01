@@ -1,10 +1,10 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-
 public class LiteralLikeNode
     : Node, ILiteralLikeNode, IHasLiteralText
 {
-    internal LiteralLikeNode(SyntaxKind kind, string? text) : base(kind)
+    internal LiteralLikeNode(SyntaxKind kind, string? text)
+        : base(kind)
     {
         Text = text;
     }

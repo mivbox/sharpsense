@@ -2,14 +2,14 @@ namespace SharpSense.TypeScript.Scanning;
 
 internal sealed partial class Scanner
 {
-    internal static U IterateCommentRanges<T, U>(
+    internal static TResult IterateCommentRanges<TState, TResult>(
         bool reduce,
         string text,
         int pos,
         bool trailing,
-        Func<(int pos, int end, SyntaxKind kind, bool hasTrailingNewLine, T state, U memo), U> cb,
-        T state,
-        U initial = default!)
+        Func<(int pos, int end, SyntaxKind kind, bool hasTrailingNewLine, TState state, TResult memo), TResult> cb,
+        TState state,
+        TResult initial = default!)
     {
         int pendingPos = 0;
         int pendingEnd = 0;
@@ -40,6 +40,7 @@ internal sealed partial class Scanner
                     }
 
                     goto lineFeedLabel;
+
                 case '\n':
                 lineFeedLabel:
                     pos++;
@@ -68,7 +69,9 @@ internal sealed partial class Scanner
                     var hasTrailingNewLine = false;
                     if (pos + 1 < text.Length && ((nextChar = text[pos + 1]) == '/' || nextChar == '*'))
                     {
-                        var kind = nextChar == '/' ? SyntaxKind.SingleLineCommentTrivia : SyntaxKind.MultiLineCommentTrivia;
+                        var kind = nextChar == '/'
+                            ? SyntaxKind.SingleLineCommentTrivia
+                            : SyntaxKind.MultiLineCommentTrivia;
                         var startPos = pos;
                         pos += 2;
                         if (nextChar == '/')
@@ -102,7 +105,9 @@ internal sealed partial class Scanner
                         {
                             if (hasPendingCommentRange)
                             {
-                                accumulator = cb((pendingPos, pendingEnd, pendingKind, pendingHasTrailingNewLine, state, accumulator));
+                                accumulator = cb(
+                                    (pendingPos, pendingEnd, pendingKind, pendingHasTrailingNewLine, state,
+                                        accumulator));
                                 if (!reduce && accumulator != null)
                                 {
                                     // If we are not reducing and we have a truthy result, return it.
@@ -119,6 +124,7 @@ internal sealed partial class Scanner
 
                         continue;
                     }
+
                     goto breakScan;
 
                 default:
@@ -132,6 +138,7 @@ internal sealed partial class Scanner
                         pos++;
                         continue;
                     }
+
                     goto breakScan;
             }
         }
@@ -158,13 +165,14 @@ internal sealed partial class Scanner
         }
 
         commentDirectives ??= [];
-        commentDirectives.Add(new(
-            new()
-            {
-                Pos = lineStart,
-                End = _pos
-            },
-            type.Value));
+        commentDirectives.Add(
+            new(
+                new()
+                {
+                    Pos = lineStart,
+                    End = _pos
+                },
+                type.Value));
 
         return commentDirectives;
     }
@@ -185,11 +193,15 @@ internal sealed partial class Scanner
         };
     }
 
-
 #if !NET7_0_OR_GREATER
-    private static readonly Regex commentDirectiveRegExSingleLine = new(@"^\/\/\/?\s*@(ts-expect-error|ts-ignore)/", RegexOptions.Compiled);
-    private static readonly Regex commentDirectiveRegExMultiLine = new(@"^\/\/\/?\s*@(ts-expect-error|ts-ignore)/", RegexOptions.Compiled);
-    private static readonly Regex jsDocSeeOrLink = new(@"@(?:see|link)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex commentDirectiveRegExSingleLine =
+        new(@"^\/\/\/?\s*@(ts-expect-error|ts-ignore)/", RegexOptions.Compiled);
+
+    private static readonly Regex commentDirectiveRegExMultiLine =
+        new(@"^\/\/\/?\s*@(ts-expect-error|ts-ignore)/", RegexOptions.Compiled);
+
+    private static readonly Regex jsDocSeeOrLink =
+        new(@"@(?:see|link)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 #else
     // Test for whether a single line comment with leading whitespace trimmed's text contains a directive.
     private static readonly Regex _commentDirectiveRegExSingleLine = commentDirectiveReExSingleLineGen();

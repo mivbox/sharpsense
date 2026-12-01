@@ -8,16 +8,16 @@ public class ArrowFunction(
     EqualsGreaterThanToken? equalsGreaterThanToken,
     IBlockOrExpression? body)
     : FunctionLikeDeclarationBase(
-        SyntaxKind.ArrowFunction,
-        name: null,
-        typeParameters,
-        parameters,
-        type,
-        body: body),
-    IExpression,
-    IFunctionLikeDeclaration,
-    IHasModifiers,
-    IGetRestChildren
+          SyntaxKind.ArrowFunction,
+          name: null,
+          typeParameters,
+          parameters,
+          type,
+          body: body),
+      IExpression,
+      IFunctionLikeDeclaration,
+      IHasModifiers,
+      IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

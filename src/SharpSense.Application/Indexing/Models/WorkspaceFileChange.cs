@@ -20,8 +20,7 @@ public sealed record WorkspaceFileChange(
             yield break;
         }
 
-        if (string.IsNullOrWhiteSpace(OldPath) ||
-            !string.Equals(OldPath, NewPath, GetPathComparison()))
+        if (string.IsNullOrWhiteSpace(OldPath) || !string.Equals(OldPath, NewPath, GetPathComparison()))
         {
             yield return NewPath;
         }

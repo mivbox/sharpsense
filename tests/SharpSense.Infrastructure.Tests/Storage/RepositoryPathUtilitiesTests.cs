@@ -24,7 +24,8 @@ public sealed class RepositoryWorkspaceTests
         var fileSystem = CreateRepositoryFileSystem();
         var workspace = CreateWorkspace(fileSystem, "/repo");
 
-        var relativePath = workspace.ToRepositoryRelativePath("src/SharpSense.Domain/./KnowledgeGraph/Nodes/ProjectNode.cs");
+        var relativePath =
+            workspace.ToRepositoryRelativePath("src/SharpSense.Domain/./KnowledgeGraph/Nodes/ProjectNode.cs");
 
         relativePath.Should().Be("src/SharpSense.Domain/KnowledgeGraph/Nodes/ProjectNode.cs");
     }
@@ -110,7 +111,8 @@ public sealed class RepositoryWorkspaceTests
             new Dictionary<string, MockFileData>
             {
                 ["/repo/.git/HEAD"] = new("ref: refs/heads/main"),
-                ["/repo/src/SharpSense.Domain/KnowledgeGraph/Nodes/ProjectNode.cs"] = new("namespace SharpSense.Domain;")
+                ["/repo/src/SharpSense.Domain/KnowledgeGraph/Nodes/ProjectNode.cs"] =
+                    new("namespace SharpSense.Domain;")
             },
             "/repo");
     }

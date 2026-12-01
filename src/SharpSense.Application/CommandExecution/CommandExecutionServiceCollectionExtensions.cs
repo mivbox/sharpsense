@@ -15,7 +15,8 @@ public static class CommandExecutionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services
-            .TryAddTransient<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>, ExecuteProcessCommandHandler>();
+            .TryAddTransient<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>,
+                ExecuteProcessCommandHandler>();
 
         return services;
     }

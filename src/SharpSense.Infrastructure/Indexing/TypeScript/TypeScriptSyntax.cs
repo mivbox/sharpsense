@@ -51,7 +51,10 @@ internal static class TypeScriptSyntax
     {
         if (call.Expression.Kind == SyntaxKind.ImportKeyword &&
             call.Arguments is { Count: > 0 } &&
-            call.Arguments[0] is ILiteralLikeNode { Kind: SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral, Text: { } text } &&
+            call.Arguments[0] is ILiteralLikeNode
+            {
+                Kind: SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral, Text: { } text
+            } &&
             !string.IsNullOrWhiteSpace(text))
         {
             specifier = text;
@@ -73,7 +76,9 @@ internal static class TypeScriptSyntax
         {
             foreach (var modifier in modifiers)
             {
-                if (modifier.Kind is not (SyntaxKind.ExportKeyword or SyntaxKind.DefaultKeyword or SyntaxKind.DeclareKeyword))
+                if (modifier.Kind is not (SyntaxKind.ExportKeyword or
+                    SyntaxKind.DefaultKeyword or
+                    SyntaxKind.DeclareKeyword))
                 {
                     break;
                 }

@@ -8,5 +8,6 @@ internal sealed class WorkspaceIndexingSubscription(
 {
     private Action? _dispose = dispose;
     public ChannelReader<WorkspaceIndexingStatus> Reader { get; } = reader;
+
     public void Dispose() => Interlocked.Exchange(ref _dispose, null)?.Invoke();
 }

@@ -44,7 +44,7 @@ internal sealed class DocumentDiscoverer(
         var documentEdges = new List<Domain.KnowledgeGraph.Edges.DependencyEdge>();
         var orderedFiles = discoveredFiles
             .Where(static file => !string.IsNullOrWhiteSpace(file.AbsolutePath) &&
-                                  !string.IsNullOrWhiteSpace(file.RelativeFilePath))
+                !string.IsNullOrWhiteSpace(file.RelativeFilePath))
             .Where(file => fileSystem.File.Exists(file.AbsolutePath))
             .GroupBy(static file => file.RelativeFilePath, FileSystemPaths.Comparer)
             .Select(static group => group.First())

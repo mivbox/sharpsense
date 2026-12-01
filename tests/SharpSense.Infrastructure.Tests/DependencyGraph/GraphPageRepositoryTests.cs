@@ -55,44 +55,57 @@ public sealed class GraphPageRepositoryTests
             nodes.AddRange(page.Items);
             cursor = page.NextCursor;
         }
+
         nodes.Count.Should().Be(first.TotalCount);
         (nodes.Count > 1_000).Should().BeTrue();
         nodes
             .Select(node => node.Id)
             .Distinct()
-            .Count().Should().Be(nodes.Count);
-        nodes.Should().Equal(nodes
-            .OrderBy(node => node.Scope == "selected" ? 0 : 1)
-            .ThenBy(node => node.Id));
+            .Count()
+            .Should()
+            .Be(nodes.Count);
+        nodes.Should()
+            .Equal(
+                nodes
+                    .OrderBy(node => node.Scope == "selected" ? 0 : 1)
+                    .ThenBy(node => node.Id));
 
         var identities = await context.GraphNodes.ToDictionaryAsync(node => node.CanonicalId, node => node.Id, ct);
         var selected = graph.CodeNodes
-            .Where(node => directory == "" || node.RelativeFilePath.StartsWith(
-                directory + "/",
-                StringComparison.Ordinal))
-            .Select(node => node.CanonicalId)
-            .Concat(graph.Projects
-                .Where(project => directory == "" || project.RelativeFilePath.StartsWith(
+            .Where(node => directory == "" ||
+                node.RelativeFilePath.StartsWith(
                     directory + "/",
                     StringComparison.Ordinal))
-                .Select(project => project.Id))
+            .Select(node => node.CanonicalId)
+            .Concat(
+                graph.Projects
+                    .Where(project => directory == "" ||
+                        project.RelativeFilePath.StartsWith(
+                            directory + "/",
+                            StringComparison.Ordinal))
+                    .Select(project => project.Id))
             .ToHashSet();
         var expectedEdges = graph.Edges
             .Where(edge => selected.Contains(edge.CallerId) || selected.Contains(edge.CalleeId))
             .ToArray();
-        var expectedNodes = selected.Concat(expectedEdges
-            .SelectMany(edge => new[] { edge.CallerId, edge.CalleeId }))
+        var expectedNodes = selected.Concat(
+                expectedEdges
+                    .SelectMany(edge => new[] { edge.CallerId, edge.CalleeId }))
             .ToHashSet();
         nodes
             .Select(node => node.Id)
-            .Order().Should().Equal(expectedNodes
-                .Select(id => identities[id])
-                .Order());
+            .Order()
+            .Should()
+            .Equal(
+                expectedNodes
+                    .Select(id => identities[id])
+                    .Order());
         foreach (var canonicalId in expectedNodes)
         {
             var node = nodes.Should().ContainSingle(node => node.Id == identities[canonicalId]).Which;
             var code = graph.CodeNodes.SingleOrDefault(candidate => candidate.CanonicalId == canonicalId);
-            node.Label.Should().Be(code?.FullyQualifiedName ?? graph.Projects.Single(project => project.Id == canonicalId).Name);
+            node.Label.Should()
+                .Be(code?.FullyQualifiedName ?? graph.Projects.Single(project => project.Id == canonicalId).Name);
             node.Scope.Should().Be(selected.Contains(canonicalId) ? "selected" : "external");
             node.CodeNodeId.Should().Be(code is null ? (int?)null : identities[canonicalId]);
         }
@@ -118,22 +131,29 @@ public sealed class GraphPageRepositoryTests
             edges.AddRange(page.Items);
             cursor = page.NextCursor;
         }
+
         edges.Count.Should().Be(firstEdges.TotalCount);
         (edges.Count > 2_000).Should().BeTrue();
         edges
             .Select(edge => (edge.Source, edge.Target, edge.Type))
             .Distinct()
-            .Count().Should().Be(edges.Count);
+            .Count()
+            .Should()
+            .Be(edges.Count);
         edges
             .Select(edge => (edge.Source, edge.Target, edge.Type))
-            .Order().Should().Equal(expectedEdges
-                .Select(edge => (identities[edge.CallerId], identities[edge.CalleeId], edge.EdgeType.ToString()
-                    .ToLowerInvariant()))
-                .Order());
+            .Order()
+            .Should()
+            .Equal(
+                expectedEdges
+                    .Select(edge => (identities[edge.CallerId], identities[edge.CalleeId], edge.EdgeType.ToString()
+                        .ToLowerInvariant()))
+                    .Order());
         var nodeIds = nodes
             .Select(node => node.Id)
             .ToHashSet();
-        edges.Should().AllSatisfy(edge => (nodeIds.Contains(edge.Source) && nodeIds.Contains(edge.Target)).Should().BeTrue());
+        edges.Should()
+            .AllSatisfy(edge => (nodeIds.Contains(edge.Source) && nodeIds.Contains(edge.Target)).Should().BeTrue());
     }
 
     [Fact]
@@ -172,7 +192,8 @@ public sealed class GraphPageRepositoryTests
         boundary.Items.Should().Contain(node => node.Label == "GET /api/users" && node.Type == "http");
         boundary.Items.Should().Contain(node => node.Label == "@mui/material/Box" && node.Type == "package");
         var edges = await repository.GetEdgesPage(new([root]), ct);
-        edges.Items.Should().Contain(edge => edge.Type == "http-request" && edge.Scope == "boundary" && edge.Metadata == "/api/users");
+        edges.Items.Should()
+            .Contain(edge => edge.Type == "http-request" && edge.Scope == "boundary" && edge.Metadata == "/api/users");
     }
 
     [Fact]
@@ -196,17 +217,11 @@ public sealed class GraphPageRepositoryTests
 
         await writer.ReplaceWorkspace(graph, ct);
         var unchanged = await repository.GetNodesPage(
-            request with
-            {
-                Cursor = first.NextCursor
-            },
+            request with { Cursor = first.NextCursor },
             ct);
         unchanged.Revision.Should().Be(first.Revision);
 
-        var changedNode = graph.CodeNodes[0] with
-        {
-            Summary = "Changed"
-        };
+        var changedNode = graph.CodeNodes[0] with { Summary = "Changed" };
         await writer.ReplaceWorkspace(
             graph with
             {
@@ -217,17 +232,13 @@ public sealed class GraphPageRepositoryTests
             ct);
 
         await ((Func<Task>)(() => repository.GetNodesPage(
-            request with
-            {
-                Cursor = first.NextCursor
-            },
-            ct))).Should().ThrowExactlyAsync<GraphRevisionChangedException>();
+                request with { Cursor = first.NextCursor },
+                ct))).Should()
+            .ThrowExactlyAsync<GraphRevisionChangedException>();
         await ((Func<Task>)(() => repository.GetEdgesPage(
-            request with
-            {
-                Revision = first.Revision
-            },
-            ct))).Should().ThrowExactlyAsync<GraphRevisionChangedException>();
+                request with { Revision = first.Revision },
+                ct))).Should()
+            .ThrowExactlyAsync<GraphRevisionChangedException>();
         (await repository.GetNodesPage(request, ct)).Revision.Should().NotBe(first.Revision);
     }
 
@@ -251,36 +262,29 @@ public sealed class GraphPageRepositoryTests
         var repository = new GraphPageRepository(context, Workspace());
         var request = new GraphPageRequest([root], PageSize: 2);
         var first = await repository.GetNodesPage(request, ct);
-        var next = request with
-        {
-            Cursor = first.NextCursor
-        };
+        var next = request with { Cursor = first.NextCursor };
 
         await ((Func<Task>)(() => repository.GetNodesPage(
-            next with
-            {
-                DirectoryIds = [child]
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                next with { DirectoryIds = [child] },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => repository.GetEdgesPage(next, ct))).Should().ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => repository.GetNodesPage(
-            next with
-            {
-                Cursor = "broken!"
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                next with { Cursor = "broken!" },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => new GraphPageRepository(
-            context,
-            Workspace("other")).GetNodesPage(next, ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                context,
+                Workspace("other")).GetNodesPage(next, ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => repository.GetNodesPage(
-            request with
-            {
-                PageSize = 5_001
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                request with { PageSize = 5_001 },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancelled.Cancel();
-        await ((Func<Task>)(() => repository.GetNodesPage(request, cancelled.Token))).Should().ThrowAsync<OperationCanceledException>();
+        await ((Func<Task>)(() => repository.GetNodesPage(request, cancelled.Token))).Should()
+            .ThrowAsync<OperationCanceledException>();
     }
 
     [Theory]
@@ -294,7 +298,8 @@ public sealed class GraphPageRepositoryTests
             new(UseMigrations: true, LoadVectorExtension: true));
         await new KnowledgeGraphRepository(factory.CreateDbContextFactory()).ReplaceWorkspace(Snapshot(10), ct);
         var options = new DbContextOptionsBuilder<SharpSenseDbContext>().UseSqlite(factory.GetSqliteConnection())
-            .AddInterceptors(new ChangeRevisionAfterRead()).Options;
+            .AddInterceptors(new ChangeRevisionAfterRead())
+            .Options;
         await using var context = new SharpSenseDbContext(options);
         var root = await context.Directories
             .Where(item => item.Path == "")
@@ -305,17 +310,18 @@ public sealed class GraphPageRepositoryTests
             .FirstAsync(ct);
 
         await ((Func<Task>)(async () =>
-        {
-            var repository = new GraphPageRepository(context, Workspace());
-            if (connections)
             {
-                await repository.GetNodeConnections(new(nodeId), ct);
-            }
-            else
-            {
-                await repository.GetNodesPage(new([root]), ct);
-            }
-        })).Should().ThrowExactlyAsync<GraphRevisionChangedException>();
+                var repository = new GraphPageRepository(context, Workspace());
+                if (connections)
+                {
+                    await repository.GetNodeConnections(new(nodeId), ct);
+                }
+                else
+                {
+                    await repository.GetNodesPage(new([root]), ct);
+                }
+            })).Should()
+            .ThrowExactlyAsync<GraphRevisionChangedException>();
     }
 
     private sealed class ChangeRevisionAfterRead : DbCommandInterceptor
@@ -369,13 +375,16 @@ public sealed class GraphPageRepositoryTests
             .ToArray();
         var edges = Enumerable.Range(0, count)
             .SelectMany(index => new[]
-        {
-            new IndexedDependency(
-                nodes[index].CanonicalId,
-                nodes[(index + 1) % count].CanonicalId,
-                EdgeType.MethodCall),
-            new IndexedDependency(nodes[index].CanonicalId, nodes[(index + 1) % count].CanonicalId, EdgeType.Implements)
-        })
+            {
+                new IndexedDependency(
+                    nodes[index].CanonicalId,
+                    nodes[(index + 1) % count].CanonicalId,
+                    EdgeType.MethodCall),
+                new IndexedDependency(
+                    nodes[index].CanonicalId,
+                    nodes[(index + 1) % count].CanonicalId,
+                    EdgeType.Implements)
+            })
             .ToArray();
 
         return new(

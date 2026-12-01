@@ -41,22 +41,26 @@ public sealed class SystemCommandRunnerTests(CommandProcessFixture fixture) : IC
         var child = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var runner = CreateRunner();
-        var execution = runner.Execute(new(fixture.Command("parent"), AppContext.BaseDirectory), async (line, token) =>
-        {
-            if (line.StartsWith("parent:", StringComparison.Ordinal))
+        var execution = runner.Execute(
+            new(fixture.Command("parent"), AppContext.BaseDirectory),
+            async (line, token) =>
             {
-                parent.TrySetResult(int.Parse(line[7..]));
-            }
-            if (line.StartsWith("ready:", StringComparison.Ordinal))
-            {
-                child.TrySetResult(int.Parse(line[6..]));
-                await release.Task.WaitAsync(token);
-                if (captureFails)
+                if (line.StartsWith("parent:", StringComparison.Ordinal))
                 {
-                    throw new InvalidOperationException("capture failed");
+                    parent.TrySetResult(int.Parse(line[7..]));
                 }
-            }
-        }, cancellation.Token);
+
+                if (line.StartsWith("ready:", StringComparison.Ordinal))
+                {
+                    child.TrySetResult(int.Parse(line[6..]));
+                    await release.Task.WaitAsync(token);
+                    if (captureFails)
+                    {
+                        throw new InvalidOperationException("capture failed");
+                    }
+                }
+            },
+            cancellation.Token);
         try
         {
             var parentId = await parent.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
@@ -133,12 +137,15 @@ public sealed class SystemCommandRunnerTests(CommandProcessFixture fixture) : IC
         }
 
         Task Start(TaskCompletionSource<int> ready, CancellationToken token)
-            => runner.Execute(new(fixture.Command("block"), AppContext.BaseDirectory), (line, _) =>
-            {
-                ready.TrySetResult(int.Parse(line[6..]));
+            => runner.Execute(
+                new(fixture.Command("block"), AppContext.BaseDirectory),
+                (line, _) =>
+                {
+                    ready.TrySetResult(int.Parse(line[6..]));
 
-                return Task.CompletedTask;
-            }, token);
+                    return Task.CompletedTask;
+                },
+                token);
     }
 
     [Fact]
@@ -245,5 +252,4 @@ public sealed class SystemCommandRunnerTests(CommandProcessFixture fixture) : IC
             return false;
         }
     }
-
 }

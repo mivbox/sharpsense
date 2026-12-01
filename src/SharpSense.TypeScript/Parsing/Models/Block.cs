@@ -1,4 +1,3 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class Block(NodeArray<IStatement> statements, bool? multiLine)

@@ -21,7 +21,8 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
             context.CancellationToken.ThrowIfCancellationRequested();
             var fileCodeNodes = codeNodesByFile[parsedFile.DiscoveredFile.RelativeFilePath]
                 .Where(codeNode => context.DeclarationNodes.ContainsKey(codeNode.CanonicalId))
-                .OrderBy(codeNode => context.DeclarationNodes[codeNode.CanonicalId].End - context.DeclarationNodes[codeNode.CanonicalId].Pos)
+                .OrderBy(codeNode => context.DeclarationNodes[codeNode.CanonicalId].End -
+                    context.DeclarationNodes[codeNode.CanonicalId].Pos)
                 .ThenBy(codeNode => codeNode.StartLine)
                 .ToArray();
             if (fileCodeNodes.Length == 0)
@@ -29,7 +30,8 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
                 continue;
             }
 
-            foreach (var call in parsedFile.RootNode.DescendantsAndSelf(context.CancellationToken).OfType<CallExpression>())
+            foreach (var call in parsedFile.RootNode.DescendantsAndSelf(context.CancellationToken)
+                         .OfType<CallExpression>())
             {
                 if (!TryBuildHttpRequest(call, parsedFile.SyntaxTree, out var method, out var url))
                 {
@@ -37,7 +39,8 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
                 }
 
                 var callerNode = fileCodeNodes
-                    .FirstOrDefault(codeNode => context.DeclarationNodes[codeNode.CanonicalId].Pos <= call.Pos &&
+                    .FirstOrDefault(codeNode
+                        => context.DeclarationNodes[codeNode.CanonicalId].Pos <= call.Pos &&
                         context.DeclarationNodes[codeNode.CanonicalId].End >= call.End);
                 if (callerNode is null)
                 {
@@ -47,7 +50,8 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
                 var calleeId = HttpNodeIdentity.CreateCanonicalId(method, url);
                 if (seenEdges.Add((callerNode.CanonicalId, calleeId, EdgeType.HttpRequest)))
                 {
-                    context.Edges.Add(new IndexedDependency(callerNode.CanonicalId, calleeId, EdgeType.HttpRequest, url));
+                    context.Edges.Add(
+                        new IndexedDependency(callerNode.CanonicalId, calleeId, EdgeType.HttpRequest, url));
                 }
             }
         }
@@ -78,7 +82,10 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
             return true;
         }
 
-        if (call.Expression is not PropertyAccessExpression { Expression: Identifier { Text: "axios" }, Name.Text: { } propertyName })
+        if (call.Expression is not PropertyAccessExpression
+            {
+                Expression: Identifier { Text: "axios" }, Name.Text: { } propertyName
+            })
         {
             return false;
         }
@@ -90,14 +97,18 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
 
     private static bool TryExtractStringLiteral(INode node, out string value)
     {
-        value = node is ILiteralLikeNode literal && node.Kind is SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral
-            ? literal.Text ?? string.Empty
-            : string.Empty;
+        value = node is ILiteralLikeNode literal &&
+            node.Kind is SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral
+                ? literal.Text ?? string.Empty
+                : string.Empty;
 
         return !string.IsNullOrWhiteSpace(value);
     }
 
-    private static bool TryExtractFetchMethod(INode options, TypeScriptSyntaxTree tree, out string method)
+    private static bool TryExtractFetchMethod(
+        INode options,
+        TypeScriptSyntaxTree tree,
+        out string method)
     {
         method = "GET";
         if (options is not ObjectLiteralExpression literal)
@@ -122,7 +133,8 @@ internal sealed class HttpEdgeExtractionPass : ITypeScriptExtractionPass
             }
 
             if (property is not PropertyAssignment { Initializer: { } value } ||
-                !TryExtractStringLiteral(value, out var verb) || !verb.All(char.IsAsciiLetter))
+                !TryExtractStringLiteral(value, out var verb) ||
+                !verb.All(char.IsAsciiLetter))
             {
                 return false;
             }

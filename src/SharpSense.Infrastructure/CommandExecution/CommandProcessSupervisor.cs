@@ -9,7 +9,11 @@ public static class CommandProcessSupervisor
 {
     public const string Argument = "--internal-command-supervisor";
 
-    public static async Task<int> Run(string pipeName, string workingDirectory, string executable, string[] arguments)
+    public static async Task<int> Run(
+        string pipeName,
+        string workingDirectory,
+        string executable,
+        string[] arguments)
     {
         using var control = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await control.ConnectAsync(10_000);
@@ -35,7 +39,8 @@ public static class CommandProcessSupervisor
                 startInfo.ArgumentList.Add(argument);
             }
 
-            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Command did not start.");
+            using var process = Process.Start(startInfo) ??
+                throw new InvalidOperationException("Command did not start.");
             process.StandardInput.Close();
             var completion = Task.WhenAll(
                 process.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput()),

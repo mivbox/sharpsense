@@ -19,9 +19,10 @@ internal sealed class GetNodeContextQueryHandler(IContextRepository contextRepos
 
         if (query.IncludedSections?.Any(static section => !Enum.IsDefined(section)) == true)
         {
-            return Result.Fail(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Context sections must be values of: Callers, Implementers, Callees, Inherits, Parents, Children."));
+            return Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Context sections must be values of: Callers, Implementers, Callees, Inherits, Parents, Children."));
         }
 
         var normalizedMaxRelated = Math.Clamp(query.MaxRelated, 1, 50);
@@ -38,9 +39,10 @@ internal sealed class GetNodeContextQueryHandler(IContextRepository contextRepos
             ct);
 
         return context is null
-            ? Result.Fail(new ServiceError(
-                ServiceErrorCode.NotFound,
-                $"No persisted node exists for id {query.NodeId}."))
+            ? Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.NotFound,
+                    $"No persisted node exists for id {query.NodeId}."))
             : Result.Ok(context);
     }
 }

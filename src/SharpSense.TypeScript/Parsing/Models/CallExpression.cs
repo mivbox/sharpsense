@@ -4,11 +4,10 @@ public class CallExpression(
     IExpression expression,
     NodeArray<ITypeNode>? typeArguments,
     NodeArray<IExpression>? argumentsArray)
-
     : LeftHandSideExpressionBase(SyntaxKind.CallExpression),
-    IMemberExpression,
-    IDeclaration,
-    IGetRestChildren
+      IMemberExpression,
+      IDeclaration,
+      IGetRestChildren
 {
     public CallExpression(
         IExpression expression,
@@ -20,7 +19,7 @@ public class CallExpression(
         QuestionDotToken = questionDotToken;
     }
 
-    public /*LeftHandSideExpression*/IExpression Expression { get; } = expression;
+    public /*LeftHandSideExpression*/ IExpression Expression { get; } = expression;
 
     public QuestionDotToken? QuestionDotToken { get; }
 

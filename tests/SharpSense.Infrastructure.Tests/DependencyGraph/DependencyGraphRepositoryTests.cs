@@ -24,26 +24,25 @@ public sealed class DependencyGraphRepositoryTests
     [Fact]
     public async Task WhenGetGraphNodesWithSelectedDirectory_ThenReturnsSelectedAndBoundaryNodes()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
 
         await SeedGraph(context, TestContext.Current.CancellationToken);
         var service = Repository(context);
 
         var result = (await service.GetNodesPage(
-            new([AppDirectoryId]),
-            TestContext.Current.CancellationToken)).Items
+                new([AppDirectoryId]),
+                TestContext.Current.CancellationToken)).Items
             .ToArray();
 
         result
             .Where(static node => node is
             {
-                Id: AppProjectNodeId,
-                Label: "MyCompany.App",
-                Type: "project",
-                Scope: "selected",
-                IsClickable: true
-            }).Should().NotBeEmpty();
+                Id: AppProjectNodeId, Label: "MyCompany.App", Type: "project", Scope: "selected", IsClickable: true
+            })
+            .Should()
+            .NotBeEmpty();
         result
             .Where(static node => node is
             {
@@ -52,7 +51,9 @@ public sealed class DependencyGraphRepositoryTests
                 Type: "method",
                 Scope: "selected",
                 IsClickable: true
-            }).Should().NotBeEmpty();
+            })
+            .Should()
+            .NotBeEmpty();
         result
             .Where(static node => node is
             {
@@ -61,62 +62,61 @@ public sealed class DependencyGraphRepositoryTests
                 Type: "project",
                 Scope: "external",
                 IsClickable: false
-            }).Should().NotBeEmpty();
+            })
+            .Should()
+            .NotBeEmpty();
         result
             .Where(static node => node is
             {
-                Id: UserNodeId,
-                Label: "MyCompany.Core.User",
-                Type: "class",
-                Scope: "external",
-                IsClickable: false
-            }).Should().NotBeEmpty();
+                Id: UserNodeId, Label: "MyCompany.Core.User", Type: "class", Scope: "external", IsClickable: false
+            })
+            .Should()
+            .NotBeEmpty();
     }
 
     [Fact]
     public async Task WhenGetGraphEdgesWithSelectedDirectory_ThenReturnsInternalAndBoundaryEdges()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
 
         await SeedGraph(context, TestContext.Current.CancellationToken);
         var service = Repository(context);
 
         var result = (await service.GetEdgesPage(
-            new([AppDirectoryId]),
-            TestContext.Current.CancellationToken)).Items
+                new([AppDirectoryId]),
+                TestContext.Current.CancellationToken)).Items
             .ToArray();
 
         result
             .Where(static edge => edge is
             {
-                Source: UserServiceNodeId,
-                Target: AppHelperNodeId,
-                Type: "methodcall",
-                Scope: "internal"
-            }).Should().NotBeEmpty();
+                Source: UserServiceNodeId, Target: AppHelperNodeId, Type: "methodcall", Scope: "internal"
+            })
+            .Should()
+            .NotBeEmpty();
         result
             .Where(static edge => edge is
             {
-                Source: AppProjectNodeId,
-                Target: CoreProjectNodeId,
-                Type: "projectreference",
-                Scope: "boundary"
-            }).Should().NotBeEmpty();
+                Source: AppProjectNodeId, Target: CoreProjectNodeId, Type: "projectreference", Scope: "boundary"
+            })
+            .Should()
+            .NotBeEmpty();
         result
             .Where(static edge => edge is
             {
-                Source: UserServiceNodeId,
-                Target: UserNodeId,
-                Type: "methodcall",
-                Scope: "boundary"
-            }).Should().NotBeEmpty();
+                Source: UserServiceNodeId, Target: UserNodeId, Type: "methodcall", Scope: "boundary"
+            })
+            .Should()
+            .NotBeEmpty();
     }
 
     [Fact]
     public async Task WhenGetGraphEdgesContainDanglingBoundaryEdges_ThenItFiltersThemOut()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
 
         await SeedGraph(context, TestContext.Current.CancellationToken);
@@ -139,8 +139,8 @@ public sealed class DependencyGraphRepositoryTests
         var service = Repository(context);
 
         var result = (await service.GetEdgesPage(
-            new([AppDirectoryId]),
-            TestContext.Current.CancellationToken)).Items
+                new([AppDirectoryId]),
+                TestContext.Current.CancellationToken)).Items
             .ToArray();
 
         result.Should().NotContain(static edge => edge.Target == 999);
@@ -150,7 +150,8 @@ public sealed class DependencyGraphRepositoryTests
     [Fact]
     public async Task WhenGetGraphContainsBoundaryImplementsEdge_ThenItReturnsInterfaceAndImplementer()
     {
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct: TestContext.Current.CancellationToken);
 
         await SeedGraph(context, TestContext.Current.CancellationToken);
@@ -158,12 +159,12 @@ public sealed class DependencyGraphRepositoryTests
         var service = Repository(context);
 
         var nodes = (await service.GetNodesPage(
-            new([AppDirectoryId]),
-            TestContext.Current.CancellationToken)).Items
+                new([AppDirectoryId]),
+                TestContext.Current.CancellationToken)).Items
             .ToArray();
         var edges = (await service.GetEdgesPage(
-            new([AppDirectoryId]),
-            TestContext.Current.CancellationToken)).Items
+                new([AppDirectoryId]),
+                TestContext.Current.CancellationToken)).Items
             .ToArray();
 
         nodes
@@ -174,7 +175,9 @@ public sealed class DependencyGraphRepositoryTests
                 Type: "interface",
                 Scope: "selected",
                 IsClickable: true
-            }).Should().NotBeEmpty();
+            })
+            .Should()
+            .NotBeEmpty();
         nodes
             .Where(static node => node is
             {
@@ -183,7 +186,9 @@ public sealed class DependencyGraphRepositoryTests
                 Type: "class",
                 Scope: "external",
                 IsClickable: false
-            }).Should().NotBeEmpty();
+            })
+            .Should()
+            .NotBeEmpty();
         edges
             .Where(static edge => edge is
             {
@@ -191,7 +196,9 @@ public sealed class DependencyGraphRepositoryTests
                 Target: UserRepositoryInterfaceNodeId,
                 Type: "implements",
                 Scope: "boundary"
-            }).Should().NotBeEmpty();
+            })
+            .Should()
+            .NotBeEmpty();
     }
 
     private static async Task SeedGraph(SharpSenseDbContext db, CancellationToken ct)

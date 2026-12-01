@@ -9,5 +9,6 @@ public class TemplateLiteralLikeNode(
 {
     public string? RawText { get; internal set; } = rawText;
 
-    public TokenFlags? TemplateFlags { get; internal set; } = (templateFlags ?? TokenFlags.None) & TokenFlags.TemplateLiteralLikeFlags;
+    public TokenFlags? TemplateFlags { get; internal set; } =
+        (templateFlags ?? TokenFlags.None) & TokenFlags.TemplateLiteralLikeFlags;
 }

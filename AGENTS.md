@@ -5,11 +5,14 @@ Keep changes within the requested scope and follow the nearest maintained featur
 
 ## Code layout and readability
 
-- Follow `.editorconfig` and [the .NET conventions](docs/wiki/architecture/dotnet-conventions.md).
+- Follow `.editorconfig` and [the .NET conventions](docs/wiki/architecture/dotnet-conventions.md). Use
+  `./format.sh --changed` to format working-tree C# changes with Roslyn (`dotnet format style`) and JetBrains
+  CleanupCode (`jb`), or `./format.sh --check` on a clean tree to verify formatting matches CI.
 - Use file-scoped namespaces, four-space indentation, Allman braces and `_camelCase` private fields.
-- Separate setup, work, assertions and the final return with meaningful blank lines. Put wrapped arguments and
-  initializer members on separate lines. Put successive LINQ, EF, DI and Moq calls on separate lines; keep simple
-  assertions readable on one line.
+- Separate setup, work, assertions and the final return with meaningful blank lines. Wrap declaration parameter lists
+  with three or more parameters onto separate lines, put wrapped arguments and initializer members on separate lines,
+  keep binary operators at the end of wrapped lines, and keep the subject and first fluent call on one line with
+  subsequent LINQ, EF, DI and Moq calls on separate lines; keep simple assertions readable on one line.
 - Use purpose-specific names without generic `Service` or `DTO` suffixes. Custom asynchronous methods omit `Async`;
   framework overrides and interface implementations retain their required names.
 - Prefer `var`, `nameof`, pattern matching and accurate nullable annotations. Validate external input and public

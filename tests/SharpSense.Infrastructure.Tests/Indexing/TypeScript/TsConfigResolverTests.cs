@@ -55,7 +55,9 @@ public sealed class TsConfigResolverTests
             new RepositoryWorkspace(Absolute("/repo"), Absolute("/test-storage/index.db"), fileSystem),
             wrapper.Object);
 
-        ((Action)(() => resolver.ResolveImport("@fixture/first", Absolute("/repo/app.ts"), cancellation.Token))).Should().Throw<OperationCanceledException>();
+        ((Action)(() => resolver.ResolveImport("@fixture/first", Absolute("/repo/app.ts"), cancellation.Token)))
+            .Should()
+            .Throw<OperationCanceledException>();
         resolver.ResolutionInputPaths.Should().BeEmpty();
         fileSystem.AddFile(
             Absolute("/repo/packages/later/package.json"),
@@ -109,11 +111,12 @@ public sealed class TsConfigResolverTests
     [Fact]
     public void WhenConfigPatterns_ThenUseRepositoryCanonicalRootWhenTargetUsesAlias()
     {
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            [Absolute("/physical/repo/tsconfig.json")] = new("{}"),
-            [Absolute("/physical/repo/app.ts")] = new("export function app() {}")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                [Absolute("/physical/repo/tsconfig.json")] = new("{}"),
+                [Absolute("/physical/repo/app.ts")] = new("export function app() {}")
+            });
         var workspace = new Mock<IRepositoryWorkspace>(MockBehavior.Strict);
         workspace
             .SetupGet(candidate => candidate.RootPath)
@@ -149,7 +152,8 @@ public sealed class TsConfigResolverTests
     {
         var fileSystem = CreateRepositoryFileSystem(
             (Absolute("/repo/base.json"), """{ "compilerOptions": { "paths": { "@api": ["shared/api.ts"] } } }"""),
-            (Absolute("/repo/client/tsconfig.json"), $$"""{ "extends": "../base.json", "compilerOptions": {{compilerOptions}} }"""),
+            (Absolute("/repo/client/tsconfig.json"),
+                $$"""{ "extends": "../base.json", "compilerOptions": {{compilerOptions}} }"""),
             (Absolute("/repo/client/app.ts"), "export function app() {}"),
             (Absolute("/repo/shared/api.ts"), "export function api() {}"));
 
@@ -348,8 +352,8 @@ public sealed class TsConfigResolverTests
     {
         var fileSystem = CreateRepositoryFileSystem(
             (Absolute("/repo/tsconfig.json"), """
-                { "compilerOptions": { "paths": { "@long/*": ["long/*"], "@*/suffix": ["short/*"] } } }
-                """),
+                                              { "compilerOptions": { "paths": { "@long/*": ["long/*"], "@*/suffix": ["short/*"] } } }
+                                              """),
             (Absolute("/repo/app.ts"), ""),
             (Absolute("/repo/long/name/suffix.ts"), ""),
             (Absolute("/repo/short/long/name.ts"), ""));
@@ -367,8 +371,8 @@ public sealed class TsConfigResolverTests
     {
         var fileSystem = CreateRepositoryFileSystem(
             (Absolute("/repo/tsconfig.json"), $$"""
-                { "compilerOptions": { "paths": { "{{preferred}}": ["missing.ts"], "{{fallback}}": ["wrong.ts"] } } }
-                """),
+                                                { "compilerOptions": { "paths": { "{{preferred}}": ["missing.ts"], "{{fallback}}": ["wrong.ts"] } } }
+                                                """),
             (Absolute("/repo/app.ts"), ""),
             (Absolute("/repo/wrong.ts"), ""));
 
@@ -385,8 +389,10 @@ public sealed class TsConfigResolverTests
     public void WhenInheritedPathTargets_ThenUseDerivedBaseUrl()
     {
         var fileSystem = CreateRepositoryFileSystem(
-            (Absolute("/repo/base.json"), """{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"] } } }"""),
-            (Absolute("/repo/app/tsconfig.json"), """{ "extends": "../base.json", "compilerOptions": { "baseUrl": "." } }"""),
+            (Absolute("/repo/base.json"),
+                """{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["src/*"] } } }"""),
+            (Absolute("/repo/app/tsconfig.json"),
+                """{ "extends": "../base.json", "compilerOptions": { "baseUrl": "." } }"""),
             (Absolute("/repo/app/main.ts"), ""),
             (Absolute("/repo/src/dep.ts"), ""),
             (Absolute("/repo/app/src/dep.ts"), ""));

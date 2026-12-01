@@ -26,11 +26,11 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         var expectedEmbedding = new[] { 1f, 2f };
         const string expectedSearchText = "Feature.Run()\nRuns the feature.";
         var command = new UpdateWorkspaceFilesCommand(
-            [
-                new WorkspaceFileChange(
-                    WorkspaceFileChangeAction.Modified,
-                    NewPath: "/repo/src/SharpSense.Infrastructure/Indexing/KnowledgeGraphRepository.cs")
-            ]);
+        [
+            new WorkspaceFileChange(
+                WorkspaceFileChangeAction.Modified,
+                NewPath: "/repo/src/SharpSense.Infrastructure/Indexing/KnowledgeGraphRepository.cs")
+        ]);
         var extractor = new Mock<ILanguageExtractor>(MockBehavior.Strict);
         extractor
             .SetupGet(candidate => candidate.SourceKind)
@@ -39,23 +39,24 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         embeddingGenerator
             .Setup(candidate => candidate.GenerateBatch(
@@ -116,9 +117,7 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         const string bodyHash = "hash-1";
         const string expectedSearchText = "Feature.Run()\nRuns the feature.";
         var command = new UpdateWorkspaceFilesCommand(
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")
-            ]);
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")]);
         var extractor = new Mock<ILanguageExtractor>(MockBehavior.Strict);
         extractor
             .SetupGet(candidate => candidate.SourceKind)
@@ -127,45 +126,46 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText,
+                            bodyHash)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         ExtractedNodes? persistedGraph = null;
         var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
         repository
             .Setup(candidate => candidate.GetPersistedCodeNodes(ct))
             .ReturnsAsync(
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash,
-                        expectedEmbedding)
-                ]);
+            [
+                new IndexedCodeNode(
+                    "code:project-app:App.Feature.Run()",
+                    "project-app",
+                    "App.Feature.Run()",
+                    "Feature.Run()",
+                    NodeType.Method,
+                    "src/App/Feature.cs",
+                    10,
+                    20,
+                    "Runs the feature.",
+                    expectedSearchText,
+                    bodyHash,
+                    expectedEmbedding)
+            ]);
         repository
             .Setup(candidate => candidate.ReplaceWorkspace(
                 It.IsAny<ExtractedNodes>(),
@@ -212,9 +212,7 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         const string bodyHash = "hash-1";
         const string expectedSearchText = "Feature.Run()\nRuns the feature.";
         var command = new UpdateWorkspaceFilesCommand(
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")
-            ]);
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")]);
         var extractor = new Mock<ILanguageExtractor>(MockBehavior.Strict);
         extractor
             .SetupGet(candidate => candidate.SourceKind)
@@ -223,24 +221,25 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText,
+                            bodyHash)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         embeddingGenerator
             .Setup(candidate => candidate.GenerateBatch(
@@ -298,9 +297,7 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         const string persistedSearchText = "Feature.Run()\nRuns the feature.";
         const string updatedSearchText = "Feature.Run()\nExplains the updated behavior.";
         var command = new UpdateWorkspaceFilesCommand(
-            [
-                new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")
-            ]);
+            [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/src/App/Feature.cs")]);
         var extractor = new Mock<ILanguageExtractor>(MockBehavior.Strict);
         extractor
             .SetupGet(candidate => candidate.SourceKind)
@@ -309,24 +306,25 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Explains the updated behavior.",
-                        updatedSearchText,
-                        bodyHash)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Explains the updated behavior.",
+                            updatedSearchText,
+                            bodyHash)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         embeddingGenerator
             .Setup(candidate => candidate.GenerateBatch(
@@ -339,21 +337,21 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         repository
             .Setup(candidate => candidate.GetPersistedCodeNodes(ct))
             .ReturnsAsync(
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        persistedSearchText,
-                        bodyHash,
-                        [1f])
-                ]);
+            [
+                new IndexedCodeNode(
+                    "code:project-app:App.Feature.Run()",
+                    "project-app",
+                    "App.Feature.Run()",
+                    "Feature.Run()",
+                    NodeType.Method,
+                    "src/App/Feature.cs",
+                    10,
+                    20,
+                    "Runs the feature.",
+                    persistedSearchText,
+                    bodyHash,
+                    [1f])
+            ]);
         repository
             .Setup(candidate => candidate.ReplaceWorkspace(
                 It.IsAny<ExtractedNodes>(),
@@ -417,13 +415,7 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
         var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
         repository
             .Setup(candidate => candidate.GetPersistedCodeNodes(ct))
-            .ReturnsAsync(
-                [
-                    sibling with
-                    {
-                        VectorEmbedding = vector
-                    }
-                ]);
+            .ReturnsAsync([sibling with { VectorEmbedding = vector }]);
         repository
             .Setup(candidate => candidate.ReplaceWorkspace(
                 It.IsAny<ExtractedNodes>(),
@@ -482,8 +474,7 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             workspacePaths: CreateWorkspacePaths().Object);
 
         var result = await handler.Handle(
-            new UpdateWorkspaceFilesCommand(
-                [new(WorkspaceFileChangeAction.Modified, NewPath: "/repo/" + changedPath)]),
+            new UpdateWorkspaceFilesCommand([new(WorkspaceFileChangeAction.Modified, NewPath: "/repo/" + changedPath)]),
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
@@ -534,5 +525,4 @@ public sealed class UpdateWorkspaceFilesCommandHandlerTests : IDisposable
             ? normalizedPath["/repo/".Length..]
             : normalizedPath.Trim('/');
     }
-
 }

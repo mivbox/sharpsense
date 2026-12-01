@@ -4,25 +4,7 @@ internal static class HybridSearchTokenizer
 {
     private static readonly char[] _searchTokenSeparators =
     [
-        ' ',
-        '\t',
-        '\r',
-        '\n',
-        '.',
-        ':',
-        '-',
-        '_',
-        '/',
-        '\\',
-        '(',
-        ')',
-        '[',
-        ']',
-        '<',
-        '>',
-        ',',
-        ';',
-        '*'
+        ' ', '\t', '\r', '\n', '.', ':', '-', '_', '/', '\\', '(', ')', '[', ']', '<', '>', ',', ';', '*'
     ];
 
     public static string[] Tokenize(string searchText)
@@ -31,4 +13,3 @@ internal static class HybridSearchTokenizer
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 }
-

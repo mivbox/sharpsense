@@ -37,12 +37,13 @@ internal sealed class WorkspaceExtractionCoordinator(
         CancellationToken ct,
         AnalysisOperation? analysis = null)
     {
-        var key = JsonSerializer.Serialize(new
-        {
-            workspaceId,
-            paths.RootPath,
-            sources
-        });
+        var key = JsonSerializer.Serialize(
+            new
+            {
+                workspaceId,
+                paths.RootPath,
+                sources
+            });
         var previous = _committed?.Key == key && IsDocumentationOnly(context.ChangedFiles)
             ? _committed
             : null;
@@ -55,10 +56,7 @@ internal sealed class WorkspaceExtractionCoordinator(
             sources,
             extractors,
             paths,
-            context with
-            {
-                Progress = progress
-            });
+            context with { Progress = progress });
         var contributions = new ExtractedNodes[plan.Count];
         var results = new Result<ExtractedNodes>?[plan.Count];
         ExceptionDispatchInfo? workerFailure = null;
@@ -80,64 +78,73 @@ internal sealed class WorkspaceExtractionCoordinator(
                     CancellationToken = workers.Token
                 },
                 async (group, token) =>
-            {
-                try
                 {
-                    foreach (var (step, index) in group)
+                    try
                     {
-                        token.ThrowIfCancellationRequested();
-                        var source = new AnalysisSource(step.Source.Kind, step.Source.Path);
-                        if (previous is not null && CanReuse(
-                            step,
-                            previous.Contributions[index],
-                            context.ChangedFiles!))
+                        foreach (var (step, index) in group)
                         {
-                            contributions[index] = previous.Contributions[index];
-                            progress?.Report(new IndexingProgress(
-                                $"Reusing {step.Source.Kind} source '{step.Source.Path}'...",
-                                0,
-                                1));
-                            analysis?.SourceCompleted(source, reused: true);
-                            continue;
-                        }
-
-                        analysis?.SourceStarted(source);
-                        var result = await step.Extractor.Extract(
-                            step.Context with
+                            token.ThrowIfCancellationRequested();
+                            var source = new AnalysisSource(step.Source.Kind, step.Source.Path);
+                            if (previous is not null &&
+                                CanReuse(
+                                    step,
+                                    previous.Contributions[index],
+                                    context.ChangedFiles!))
                             {
-                                Progress = analysis?.SourceProgress(
-                                    source,
-                                    step.Context.Progress) ?? step.Context.Progress
-                            },
-                            token);
-                        results[index] = result;
-                        if (result.IsFailed)
-                        {
-                            await workers.CancelAsync();
+                                contributions[index] = previous.Contributions[index];
+                                progress?.Report(
+                                    new IndexingProgress(
+                                        $"Reusing {step.Source.Kind} source '{step.Source.Path}'...",
+                                        0,
+                                        1));
+                                analysis?.SourceCompleted(source, reused: true);
+                                continue;
+                            }
 
-                            return;
+                            analysis?.SourceStarted(source);
+                            var result = await step.Extractor.Extract(
+                                step.Context with
+                                {
+                                    Progress = analysis?.SourceProgress(
+                                        source,
+                                        step.Context.Progress) ??
+                                    step.Context.Progress
+                                },
+                                token);
+                            results[index] = result;
+                            if (result.IsFailed)
+                            {
+                                await workers.CancelAsync();
+
+                                return;
+                            }
+
+                            contributions[index] = Normalize(
+                                WorkspaceExtractionPlan.SelectEmittedProjects(
+                                    step,
+                                    result.Value,
+                                    paths));
+                            analysis?.SourceCompleted(source);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        if (exception is not OperationCanceledException || !token.IsCancellationRequested)
+                        {
+                            Interlocked.CompareExchange(
+                                ref workerFailure,
+                                ExceptionDispatchInfo.Capture(exception),
+                                null);
                         }
 
-                        contributions[index] = Normalize(WorkspaceExtractionPlan.SelectEmittedProjects(
-                            step,
-                            result.Value,
-                            paths));
-                        analysis?.SourceCompleted(source);
+                        await workers.CancelAsync();
+                        throw;
                     }
-                }
-                catch (Exception exception)
-                {
-                    if (exception is not OperationCanceledException || !token.IsCancellationRequested)
-                    {
-                        Interlocked.CompareExchange(ref workerFailure, ExceptionDispatchInfo.Capture(exception), null);
-                    }
-                    await workers.CancelAsync();
-                    throw;
-                }
-            });
+                });
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested &&
-            (workerFailure is not null || results.Any(result => result?.IsFailed == true)))
+                                                 (workerFailure is not null ||
+                                                     results.Any(result => result?.IsFailed == true)))
         {
             // Another language failed and cancelled its siblings. Preserve its actual errors.
         }
@@ -195,7 +202,8 @@ internal sealed class WorkspaceExtractionCoordinator(
         // previous matches. Reevaluate C# rather than guessing MSBuild's item membership.
         if (step.Source.Kind == WorkspaceSourceKind.CSharp &&
             changes
-                .Any(change => change.ActionType is WorkspaceFileChangeAction.Added or WorkspaceFileChangeAction.Renamed))
+                .Any(change => change.ActionType is WorkspaceFileChangeAction.Added or
+                    WorkspaceFileChangeAction.Renamed))
         {
             return false;
         }
@@ -210,20 +218,24 @@ internal sealed class WorkspaceExtractionCoordinator(
         return changes
             .SelectMany(change => change.GetAffectedPaths())
             .All(path => paths.TryToRepositoryRelativePath(
-                path,
-                out var relativePath) && !inputs.Contains(relativePath));
+                    path,
+                    out var relativePath) &&
+                !inputs.Contains(relativePath));
     }
 
     private static bool IsDocumentationOnly(IReadOnlyList<WorkspaceFileChange>? changes)
-        => changes is { Count: > 0 } && changes.All(change =>
-            change.ActionType is WorkspaceFileChangeAction.Added or WorkspaceFileChangeAction.Modified
-                or WorkspaceFileChangeAction.Deleted or WorkspaceFileChangeAction.Renamed &&
-            change.GetAffectedPaths()
-                .Any() &&
-            change.GetAffectedPaths()
-                .All(path =>
-                Path.GetExtension(path)
-                    .ToLowerInvariant() is ".md" or ".markdown" or ".mdown" or ".mkd"));
+        => changes is { Count: > 0 } &&
+            changes.All(change =>
+                change.ActionType is WorkspaceFileChangeAction.Added or
+                    WorkspaceFileChangeAction.Modified or
+                    WorkspaceFileChangeAction.Deleted or
+                    WorkspaceFileChangeAction.Renamed &&
+                change.GetAffectedPaths()
+                    .Any() &&
+                change.GetAffectedPaths()
+                    .All(path =>
+                        Path.GetExtension(path)
+                            .ToLowerInvariant() is ".md" or ".markdown" or ".mdown" or ".mkd"));
 
     private ExtractedNodes Normalize(ExtractedNodes contribution)
         => contribution with

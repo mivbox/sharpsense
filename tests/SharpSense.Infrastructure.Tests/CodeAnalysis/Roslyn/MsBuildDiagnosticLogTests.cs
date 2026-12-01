@@ -37,12 +37,12 @@ public sealed class MsBuildDiagnosticLogTests
 
             var report = log.Read(ct);
 
-            report.Warnings.Should().ContainSingle(warning =>
-                warning.Code == "SSWARN1" &&
-                warning.Message == "Forward-compatible warning");
-            report.Errors.Should().ContainSingle(error =>
-                error.Code == "SSERR1" &&
-                error.Message == "Forward-compatible error");
+            report.Warnings.Should()
+                .ContainSingle(warning =>
+                    warning.Code == "SSWARN1" && warning.Message == "Forward-compatible warning");
+            report.Errors.Should()
+                .ContainSingle(error =>
+                    error.Code == "SSERR1" && error.Message == "Forward-compatible error");
         }
         finally
         {
@@ -53,7 +53,10 @@ public sealed class MsBuildDiagnosticLogTests
         }
     }
 
-    private static async Task GenerateBinlog(string projectPath, string binlogPath, CancellationToken ct)
+    private static async Task GenerateBinlog(
+        string projectPath,
+        string binlogPath,
+        CancellationToken ct)
     {
         var startInfo = new ProcessStartInfo("dotnet")
         {
@@ -66,8 +69,8 @@ public sealed class MsBuildDiagnosticLogTests
         startInfo.ArgumentList.Add("-nologo");
         startInfo.ArgumentList.Add($"-bl:{binlogPath};ProjectImports=None");
 
-        using var process = Process.Start(startInfo)
-            ?? throw new InvalidOperationException("Failed to start dotnet msbuild.");
+        using var process = Process.Start(startInfo) ??
+            throw new InvalidOperationException("Failed to start dotnet msbuild.");
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = process.StandardError.ReadToEndAsync(ct);
         await process.WaitForExitAsync(ct);
@@ -76,7 +79,10 @@ public sealed class MsBuildDiagnosticLogTests
         File.Exists(binlogPath).Should().BeTrue("dotnet msbuild should emit the diagnostic binlog");
     }
 
-    private static void RewriteBinlogVersionHeader(string binlogPath, int fileFormatVersion, int minimumReaderVersion)
+    private static void RewriteBinlogVersionHeader(
+        string binlogPath,
+        int fileFormatVersion,
+        int minimumReaderVersion)
     {
         byte[] payload;
         using (var input = File.OpenRead(binlogPath))

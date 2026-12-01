@@ -23,18 +23,27 @@ internal static class IndexRunSerialization
             throw new JsonException("Stored index history exceeds its size limit.");
         }
 
-        var run = JsonSerializer.Deserialize<IndexRunSummary>(json, _jsonOptions)
-                  ?? throw new JsonException("Stored index history is empty.");
+        var run = JsonSerializer.Deserialize<IndexRunSummary>(json, _jsonOptions) ??
+            throw new JsonException("Stored index history is empty.");
 
         if (run.Outcome is not ("succeeded" or "failed" or "cancelled") ||
             run.Kind is not ("full" or "incremental") ||
             string.IsNullOrWhiteSpace(run.Scope) ||
             run.CompletedAt < run.StartedAt ||
-            !double.IsFinite(run.DurationMs) || run.DurationMs < 0 ||
-            (run.Phases?.Any(phase => phase is null || phase.Name is null ||
-                !double.IsFinite(phase.DurationMs) || phase.DurationMs < 0) ?? false) ||
-            (run.Diagnostics?.Any(diagnostic => diagnostic is null || diagnostic.Code is null ||
-                diagnostic.Severity is null || diagnostic.Message is null) ?? false))
+            !double.IsFinite(run.DurationMs) ||
+            run.DurationMs < 0 ||
+            (run.Phases?.Any(phase
+                    => phase is null ||
+                    phase.Name is null ||
+                    !double.IsFinite(phase.DurationMs) ||
+                    phase.DurationMs < 0) ??
+                false) ||
+            (run.Diagnostics?.Any(diagnostic
+                    => diagnostic is null ||
+                    diagnostic.Code is null ||
+                    diagnostic.Severity is null ||
+                    diagnostic.Message is null) ??
+                false))
         {
             throw new JsonException("Stored index history has invalid fields.");
         }
@@ -47,12 +56,9 @@ internal static class IndexRunSerialization
         {
             Scope = Limit(run.Scope, 512),
             Phases = (run.Phases ?? [])
-                .Take(16)
-                .Select(phase => phase with
-                {
-                    Name = Limit(phase.Name, 64)
-                })
-                .ToArray(),
+            .Take(16)
+            .Select(phase => phase with { Name = Limit(phase.Name, 64) })
+            .ToArray(),
             Diagnostics = BoundDiagnostics(run.Diagnostics ?? [])
         };
 
@@ -77,10 +83,11 @@ internal static class IndexRunSerialization
 
         if (diagnostics.Count > 20)
         {
-            bounded.Add(new IndexDiagnostic(
-                "diagnostics-truncated",
-                "info",
-                $"{diagnostics.Count - retainedCount} additional diagnostics were omitted from this bounded report."));
+            bounded.Add(
+                new IndexDiagnostic(
+                    "diagnostics-truncated",
+                    "info",
+                    $"{diagnostics.Count - retainedCount} additional diagnostics were omitted from this bounded report."));
         }
 
         return bounded;

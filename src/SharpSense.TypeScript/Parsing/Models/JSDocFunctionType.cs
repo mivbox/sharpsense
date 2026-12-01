@@ -1,12 +1,11 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class JSDocFunctionType(NodeArray<ParameterDeclaration>? parameters, ITypeNode? type)
-
     : Node(SyntaxKind.JSDocFunctionType),
-    IJSDocType,
-    ISignatureDeclaration,
-    IHasNameProperty,
-    IGetRestChildren
+      IJSDocType,
+      ISignatureDeclaration,
+      IHasNameProperty,
+      IGetRestChildren
 {
     public NodeArray<ParameterDeclaration>? Parameters { get; internal set; } = parameters;
 

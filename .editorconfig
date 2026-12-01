@@ -5,8 +5,11 @@ root = true
 trim_trailing_whitespace = true
 insert_final_newline = true
 
-# C# Project files
-[*.{csproj,props}]
+# Shared line-width target for editors and formatters that support it.
+max_line_length = 120
+
+# Project and XML solution files
+[*.{csproj,props,targets,slnx}]
 indent_size = 2
 indent_style = space
 
@@ -28,6 +31,9 @@ tab_width = 4
 # Organize usings
 dotnet_separate_import_directive_groups = false
 dotnet_sort_system_directives_first = false
+
+# Keep the binary operator at the end of the line when wrapping.
+dotnet_style_operator_placement_when_wrapping = end_of_line
 
 # this. and Me. preferences
 dotnet_style_qualification_for_event = false:suggestion
@@ -51,6 +57,11 @@ dotnet_style_require_accessibility_modifiers = for_non_interface_members:silent
 # Expression-level preferences
 dotnet_style_coalesce_expression = true:suggestion
 dotnet_style_collection_initializer = true:suggestion
+
+# IDE suggestion: use collection expressions only when the types match exactly.
+# Example: int[] ids = [1, 2, 3];
+# The shared formatting command does not apply collection-expression conversions.
+dotnet_style_prefer_collection_expression = when_types_exactly_match:suggestion
 dotnet_style_explicit_tuple_names = true:suggestion
 dotnet_style_null_propagation = true:suggestion
 dotnet_style_object_initializer = true:suggestion
@@ -61,6 +72,11 @@ dotnet_style_prefer_conditional_expression_over_return = true:suggestion
 dotnet_style_prefer_inferred_anonymous_type_member_names = true:suggestion
 dotnet_style_prefer_inferred_tuple_names = true:suggestion
 dotnet_style_prefer_is_null_check_over_reference_equality_method = true:suggestion
+
+# IDE suggestions: remove redundant boolean branches and interpolation conversions.
+# Examples: return isActive; and $"Customer {customerId}"
+dotnet_style_prefer_simplified_boolean_expressions = true:suggestion
+dotnet_style_prefer_simplified_interpolation = true:suggestion
 
 # Field preferences
 dotnet_style_readonly_field = true:error
@@ -77,11 +93,14 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 
 # Expression-bodied members
 csharp_style_expression_bodied_accessors = true:suggestion
-csharp_style_expression_bodied_constructors = true:none
+# Ordinary constructors keep blocks; primary constructors remain preferred where applicable.
+csharp_style_expression_bodied_constructors = false:suggestion
 csharp_style_expression_bodied_indexers = true:suggestion
 csharp_style_expression_bodied_lambdas = true:suggestion
 csharp_style_expression_bodied_local_functions = true:suggestion
-csharp_style_expression_bodied_methods = true:none
+# Prefer expression bodies for eligible methods only when the expression is on one line.
+# Example: public bool IsActive(Customer customer) => customer.IsActive;
+csharp_style_expression_bodied_methods = when_on_single_line:suggestion
 csharp_style_expression_bodied_operators = true:suggestion
 csharp_style_expression_bodied_properties = true:suggestion
 
@@ -90,22 +109,47 @@ csharp_style_pattern_matching_over_as_with_null_check = true:suggestion
 csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
 csharp_style_prefer_switch_expression = true:suggestion
 
+# IDE suggestions: use 'not' and dotted paths in eligible property patterns.
+# Examples: value is not Customer; customer is { Address.Country: "AU" }
+csharp_style_prefer_not_pattern = true:suggestion
+csharp_style_prefer_extended_property_pattern = true:suggestion
+
 # Null-checking preferences
 csharp_style_conditional_delegate_call = true:suggestion
 
+# Say 'is not null' when a type check only tests for null.
+csharp_style_prefer_null_check_over_type_check = true:suggestion
+
 # Modifier preferences
 csharp_prefer_static_local_function = true:suggestion
-csharp_preferred_modifier_order = public,private,protected,internal,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,volatile,async
+
+# IDE suggestion: mark eligible noncapturing lambdas static.
+# Example: customers.Select(static customer => customer.Id)
+# The shared formatting command does not apply this syntax conversion.
+csharp_prefer_static_anonymous_function = true:suggestion
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async
 
 # Code-block preferences
 csharp_prefer_braces = true:warning
 csharp_prefer_simple_using_statement = true:suggestion
 
+# Prefer primary constructors where applicable.
+csharp_style_prefer_primary_constructors = true:suggestion
+
 # Expression-level preferences
+# IDE suggestion: omit the constructed type when it is already apparent.
+# Example: private readonly List<Customer> _customers = new();
+# The shared formatting command does not apply target-typed new conversions.
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
 csharp_prefer_simple_default_expression = true:suggestion
 csharp_style_deconstructed_variable_declaration = true:suggestion
 csharp_style_inlined_variable_declaration = true:suggestion
-csharp_style_pattern_local_over_anonymous_function = true:suggestion
+csharp_style_prefer_local_over_anonymous_function = true:suggestion
+
+# IDE suggestions: use eligible method groups and tuple assignments for swaps.
+# Examples: customers.Select(MapCustomer); (left, right) = (right, left);
+csharp_style_prefer_method_group_conversion = true:suggestion
+csharp_style_prefer_tuple_swap = true:suggestion
 csharp_style_prefer_index_operator = true:suggestion
 csharp_style_prefer_range_operator = true:suggestion
 csharp_style_throw_expression = true:suggestion
@@ -113,7 +157,7 @@ csharp_style_unused_value_assignment_preference = discard_variable:suggestion
 csharp_style_unused_value_expression_statement_preference = discard_variable:silent
 
 # 'using' directive preferences
-csharp_using_directive_placement = outside_namespace:suggestion
+csharp_using_directive_placement = outside_namespace:warning
 
 #### C# Formatting Rules ####
 
@@ -163,9 +207,31 @@ csharp_space_between_square_brackets = false
 csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 
+# Experimental IDE2003: separate a completed block from the next statement.
+dotnet_style_allow_statement_immediately_after_block_experimental = false:warning
+
 #### Naming styles ####
 
 # Naming rules
+
+# Constants have explicit rules so they do not inherit ordinary field/local naming.
+# Examples: private const int MaxAttempts = 3; const int PageSize = 100;
+# Ordinary fields/locals remain: private int _attempts; var customerId = customer.Id;
+dotnet_naming_rule.constant_fields_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.constant_fields_should_be_pascal_case.symbols = constant_fields
+dotnet_naming_rule.constant_fields_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.private_or_internal_constants_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.private_or_internal_constants_should_be_pascal_case.symbols = private_or_internal_constant_fields
+dotnet_naming_rule.private_or_internal_constants_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.local_constants_should_be_pascal_case.severity = suggestion
+dotnet_naming_rule.local_constants_should_be_pascal_case.symbols = local_constants
+dotnet_naming_rule.local_constants_should_be_pascal_case.style = pascal_case
+
+dotnet_naming_rule.locals_should_be_camel_case.severity = suggestion
+dotnet_naming_rule.locals_should_be_camel_case.symbols = local_variables
+dotnet_naming_rule.locals_should_be_camel_case.style = camel_case
 
 dotnet_naming_rule.private_or_internal_field_should_be_starts_with___and_lower.severity = suggestion
 dotnet_naming_rule.private_or_internal_field_should_be_starts_with___and_lower.symbols = private_or_internal_field
@@ -183,7 +249,27 @@ dotnet_naming_rule.non_field_members_should_be_pascal_case.severity = suggestion
 dotnet_naming_rule.non_field_members_should_be_pascal_case.symbols = non_field_members
 dotnet_naming_rule.non_field_members_should_be_pascal_case.style = pascal_case
 
+dotnet_naming_rule.type_parameters_start_with_t.severity = warning
+dotnet_naming_rule.type_parameters_start_with_t.symbols = type_parameters
+dotnet_naming_rule.type_parameters_start_with_t.style = t_pascal_case
+
 # Symbol specifications
+
+dotnet_naming_symbols.constant_fields.applicable_kinds = field
+dotnet_naming_symbols.constant_fields.applicable_accessibilities = *
+dotnet_naming_symbols.constant_fields.required_modifiers = const
+
+dotnet_naming_symbols.private_or_internal_constant_fields.applicable_kinds = field
+dotnet_naming_symbols.private_or_internal_constant_fields.applicable_accessibilities = internal, private, private_protected
+dotnet_naming_symbols.private_or_internal_constant_fields.required_modifiers = const
+
+dotnet_naming_symbols.local_constants.applicable_kinds = local
+dotnet_naming_symbols.local_constants.applicable_accessibilities = local
+dotnet_naming_symbols.local_constants.required_modifiers = const
+
+dotnet_naming_symbols.local_variables.applicable_kinds = local
+dotnet_naming_symbols.local_variables.applicable_accessibilities = local
+dotnet_naming_symbols.local_variables.required_modifiers =
 
 dotnet_naming_symbols.interface.applicable_kinds = interface
 dotnet_naming_symbols.interface.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
@@ -201,7 +287,14 @@ dotnet_naming_symbols.non_field_members.applicable_kinds = property, event, meth
 dotnet_naming_symbols.non_field_members.applicable_accessibilities = public, internal, private, protected, protected_internal, private_protected
 dotnet_naming_symbols.non_field_members.required_modifiers =
 
+dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
+
 # Naming styles
+
+dotnet_naming_style.camel_case.required_prefix =
+dotnet_naming_style.camel_case.required_suffix =
+dotnet_naming_style.camel_case.word_separator =
+dotnet_naming_style.camel_case.capitalization = camel_case
 
 dotnet_naming_style.pascal_case.required_prefix =
 dotnet_naming_style.pascal_case.required_suffix =
@@ -218,13 +311,22 @@ dotnet_naming_style.starts_with___and_lower.required_suffix =
 dotnet_naming_style.starts_with___and_lower.word_separator =
 dotnet_naming_style.starts_with___and_lower.capitalization = camel_case
 
+dotnet_naming_style.t_pascal_case.required_prefix = T
+dotnet_naming_style.t_pascal_case.capitalization = pascal_case
+
 # Analyzer rules
 
+# Suggest placing CancellationToken parameters last.
+# Example: Task Handle(Request request, CancellationToken ct)
+# The ct name is a repository convention; CA1068 checks the parameter order.
+dotnet_diagnostic.CA1068.severity = suggestion
 dotnet_diagnostic.IDE0005.severity = warning
-
+dotnet_diagnostic.IDE0036.severity = warning
+dotnet_diagnostic.IDE0049.severity = warning
+dotnet_diagnostic.IDE0055.severity = warning
 dotnet_diagnostic.CS4014.severity = error
 
-#Nullable Reference Types
+# Nullable Reference Types
 dotnet_diagnostic.CS8600.severity = error
 dotnet_diagnostic.CS8601.severity = error
 dotnet_diagnostic.CS8602.severity = error
@@ -235,13 +337,267 @@ dotnet_diagnostic.CS8625.severity = error
 dotnet_diagnostic.CS8632.severity = error
 dotnet_diagnostic.CS8767.severity = error
 
-#Filescoped namespaces
+# File-scoped namespaces
 csharp_style_namespace_declarations = file_scoped:error
 
-#Resharper conventions
+# ReSharper conventions
 resharper_convert_to_primary_constructor_highlighting = hint
 
-[{*.json,*.yml}]
+# Preserve existing line breaks; explicit layout and wrapping rules still apply.
+resharper_csharp_keep_existing_linebreaks = true
+
+# Match Roslyn's csharp_indent_labels = one_less_than_current so goto labels converge.
+resharper_csharp_outdent_statement_labels = true
+
+# Keep conditional and other directives at column one; indent regions with their code.
+# #if DEBUG
+#     #region Diagnostics
+#     private int _diagnosticCount;
+#     #endregion
+# #endif
+resharper_csharp_indent_preprocessor_if = no_indent
+resharper_csharp_indent_preprocessor_other = no_indent
+resharper_csharp_indent_preprocessor_region = usual_indent
+
+# Keep at most one existing blank line.
+resharper_csharp_keep_blank_lines_in_code = 1
+resharper_csharp_keep_blank_lines_in_declarations = 1
+
+# Remove empty padding immediately inside braces.
+resharper_csharp_remove_blank_lines_near_braces_in_code = true
+resharper_csharp_remove_blank_lines_near_braces_in_declarations = true
+
+# Separate usings, file-scoped namespaces and declarations.
+resharper_csharp_blank_lines_after_using_list = 1
+resharper_csharp_blank_lines_after_file_scoped_namespace_directive = 1
+
+# Separate methods with one blank line.
+resharper_csharp_blank_lines_around_invocable = 1
+resharper_csharp_blank_lines_around_single_line_invocable = 1
+
+# Separate local functions from surrounding code as well.
+resharper_csharp_blank_lines_around_local_method = 1
+resharper_csharp_blank_lines_around_single_line_local_method = 1
+
+# Keep simple fields and auto-properties together; existing group separators are allowed.
+# public string Name { get; init; }
+# public string Email { get; init; }
+resharper_csharp_blank_lines_around_single_line_field = 0
+resharper_csharp_blank_lines_around_single_line_auto_property = 0
+
+# Keep auto-property accessor lists compact.
+resharper_csharp_place_abstract_accessorholder_on_single_line = true
+
+# Place attributes above type and member declarations.
+resharper_csharp_place_type_attribute_on_same_line = false
+resharper_csharp_place_method_attribute_on_same_line = false
+resharper_csharp_place_accessorholder_attribute_on_same_line = false
+resharper_csharp_place_field_attribute_on_same_line = false
+
+# IDE syntax preference: give each attribute its own bracket pair.
+# [Required]
+# [MaxLength(100)]
+# Reformat Code does not split existing combined attribute sections.
+resharper_csharp_force_attribute_style = separate
+resharper_arrange_attributes_highlighting = suggestion
+
+# Place positional-record attributes above their parameters.
+# public record Customer(
+#     [property: JsonPropertyName("name")]
+#     string Name);
+resharper_csharp_place_record_field_attribute_on_same_line = false
+
+# Split parameter lists with three or more items; wrap invocation and attribute
+# argument lists by line length (max_line_length) or when already multiline so
+# compact [InlineData(...)] and multi-arg attributes stay single-line.
+resharper_csharp_wrap_arguments_style = chop_if_long
+resharper_csharp_wrap_parameters_style = chop_if_long
+resharper_csharp_wrap_primary_constructor_parameters_style = chop_if_long
+resharper_csharp_max_invocation_arguments_on_line = 100
+resharper_csharp_max_formal_parameters_on_line = 2
+resharper_csharp_max_primary_constructor_parameters_on_line = 2
+
+# Start each wrapped list below its opening parenthesis.
+resharper_csharp_wrap_after_invocation_lpar = true
+resharper_csharp_wrap_after_declaration_lpar = true
+resharper_csharp_wrap_after_primary_constructor_declaration_lpar = true
+
+# Apply the parenthesis layout even when existing code uses a different arrangement.
+resharper_csharp_keep_existing_declaration_parens_arrangement = false
+resharper_csharp_keep_existing_invocation_parens_arrangement = false
+resharper_csharp_keep_existing_primary_constructor_declaration_parens_arrangement = false
+
+# Keep closing parentheses beside the final parameter or argument.
+resharper_csharp_wrap_before_declaration_rpar = false
+resharper_csharp_wrap_before_invocation_rpar = false
+resharper_csharp_wrap_before_primary_constructor_declaration_rpar = false
+
+# Put ordinary-constructor base/this initializers on the next line.
+# public Handler(IDependency dependency)
+#     : base(dependency)
+resharper_csharp_place_constructor_initializer_on_same_line = false
+
+# Put '=>' at the start of the continuation when a member or lambda needs wrapping.
+# public CustomerDto MapCustomerWithAdditionalDetails(Customer customer)
+#     => MapCustomerWithExtendedAddressAndNotificationPreferences(customer);
+resharper_csharp_wrap_before_arrow_with_expressions = true
+
+# Keep the dot with the method name when a call wraps.
+resharper_csharp_wrap_after_dot_in_method_calls = false
+
+# Keep the subject and first fluent call on the same line; put subsequent wrapped calls on separate lines.
+# Example:
+# builder.MapPost("/search", SearchWorkspace)
+#     .WithName(nameof(SearchWorkspace))
+#     .WithTags("Search");
+resharper_csharp_wrap_chained_method_calls = chop_if_long
+resharper_csharp_wrap_before_first_method_call = false
+
+# Use indentation for wrapped arguments, parameters, chains and initializers.
+resharper_csharp_align_multiline_argument = false
+resharper_csharp_align_multiline_parameter = false
+resharper_csharp_align_multiline_calls_chain = false
+resharper_csharp_align_multiline_array_and_object_initializer = false
+
+# Use normal indentation for continued conditions and binary expressions.
+resharper_csharp_align_multiline_binary_expressions_chain = false
+
+# Use single spaces in declarations and assignments rather than column padding.
+resharper_csharp_int_align_fields = false
+resharper_csharp_int_align_properties = false
+resharper_csharp_int_align_methods = false
+resharper_csharp_int_align_parameters = false
+resharper_csharp_int_align_variables = false
+resharper_csharp_int_align_assignments = false
+
+# Separate inline comments from code with one space, without column padding.
+# var count = 1; // Initial attempt
+# var maximum = 5; // Retry limit
+resharper_csharp_space_before_trailing_comment = true
+resharper_csharp_int_align_comments = false
+
+# Start wrapped base/interface lists with the colon and put each type on its own line.
+resharper_csharp_wrap_before_extends_colon = true
+resharper_csharp_wrap_extends_list_style = chop_if_long
+resharper_csharp_align_multiline_extends_list = true
+
+# Put each generic constraint clause below the declaration.
+# class Mapping<TSource, TTarget>
+#     where TSource : class
+#     where TTarget : new()
+resharper_csharp_place_type_constraints_on_same_line = false
+resharper_csharp_wrap_before_first_type_parameter_constraint = true
+resharper_csharp_wrap_multiple_type_parameter_constraints_style = chop_always
+
+# Keep the binary operator at the end of the line when wrapping.
+resharper_csharp_wrap_before_binary_opsign = false
+resharper_csharp_wrap_chained_binary_expressions = chop_if_long
+
+# Apply the same trailing-operator layout to wrapped 'and'/'or' patterns.
+# Short patterns stay compact: value is >= 0 and <= 10
+resharper_csharp_wrap_before_binary_pattern_op = false
+resharper_csharp_wrap_chained_binary_patterns = chop_if_long
+resharper_csharp_align_multiline_binary_patterns = false
+
+# Begin wrapped ternary branches with '?' and ':'; keep short expressions compact.
+resharper_csharp_wrap_before_ternary_opsigns = true
+resharper_csharp_wrap_ternary_expr_style = chop_if_long
+
+# Put switch-statement bodies below their case labels.
+# case Status.Active:
+#     return true;
+resharper_csharp_place_simple_case_statement_on_same_line = false
+resharper_csharp_keep_existing_embedded_arrangement = false
+
+# Separate switch sections with one blank line; keep labels sharing a body together.
+# case Status.Active:
+# case Status.Pending:
+#     return true;
+#
+# default:
+#     return false;
+resharper_csharp_blank_lines_around_block_case_section = 1
+resharper_csharp_blank_lines_around_multiline_case_section = 1
+resharper_csharp_blank_lines_before_case = 1
+resharper_csharp_blank_lines_after_case = 0
+
+# Put each switch-expression arm on its own line.
+resharper_csharp_keep_existing_switch_expression_arrangement = false
+resharper_csharp_place_simple_switch_expression_on_single_line = false
+resharper_csharp_wrap_switch_expression = chop_always
+
+# Use single spaces before switch-expression arrows instead of column alignment.
+resharper_csharp_int_align_switch_expressions = false
+
+# Keep short property patterns compact; put each property on its own line when long.
+# Compact: customer is { IsActive: true, Region: "AU" }
+# Wrapped:
+# customer is
+# {
+#     RequiresAdditionalCustomerIdentityVerification: true,
+#     RequiresAdditionalCustomerAddressVerification: true
+# }
+resharper_csharp_keep_existing_property_patterns_arrangement = false
+resharper_csharp_place_simple_property_pattern_on_single_line = true
+resharper_csharp_wrap_property_pattern = chop_if_long
+resharper_csharp_align_multiline_property_pattern = false
+resharper_csharp_int_align_property_patterns = false
+
+# Expand object and collection initializers with two or more entries.
+# var customer = new Customer
+# {
+#     Name = name,
+#     Email = email
+# };
+resharper_csharp_max_initializer_elements_on_line = 1
+resharper_csharp_wrap_object_and_collection_initializer_style = chop_if_long
+resharper_csharp_place_simple_initializer_on_single_line = true
+resharper_csharp_keep_existing_initializer_arrangement = false
+
+# Keep short arrays and collection expressions compact; split long ones vertically.
+# Compact: int[] ids = [1, 2, 3];
+# Long lists use one element per line between their brackets or braces.
+resharper_csharp_wrap_array_initializer_style = chop_if_long
+resharper_csharp_wrap_list_pattern = chop_if_long
+resharper_csharp_place_simple_list_pattern_on_single_line = true
+resharper_csharp_keep_existing_list_patterns_arrangement = false
+
+# IDE syntax preference: omit the final comma in lists, initializers, enums and switch expressions.
+# Reformat Code does not apply this syntax style; it requires syntax-style cleanup.
+# enum Status
+# {
+#     Active,
+#     Pending
+# }
+resharper_csharp_trailing_comma_in_multiline_lists = false
+resharper_csharp_trailing_comma_in_singleline_lists = false
+resharper_arrange_trailing_comma_in_multiline_lists_highlighting = suggestion
+resharper_arrange_trailing_comma_in_singleline_lists_highlighting = suggestion
+
+# The following argument and deconstruction preferences require syntax cleanup, not Reformat Code.
+
+# Name boolean, numeric and character literal arguments in calls with multiple arguments.
+# Example: Load(customerId, includeArchived: true); single-argument calls stay exempt.
+# String literals have a separate preference and are outside this rule.
+resharper_csharp_arguments_literal = named
+resharper_csharp_arguments_skip_single = true
+resharper_arguments_style_literal_highlighting = suggestion
+
+# Use one 'var' before a deconstruction into new variables.
+# Example: var (customerId, name) = GetCustomer();
+resharper_csharp_prefer_separate_deconstructed_variables_declaration = false
+resharper_arrange_var_keywords_in_deconstructing_declaration_highlighting = suggestion
+
+# Put each enum member on its own line.
+resharper_csharp_place_simple_enum_on_single_line = false
+resharper_csharp_wrap_enum_declaration = chop_always
+
+[*.sh]
+indent_style = space
+indent_size = 2
+end_of_line = lf
+
+[*.{json,yml,yaml}]
 indent_style = space
 indent_size = 2
 end_of_line = lf
@@ -252,10 +608,39 @@ indent_size = 2
 indent_style = space
 insert_final_newline = true
 
-# Preserve historical migration source while enforcing namespaces in maintained code.
-[src/SharpSense.Infrastructure/Persistence/Migrations/*.cs]
-dotnet_diagnostic.IDE0161.severity = none
+#### Generated C# code ####
 
-# Keep the original using directives in this historical migration.
-[src/SharpSense.Infrastructure/Persistence/Migrations/20260514005043_GraphNativeMemoryLayer.cs]
-dotnet_diagnostic.IDE0005.severity = none
+# Standard // <auto-generated> headers are detected by both formatters.
+# Keep shared filename/directory conventions here; put exceptional masks beside their files.
+# generated_code marks files for analysis; JetBrains also needs formatting/cleanup protection.
+# Maintain generated output through its generator instead.
+
+# EF migration files have timestamp prefixes; handwritten helpers stay under normal rules.
+[{**/Migrations,**/Migrations/**}/[0-9]*.cs]
+generated_code = true
+disable_formatter = true
+resharper_substitution_for_cleanup_profile = * => skip
+
+# Compiler, source-generator and designer filename conventions.
+[*.{g,g.i,generated,Generated,Designer,designer}.cs]
+generated_code = true
+disable_formatter = true
+resharper_substitution_for_cleanup_profile = * => skip
+
+# Temporary generated files emitted by build tools.
+[TemporaryGeneratedFile*.cs]
+generated_code = true
+disable_formatter = true
+resharper_substitution_for_cleanup_profile = * => skip
+
+# Dedicated generated-output directories.
+[**/{Generated,generated}/**.cs]
+generated_code = true
+disable_formatter = true
+resharper_substitution_for_cleanup_profile = * => skip
+
+# EF model snapshots outside a conventional Migrations directory.
+[*ModelSnapshot.cs]
+generated_code = true
+disable_formatter = true
+resharper_substitution_for_cleanup_profile = * => skip

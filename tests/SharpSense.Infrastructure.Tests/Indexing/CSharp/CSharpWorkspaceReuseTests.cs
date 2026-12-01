@@ -35,12 +35,15 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
     [InlineData("proto", false)]
     [InlineData("yaml", true)]
     [InlineData("yaml", false)]
-    public async Task WhenGeneratorInputChanges_ThenNativeWatchRefreshesIgnoredExistingAndInitiallyEmptyInputs(string extension, bool existingInput)
+    public async Task WhenGeneratorInputChanges_ThenNativeWatchRefreshesIgnoredExistingAndInitiallyEmptyInputs(
+        string extension,
+        bool existingInput)
     {
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(
             Path.GetTempPath(),
-            "sharpsense-docs-reuse-" + Guid.NewGuid()
+            "sharpsense-docs-reuse-" +
+            Guid.NewGuid()
                 .ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, "docs"));
         Directory.CreateDirectory(Path.Combine(root, "inputs"));
@@ -49,7 +52,8 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             CreateGenerator(Path.Combine(root, "FixtureGenerator.dll"));
             await File.WriteAllTextAsync(
                 Path.Combine(root, "App.csproj"),
-                Project($"<Analyzer Include=\"FixtureGenerator.dll\" /><AdditionalFiles Include=\"inputs/*.{extension}\" />"),
+                Project(
+                    $"<Analyzer Include=\"FixtureGenerator.dll\" /><AdditionalFiles Include=\"inputs/*.{extension}\" />"),
                 ct);
             await File.WriteAllTextAsync(Path.Combine(root, "Api.cs"), Source("int", 0), ct);
             var guide = Path.Combine(root, "docs/guide.md");
@@ -70,20 +74,25 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
                 new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem),
                 workspace,
                 new CSharpWorkspaceTargetResolver(workspace, fileSystem));
-            var markdown = new MarkdownDocumentExtractor(new DocumentDiscoverer(
-                workspace,
-                new WorkspaceFileDiscoverer(workspace, fileSystem),
-                new MarkdownIndexer(),
-                fileSystem));
+            var markdown = new MarkdownDocumentExtractor(
+                new DocumentDiscoverer(
+                    workspace,
+                    new WorkspaceFileDiscoverer(workspace, fileSystem),
+                    new MarkdownIndexer(),
+                    fileSystem));
             ILanguageExtractor[] extractors = [csharp, markdown];
             var paths = new IndexingWorkspacePaths(workspace);
-            var options = Options.Create(new WorkspaceExecutionOptions
-            {
-                WorkspaceId = "fixture",
-                WorkspaceSources = [new(WorkspaceSourceKind.CSharp, "App.csproj"), new(WorkspaceSourceKind.Markdown, "docs/**/*.md")],
-                SkipEmbeddings = true,
-                DisableEmbeddingCache = true
-            });
+            var options = Options.Create(
+                new WorkspaceExecutionOptions
+                {
+                    WorkspaceId = "fixture",
+                    WorkspaceSources =
+                    [
+                        new(WorkspaceSourceKind.CSharp, "App.csproj"), new(WorkspaceSourceKind.Markdown, "docs/**/*.md")
+                    ],
+                    SkipEmbeddings = true,
+                    DisableEmbeddingCache = true
+                });
             var filter = new WorkspaceChangeFilter(paths, options);
             using var coordinator = new WorkspaceExtractionCoordinator(
                 extractors,
@@ -100,7 +109,9 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             var watch = Stopwatch.StartNew();
             await Index();
             var initialMilliseconds = watch.Elapsed.TotalMilliseconds;
-            persisted!.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0").Should().Be(existingInput);
+            persisted!.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0")
+                .Should()
+                .Be(existingInput);
             factory.CreateCount.Should().Be(1);
 
             await File.WriteAllTextAsync(guide, "# Guide\nUpdated documentation.", ct);
@@ -108,23 +119,34 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             await Index(new(WorkspaceFileChangeAction.Modified, NewPath: guide));
             var docsMilliseconds = watch.Elapsed.TotalMilliseconds;
             factory.CreateCount.Should().Be(1);
-            persisted!.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0").Should().Be(existingInput);
-            persisted.CodeNodes.Should().Contain(node => node.Summary.Contains(
-                "Updated documentation.",
-                StringComparison.Ordinal));
+            persisted!.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0")
+                .Should()
+                .Be(existingInput);
+            persisted.CodeNodes.Should()
+                .Contain(node => node.Summary.Contains(
+                    "Updated documentation.",
+                    StringComparison.Ordinal));
 
-            var watcher = new WorkspaceWatcher(fileSystem, fileSystem.FileSystemWatcher, TimeSpan.FromMilliseconds(10), filter);
+            var watcher = new WorkspaceWatcher(
+                fileSystem,
+                fileSystem.FileSystemWatcher,
+                TimeSpan.FromMilliseconds(10),
+                filter);
             using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var indexed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var watching = watcher.Watch(root, async (changes, _) =>
-            {
-                if (filter.IsRelevant(changes))
+            var watching = watcher.Watch(
+                root,
+                async (changes, _) =>
                 {
-                    await Index(changes.First(change => change.GetAffectedPaths().Contains(schema)));
-                    indexed.TrySetResult();
-                }
-            }, shutdown.Token, onReady: () => ready.TrySetResult());
+                    if (filter.IsRelevant(changes))
+                    {
+                        await Index(changes.First(change => change.GetAffectedPaths().Contains(schema)));
+                        indexed.TrySetResult();
+                    }
+                },
+                shutdown.Token,
+                onReady: () => ready.TrySetResult());
             try
             {
                 await ready.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -150,9 +172,10 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             File.Delete(schema);
             await Index(new(WorkspaceFileChangeAction.Deleted, OldPath: schema));
             factory.CreateCount.Should().Be(3);
-            persisted!.CodeNodes.Should().NotContain(node => node.FullyQualifiedName.StartsWith(
-                "Generated.AdditionalVersion",
-                StringComparison.Ordinal));
+            persisted!.CodeNodes.Should()
+                .NotContain(node => node.FullyQualifiedName.StartsWith(
+                    "Generated.AdditionalVersion",
+                    StringComparison.Ordinal));
 
             // New membership of an empty AdditionalFiles glob cannot be inferred from cached paths.
             await File.WriteAllTextAsync(schema, "2", ct);
@@ -192,7 +215,8 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(
             Path.GetTempPath(),
-            "sharpsense-csharp-inputs-" + Guid.NewGuid()
+            "sharpsense-csharp-inputs-" +
+            Guid.NewGuid()
                 .ToString("N"));
         Directory.CreateDirectory(root);
 
@@ -233,7 +257,8 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
 
             updated.IsSuccess.Should().BeTrue();
             updated.Value.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "Generated.AdditionalVersion1");
-            updated.Value.CodeNodes.Should().NotContain(node => node.FullyQualifiedName == "Generated.AdditionalVersion0");
+            updated.Value.CodeNodes.Should()
+                .NotContain(node => node.FullyQualifiedName == "Generated.AdditionalVersion0");
             factory.CreateCount.Should().Be(2);
         }
         finally
@@ -248,7 +273,8 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(
             Path.GetTempPath(),
-            "sharpsense-csharp-reuse-" + Guid.NewGuid()
+            "sharpsense-csharp-reuse-" +
+            Guid.NewGuid()
                 .ToString("N"));
         Directory.CreateDirectory(root);
 
@@ -306,18 +332,26 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
                 updated.IsSuccess.Should().BeTrue(string.Join("; ", updated.Errors));
                 fresh.IsSuccess.Should().BeTrue(string.Join("; ", fresh.Errors));
                 Snapshot(updated.Value).Should().Be(Snapshot(fresh.Value));
-                updated.Value.CodeNodes.Should().Contain(node => node.FullyQualifiedName.Contains(
-                    "Read(long)",
-                    StringComparison.Ordinal));
-                updated.Value.CodeNodes.Should().NotContain(node => node.FullyQualifiedName.Contains(
-                    "Read(int)",
-                    StringComparison.Ordinal));
+                updated.Value.CodeNodes.Should()
+                    .Contain(node => node.FullyQualifiedName.Contains(
+                        "Read(long)",
+                        StringComparison.Ordinal));
+                updated.Value.CodeNodes.Should()
+                    .NotContain(node => node.FullyQualifiedName.Contains(
+                        "Read(int)",
+                        StringComparison.Ordinal));
                 updated.Value.CodeNodes.Should().Contain(node => node.RelativeFilePath == "Library/Part.cs");
-                var method = updated.Value.CodeNodes.Should().ContainSingle(node => node.FullyQualifiedName == "Fixture.Api.Read(long)").Which;
+                var method = updated.Value.CodeNodes.Should()
+                    .ContainSingle(node => node.FullyQualifiedName == "Fixture.Api.Read(long)")
+                    .Which;
                 updated.Value.Edges.Count(edge =>
-                    edge.CalleeId == method.CanonicalId && edge.EdgeType == EdgeType.MethodCall).Should().Be(80);
-                updated.Value.CodeNodes.Should().Contain(node => node.FullyQualifiedName == $"Generated.Version{version}");
-                updated.Value.CodeNodes.Should().NotContain(node => node.FullyQualifiedName == $"Generated.Version{version - 1}");
+                        edge.CalleeId == method.CanonicalId && edge.EdgeType == EdgeType.MethodCall)
+                    .Should()
+                    .Be(80);
+                updated.Value.CodeNodes.Should()
+                    .Contain(node => node.FullyQualifiedName == $"Generated.Version{version}");
+                updated.Value.CodeNodes.Should()
+                    .NotContain(node => node.FullyQualifiedName == $"Generated.Version{version - 1}");
             }
 
             warmFactory.CreateCount.Should().Be(1);
@@ -343,12 +377,13 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
     }
 
     private static string Snapshot(ExtractedNodes nodes)
-        => JsonSerializer.Serialize(new
-        {
-            nodes.Projects,
-            nodes.CodeNodes,
-            nodes.Edges
-        });
+        => JsonSerializer.Serialize(
+            new
+            {
+                nodes.Projects,
+                nodes.CodeNodes,
+                nodes.Edges
+            });
 
     private static string Project(string items = "")
         => $"""<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup><ItemGroup>{items}</ItemGroup></Project>""";
@@ -359,35 +394,37 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
     private static void CreateGenerator(string path)
     {
         const string source = """
-            using Microsoft.CodeAnalysis;
+                              using Microsoft.CodeAnalysis;
 
-            [Generator]
-            public sealed class FixtureGenerator : ISourceGenerator
-            {
-                public void Initialize(GeneratorInitializationContext context) { }
+                              [Generator]
+                              public sealed class FixtureGenerator : ISourceGenerator
+                              {
+                                  public void Initialize(GeneratorInitializationContext context) { }
 
-                public void Execute(GeneratorExecutionContext context)
-                {
-                    foreach (var tree in context.Compilation.SyntaxTrees)
-                    {
-                        var text = tree.ToString();
-                        var marker = text.IndexOf("// Generation: ", System.StringComparison.Ordinal);
-                        if (marker < 0) continue;
-                        var version = text.Substring(marker + "// Generation: ".Length).Trim();
-                        context.AddSource("Version.g.cs", "namespace Generated { public class Version" + version + " {} }");
-                    }
+                                  public void Execute(GeneratorExecutionContext context)
+                                  {
+                                      foreach (var tree in context.Compilation.SyntaxTrees)
+                                      {
+                                          var text = tree.ToString();
+                                          var marker = text.IndexOf("// Generation: ", System.StringComparison.Ordinal);
+                                          if (marker < 0) continue;
+                                          var version = text.Substring(marker + "// Generation: ".Length).Trim();
+                                          context.AddSource("Version.g.cs", "namespace Generated { public class Version" + version + " {} }");
+                                      }
 
-                    foreach (var file in context.AdditionalFiles)
-                    {
-                        var version = file.GetText(context.CancellationToken).ToString().Trim();
-                        context.AddSource("AdditionalVersion.g.cs", "namespace Generated { public class AdditionalVersion" + version + " {} }");
-                    }
-                }
-            }
-            """;
+                                      foreach (var file in context.AdditionalFiles)
+                                      {
+                                          var version = file.GetText(context.CancellationToken).ToString().Trim();
+                                          context.AddSource("AdditionalVersion.g.cs", "namespace Generated { public class AdditionalVersion" + version + " {} }");
+                                      }
+                                  }
+                              }
+                              """;
         var platformAssemblies = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);
         var references = platformAssemblies
-            .Where(assembly => Path.GetFileName(assembly) is "System.Private.CoreLib.dll" or "System.Runtime.dll" or "System.Collections.Immutable.dll")
+            .Where(assembly => Path.GetFileName(assembly) is "System.Private.CoreLib.dll" or
+                "System.Runtime.dll" or
+                "System.Collections.Immutable.dll")
             .Append(typeof(ISourceGenerator).Assembly.Location)
             .Distinct(StringComparer.Ordinal)
             .Select(assembly => MetadataReference.CreateFromFile(assembly));

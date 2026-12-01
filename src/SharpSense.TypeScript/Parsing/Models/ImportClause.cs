@@ -1,6 +1,9 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class ImportClause(bool isTypeOnly, Identifier? name, INamedImportBindings? namedBindings)
+public class ImportClause(
+    bool isTypeOnly,
+    Identifier? name,
+    INamedImportBindings? namedBindings)
     : NamedDeclaration<Identifier>(SyntaxKind.ImportClause, name), IGetRestChildren
 {
     public bool IsTypeOnly { get; } = isTypeOnly;

@@ -48,12 +48,12 @@ public sealed class KnowledgeGraphIndexingTests
             .OrderBy(codeNode => codeNode.CanonicalId)
             .ToArrayAsync(TestContext.Current.CancellationToken);
         var documentEdges = await CodeNodeNavigationQueries.ProjectDependencyEdges(
-            context,
-            context.DependencyEdges
-                .AsNoTracking()
-                .Where(edge => edge.EdgeType == EdgeType.DocumentLink)
-                .OrderBy(edge => edge.CallerNodeId)
-                .ThenBy(edge => edge.CalleeNodeId))
+                context,
+                context.DependencyEdges
+                    .AsNoTracking()
+                    .Where(edge => edge.EdgeType == EdgeType.DocumentLink)
+                    .OrderBy(edge => edge.CallerNodeId)
+                    .ThenBy(edge => edge.CalleeNodeId))
             .ToArrayAsync(TestContext.Current.CancellationToken);
         var directories = await context.Directories
             .AsNoTracking()
@@ -133,8 +133,9 @@ public sealed class KnowledgeGraphIndexingTests
                 candidate => candidate.Id,
                 TestContext.Current.CancellationToken);
 
-        persistedIds.Keys.Should().BeEquivalentTo(new[]
-        { "code:doc:docs/Guide.md#document-root", "code:doc:docs/Reference.md#document-root" });
+        persistedIds.Keys.Should()
+            .BeEquivalentTo(
+                new[] { "code:doc:docs/Guide.md#document-root", "code:doc:docs/Reference.md#document-root" });
         reindexedIds.Should().BeEquivalentTo(persistedIds);
     }
 
@@ -156,9 +157,7 @@ public sealed class KnowledgeGraphIndexingTests
 
         await indexing.UpdateSuccessfully(
             new UpdateWorkspaceFilesCommand(
-                [
-                    new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/docs/Guide.md")
-                ]),
+                [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/docs/Guide.md")]),
             TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 
@@ -201,7 +200,8 @@ public sealed class KnowledgeGraphIndexingTests
             {
                 CodeNodes =
                 [
-                    .. CreateLinkedDocuments().CodeNodes
+                    .. CreateLinkedDocuments()
+                        .CodeNodes
                         .Where(node => node.RelativeFilePath.EndsWith("DocA.md", StringComparison.Ordinal)),
                     .. CreateUpdatedLinkedDocuments().CodeNodes
                 ],
@@ -214,9 +214,7 @@ public sealed class KnowledgeGraphIndexingTests
 
         await indexing.UpdateSuccessfully(
             new UpdateWorkspaceFilesCommand(
-                [
-                    new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/docs/DocB.md")
-                ]),
+                [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/docs/DocB.md")]),
             TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 
@@ -265,7 +263,8 @@ public sealed class KnowledgeGraphIndexingTests
             {
                 CodeNodes =
                 [
-                    .. CreateLinkedDocuments().CodeNodes
+                    .. CreateLinkedDocuments()
+                        .CodeNodes
                         .Where(node => node.RelativeFilePath.EndsWith("DocA.md", StringComparison.Ordinal))
                 ],
                 Edges = []
@@ -277,9 +276,7 @@ public sealed class KnowledgeGraphIndexingTests
 
         await indexing.UpdateSuccessfully(
             new UpdateWorkspaceFilesCommand(
-                [
-                    new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/docs/DocB.md")
-                ]),
+                [new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/docs/DocB.md")]),
             TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 
@@ -326,9 +323,7 @@ public sealed class KnowledgeGraphIndexingTests
 
         await indexing.UpdateSuccessfully(
             new UpdateWorkspaceFilesCommand(
-                [
-                    new WorkspaceFileChange(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/docs/Legacy")
-                ]),
+                [new WorkspaceFileChange(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/docs/Legacy")]),
             TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 
@@ -359,7 +354,9 @@ public sealed class KnowledgeGraphIndexingTests
     public async Task WhenUpdatingWorkspaceFilesForRenamedDirectory_ThenReplacesContainedDocumentPaths()
     {
         var expectedDiscoveryGlobs = new[]
-        { "**/*.cs", "**/*.ts", "**/*.tsx", "**/*.md", "**/*.markdown", "**/*.mdown", "**/*.mkd" };
+        {
+            "**/*.cs", "**/*.ts", "**/*.tsx", "**/*.md", "**/*.markdown", "**/*.mdown", "**/*.mkd"
+        };
         await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(
             options => new SharpSenseDbContext(options),
             new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
@@ -375,12 +372,12 @@ public sealed class KnowledgeGraphIndexingTests
 
         await indexing.UpdateSuccessfully(
             new UpdateWorkspaceFilesCommand(
-                [
-                    new WorkspaceFileChange(
-                        WorkspaceFileChangeAction.DirectoryRenamed,
-                        OldPath: "/repo/docs/Legacy",
-                        NewPath: "/repo/docs/Current")
-                ]),
+            [
+                new WorkspaceFileChange(
+                    WorkspaceFileChangeAction.DirectoryRenamed,
+                    OldPath: "/repo/docs/Legacy",
+                    NewPath: "/repo/docs/Current")
+            ]),
             TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
         var documentPaths = await context.Documents
@@ -641,12 +638,13 @@ public sealed class KnowledgeGraphIndexingTests
             new NoOpEmbeddingGenerator(),
             new KnowledgeGraphRepository(dbContextFactory),
             workspacePaths.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo",
-                WorkspaceSources = [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")],
-                SkipEmbeddings = true
-            }));
+            Options.Create(
+                new WorkspaceExecutionOptions
+                {
+                    RepositoryRoot = "/repo",
+                    WorkspaceSources = [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")],
+                    SkipEmbeddings = true
+                }));
     }
 
     private sealed class NoOpEmbeddingGenerator : IEmbeddingGenerator
@@ -689,7 +687,8 @@ public sealed class KnowledgeGraphIndexingTests
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
             _updateHandler = new UpdateWorkspaceFilesCommandHandler(
                 _indexHandler,
-                Mock.Of<IWorkspaceChangeFilter>(filter => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                Mock.Of<IWorkspaceChangeFilter>(filter
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
         }
 
         public async Task IndexSuccessfully(IndexWorkspaceCommand command, CancellationToken ct)

@@ -12,16 +12,20 @@ internal sealed class WorkspaceIndexLease : IDisposable
 
     private WorkspaceIndexLease(Stream handle) => _handle = handle;
 
-    internal static WorkspaceIndexLease Acquire(IFileSystem fileSystem, string directoryPath, string workspaceName)
+    internal static WorkspaceIndexLease Acquire(
+        IFileSystem fileSystem,
+        string directoryPath,
+        string workspaceName)
     {
         var lockPath = fileSystem.Path.Combine(directoryPath, ".index.lock");
         try
         {
-            return new WorkspaceIndexLease(fileSystem.FileStream.New(
-                lockPath,
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None));
+            return new WorkspaceIndexLease(
+                fileSystem.FileStream.New(
+                    lockPath,
+                    FileMode.OpenOrCreate,
+                    FileAccess.ReadWrite,
+                    FileShare.None));
         }
         catch (IOException exception)
         {

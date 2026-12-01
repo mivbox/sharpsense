@@ -18,7 +18,10 @@ internal sealed class WorkspaceAnalysisRunner(
     IWorkspaceCatalog catalog,
     IAnsiConsole console)
 {
-    public async Task<int> Run(WorkspaceSelection selection, AnalyzeCommand.Settings settings, CancellationToken ct)
+    public async Task<int> Run(
+        WorkspaceSelection selection,
+        AnalyzeCommand.Settings settings,
+        CancellationToken ct)
     {
         using var lease = catalog.AcquireIndexLease(selection);
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -68,14 +71,16 @@ internal sealed class WorkspaceAnalysisRunner(
         bool recovering = false)
     {
         presentation.SetState(recovering ? "Recovering: rebuilding the full index..." : "Analyzing workspace...");
-        var handler = services.GetRequiredService<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
+        var handler =
+            services.GetRequiredService<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
         var result = await handler.Handle(new IndexWorkspaceCommand(Notifier: presentation), ct);
         ct.ThrowIfCancellationRequested();
         if (result.IsFailed)
         {
-            throw new IndexingFailedException(string.Join(
-                Environment.NewLine,
-                result.Errors.Select(error => error.Message)));
+            throw new IndexingFailedException(
+                string.Join(
+                    Environment.NewLine,
+                    result.Errors.Select(error => error.Message)));
         }
     }
 
@@ -99,23 +104,24 @@ internal sealed class WorkspaceAnalysisRunner(
                     ApplyBatch,
                     ct,
                     initialize: async token =>
-                {
-                    subscribed = true;
-                    if (recovering)
                     {
-                        await Recover(token);
-                    }
-                    else
-                    {
-                        await Index(services, presentation, token);
-                    }
-                    presentation.SetState("Reconciling changes received during indexing...");
-                },
+                        subscribed = true;
+                        if (recovering)
+                        {
+                            await Recover(token);
+                        }
+                        else
+                        {
+                            await Index(services, presentation, token);
+                        }
+
+                        presentation.SetState("Reconciling changes received during indexing...");
+                    },
                     onReady: () =>
-                {
-                    ready = true;
-                    presentation.SetState("Watching workspace sources for changes. Press Ctrl+C to stop.");
-                });
+                    {
+                        ready = true;
+                        presentation.SetState("Watching workspace sources for changes. Press Ctrl+C to stop.");
+                    });
 
                 return;
             }
@@ -143,7 +149,9 @@ internal sealed class WorkspaceAnalysisRunner(
             try
             {
                 presentation.SetState($"Updating {changes.Count} changed file(s)...");
-                var handler = services.GetRequiredService<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
+                var handler = services
+                    .GetRequiredService<
+                        ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
                 var result = await handler.Handle(
                     new UpdateWorkspaceFilesCommand(
                         changes,
@@ -152,15 +160,18 @@ internal sealed class WorkspaceAnalysisRunner(
                 token.ThrowIfCancellationRequested();
                 if (result.IsFailed)
                 {
-                    throw new InvalidOperationException(string.Join(
-                        "; ",
-                        result.Errors.Select(error => error.Message)));
+                    throw new InvalidOperationException(
+                        string.Join(
+                            "; ",
+                            result.Errors.Select(error => error.Message)));
                 }
-                presentation.SetState(!ready
-                    ? "Reconciling changes received during indexing..."
-                    : result.Value.IndexCommitted
-                    ? "Workspace update saved. Watching for changes."
-                    : "No indexed sources changed. Watching for changes.");
+
+                presentation.SetState(
+                    !ready
+                        ? "Reconciling changes received during indexing..."
+                        : result.Value.IndexCommitted
+                            ? "Workspace update saved. Watching for changes."
+                            : "No indexed sources changed. Watching for changes.");
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -171,9 +182,10 @@ internal sealed class WorkspaceAnalysisRunner(
                 Log.ForContext<WorkspaceAnalysisRunner>()
                     .Warning(ex, "Incremental watch update failed.");
                 await Recover(token);
-                presentation.SetState(ready
-                    ? "Watching workspace sources for changes. Press Ctrl+C to stop."
-                    : "Reconciling changes received during indexing...");
+                presentation.SetState(
+                    ready
+                        ? "Watching workspace sources for changes. Press Ctrl+C to stop."
+                        : "Reconciling changes received during indexing...");
             }
         }
 

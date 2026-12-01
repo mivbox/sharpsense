@@ -36,11 +36,13 @@ internal sealed class IndexingHandlers : IDisposable
             embeddingGenerator ?? new Mock<IEmbeddingGenerator>(MockBehavior.Strict).Object,
             repository ?? new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict).Object,
             workspacePaths,
-            Options.Create(options ?? new WorkspaceExecutionOptions
-            {
-                WorkspaceSources = [new(WorkspaceSourceKind.CSharp, "SharpSense.sln")],
-                RepositoryRoot = "/repo"
-            }),
+            Options.Create(
+                options ??
+                new WorkspaceExecutionOptions
+                {
+                    WorkspaceSources = [new(WorkspaceSourceKind.CSharp, "SharpSense.sln")],
+                    RepositoryRoot = "/repo"
+                }),
             coordinator,
             runStore ?? Mock.Of<IIndexRunStore>(),
             NullLogger<IndexWorkspaceCommandHandler>.Instance);
@@ -55,7 +57,8 @@ internal sealed class IndexingHandlers : IDisposable
         IIndexRunStore? runStore = null)
         => new(
             Create(extractors, embeddingGenerator, repository, workspacePaths, options, runStore),
-            Mock.Of<IWorkspaceChangeFilter>(filter => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+            Mock.Of<IWorkspaceChangeFilter>(filter
+                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
 
     public void Dispose()
     {

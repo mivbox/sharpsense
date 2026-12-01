@@ -7,10 +7,10 @@ public class InterfaceDeclaration(
     NodeArray<HeritageClause>? heritageClauses,
     NodeArray<ITypeElement>? members)
     : DeclarationStatement<Identifier>(SyntaxKind.InterfaceDeclaration, name),
-    IHasModifiers,
-    IGetRestChildren,
-    IObjectTypeDeclaration,
-    IDeclarationWithTypeParameterChildren
+      IHasModifiers,
+      IGetRestChildren,
+      IObjectTypeDeclaration,
+      IDeclarationWithTypeParameterChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

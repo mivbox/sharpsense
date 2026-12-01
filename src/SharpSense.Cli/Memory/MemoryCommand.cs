@@ -65,16 +65,16 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
 
         public override ValidationResult Validate()
         {
-            if (!string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(Action, "remove", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(Action, "list", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(Action, "remove", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(Action, "list", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase))
             {
                 return ValidationResult.Error("Action must be one of: add, remove, list, get.");
             }
 
-            if (string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase)
-                && (NodeId is null || string.IsNullOrWhiteSpace(Content)))
+            if (string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase) &&
+                (NodeId is null || string.IsNullOrWhiteSpace(Content)))
             {
                 return ValidationResult.Error("`add` requires --node-id and --content.");
             }
@@ -94,22 +94,23 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
                 return ValidationResult.Error("--offset must not be negative.");
             }
 
-            if (string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase)
-                && MemoryId is null
-                && (MemoryIds is null || MemoryIds.Length == 0))
+            if (string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase) &&
+                MemoryId is null &&
+                (MemoryIds is null || MemoryIds.Length == 0))
             {
                 return ValidationResult.Error("`get` requires --memory-id or --memory-ids.");
             }
 
             if (!string.IsNullOrWhiteSpace(IntentRaw) && !TryParseIntent(IntentRaw, out _))
             {
-                return ValidationResult.Error("--intent must be one of: Convention, Invariant, Todo, Warning, Decision.");
+                return ValidationResult.Error(
+                    "--intent must be one of: Convention, Invariant, Todo, Warning, Decision.");
             }
 
-            if (IntentFilterRaw is { Length: > 0 }
-                && IntentFilterRaw.Any(raw => !TryParseIntent(raw, out _)))
+            if (IntentFilterRaw is { Length: > 0 } && IntentFilterRaw.Any(raw => !TryParseIntent(raw, out _)))
             {
-                return ValidationResult.Error("--intent-filter values must be one of: Convention, Invariant, Todo, Warning, Decision.");
+                return ValidationResult.Error(
+                    "--intent-filter values must be one of: Convention, Invariant, Todo, Warning, Decision.");
             }
 
             return base.Validate();
@@ -322,7 +323,8 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
     {
         if (settings.MemoryIds is { Length: > 0 })
         {
-            var batchHandler = services.GetRequiredService<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>>();
+            var batchHandler = services
+                .GetRequiredService<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>>();
             var batchResult = await batchHandler.Handle(new GetMemoriesQuery(settings.MemoryIds), ct);
             if (batchResult.IsFailed)
             {

@@ -22,6 +22,6 @@ internal static class GetGraphStatsEndpoint
     private static async Task<GraphStatsSnapshot> GetGraphStats(
         IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot> handler,
         CancellationToken ct) => await handler.Handle(
-            new GetGraphStatsQuery(),
-            ct);
+        new GetGraphStatsQuery(),
+        ct);
 }

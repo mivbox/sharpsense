@@ -33,8 +33,12 @@ public sealed class WorkspaceChangeFilterTests
 
         filter.IsRelevant([Modified("schemas/input.md")]).Should().BeTrue();
         filter.IsRelevant([Modified("schemas/input.txt")]).Should().BeTrue();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/schemas/input.md")]).Should().BeTrue();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/schemas")]).Should().BeTrue();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/schemas/input.md")])
+            .Should()
+            .BeTrue();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/schemas")])
+            .Should()
+            .BeTrue();
         filter.IsRelevant([Added("schemas/new.md")]).Should().BeTrue();
         filter.IsRelevant(
             [
@@ -42,7 +46,9 @@ public sealed class WorkspaceChangeFilterTests
                     WorkspaceFileChangeAction.Renamed,
                     OldPath: "/repo/other.md",
                     NewPath: "/repo/schemas/new.md")
-            ]).Should().BeTrue();
+            ])
+            .Should()
+            .BeTrue();
         filter.IsRelevant([Modified("unselected/existing.md")]).Should().BeFalse();
     }
 
@@ -80,12 +86,22 @@ public sealed class WorkspaceChangeFilterTests
 
         filter.IsRelevant([Modified("SCHEMAS/input.md")]).Should().BeTrue();
         filter.IsRelevant([Modified("SCHEMAS/input.txt")]).Should().BeTrue();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/SCHEMAS/input.md")]).Should().BeTrue();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/SCHEMAS")]).Should().BeTrue();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/SCHEMAS/input.md")])
+            .Should()
+            .BeTrue();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/SCHEMAS")])
+            .Should()
+            .BeTrue();
         filter.IsRelevant([Modified("schemas/Other.md")]).Should().BeFalse();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/schemas-other")]).Should().BeFalse();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.Modified, NewPath: "/other/schemas/Input.md")]).Should().BeFalse();
-        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/other/schemas")]).Should().BeFalse();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/repo/schemas-other")])
+            .Should()
+            .BeFalse();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.Modified, NewPath: "/other/schemas/Input.md")])
+            .Should()
+            .BeFalse();
+        filter.IsRelevant([new(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: "/other/schemas")])
+            .Should()
+            .BeFalse();
     }
 
     [Fact]
@@ -123,19 +139,25 @@ public sealed class WorkspaceChangeFilterTests
                     WorkspaceFileChangeAction.Renamed,
                     OldPath: "/repo/docs/architecture/overview.md",
                     NewPath: "/repo/archive/overview.md")
-            ]).Should().BeTrue();
+            ])
+            .Should()
+            .BeTrue();
         filter.IsRelevant(
             [
                 new WorkspaceFileChange(
                     WorkspaceFileChangeAction.DirectoryDeleted,
                     OldPath: "/repo/docs/architecture")
-            ]).Should().BeTrue();
+            ])
+            .Should()
+            .BeTrue();
         filter.IsRelevant(
             [
                 new WorkspaceFileChange(
                     WorkspaceFileChangeAction.Modified,
                     NewPath: "/other/docs/architecture/overview.md")
-            ]).Should().BeFalse();
+            ])
+            .Should()
+            .BeFalse();
     }
 
     [Fact]
@@ -155,14 +177,12 @@ public sealed class WorkspaceChangeFilterTests
     private static WorkspaceChangeFilter Create(params WorkspaceSource[] sources)
         => new(
             new WorkspacePaths(),
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                WorkspaceSources = sources
-            }));
+            Options.Create(new WorkspaceExecutionOptions { WorkspaceSources = sources }));
 
     private static WorkspaceFileChange Modified(string path) => new(
         WorkspaceFileChangeAction.Modified,
         NewPath: $"/repo/{path}");
+
     private static WorkspaceFileChange Added(string path) => new(
         WorkspaceFileChangeAction.Added,
         NewPath: $"/repo/{path}");
@@ -173,7 +193,9 @@ public sealed class WorkspaceChangeFilterTests
     private sealed class WorkspacePaths : IIndexingWorkspacePaths
     {
         public string RootPath => "/repo";
+
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
+
         public string ToRepositoryRelativePath(string? filePath) => Path.GetRelativePath(
             RootPath,
             GetRequiredTargetPath(filePath!));

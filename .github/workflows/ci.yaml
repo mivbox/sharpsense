@@ -62,7 +62,7 @@ jobs:
         run: dotnet test SharpSense.sln -c Release -p:GeneratePackageOnBuild=false
 
       - name: Check .NET formatting
-        run: dotnet format SharpSense.sln --no-restore --severity warn --verify-no-changes --exclude src/SharpSense.Infrastructure/Persistence/Migrations
+        run: ./format.sh --check
 
       - name: Query transport tests
         working-directory: src/SharpSense.UI

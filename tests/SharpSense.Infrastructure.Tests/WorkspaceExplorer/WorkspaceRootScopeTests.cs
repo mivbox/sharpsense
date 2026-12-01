@@ -16,7 +16,8 @@ public sealed class WorkspaceRootScopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task WhenSelectingReturnedRootDirectory_ThenGraphIncludesRootFilesAndDescendants(bool includeNestedFiles)
+    public async Task WhenSelectingReturnedRootDirectory_ThenGraphIncludesRootFilesAndDescendants(
+        bool includeNestedFiles)
     {
         var ct = TestContext.Current.CancellationToken;
         await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(
@@ -25,10 +26,7 @@ public sealed class WorkspaceRootScopeTests
         var index = new KnowledgeGraphRepository(factory.CreateDbContextFactory());
         var project = new IndexedProject("project:App.csproj", "App", "App.csproj", "project-hash");
         var rootNode = Node("App.Program", "Program.cs", project.Id);
-        var nodes = new List<IndexedCodeNode>
-        {
-            rootNode
-        };
+        var nodes = new List<IndexedCodeNode> { rootNode };
         if (includeNestedFiles)
         {
             nodes.Add(Node("App.Feature", "src/Feature.cs", project.Id));
@@ -54,7 +52,9 @@ public sealed class WorkspaceRootScopeTests
         root.Nodes.Count(node => node.Kind == "folder").Should().Be(includeNestedFiles ? 2 : 0);
         var rootGraph = (await graph.GetNodesPage(new([root.ParentDirectoryId!.Value]), ct)).Items;
         rootGraph
-            .Select(node => node.Label).Should().BeEquivalentTo(
+            .Select(node => node.Label)
+            .Should()
+            .BeEquivalentTo(
                 nodes
                     .Select(node => node.FullyQualifiedName)
                     .Append(project.Name));
@@ -72,7 +72,10 @@ public sealed class WorkspaceRootScopeTests
         }
     }
 
-    private static IndexedCodeNode Node(string name, string path, string projectId)
+    private static IndexedCodeNode Node(
+        string name,
+        string path,
+        string projectId)
         => new(
             $"code:{name}",
             projectId,

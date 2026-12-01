@@ -1,4 +1,3 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class LabeledStatement(Identifier label, IStatement statement)

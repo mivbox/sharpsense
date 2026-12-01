@@ -48,22 +48,26 @@ public sealed class TypeScriptExtractionPassesTests
                 "code:ts:src/Feature.tsx:Greeter",
                 "code:ts:src/Feature.tsx:Toolbar",
                 "code:ts:src/Feature.tsx:run");
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId == "code:ts:src/Feature.tsx:run" &&
-            node.DisplayName == "run()" &&
-            node.NodeType == NodeType.Method);
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId == "code:ts:src/Feature.tsx:Greeter" &&
-            node.DisplayName == "Greeter" &&
-            node.NodeType == NodeType.Class);
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId == "code:ts:src/Feature.tsx:App" &&
-            node.DisplayName == "App" &&
-            node.NodeType == NodeType.Component);
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId == "code:ts:src/Feature.tsx:Toolbar" &&
-            node.DisplayName == "Toolbar" &&
-            node.NodeType == NodeType.Component);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId == "code:ts:src/Feature.tsx:run" &&
+                node.DisplayName == "run()" &&
+                node.NodeType == NodeType.Method);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId == "code:ts:src/Feature.tsx:Greeter" &&
+                node.DisplayName == "Greeter" &&
+                node.NodeType == NodeType.Class);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId == "code:ts:src/Feature.tsx:App" &&
+                node.DisplayName == "App" &&
+                node.NodeType == NodeType.Component);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId == "code:ts:src/Feature.tsx:Toolbar" &&
+                node.DisplayName == "Toolbar" &&
+                node.NodeType == NodeType.Component);
     }
 
     [Fact]
@@ -102,10 +106,11 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().ContainSingle(edge =>
-            edge.CallerId == "code:ts:src/App.ts:run" &&
-            edge.CalleeId == "code:ts:src/shared/api.ts:api" &&
-            edge.EdgeType == EdgeType.Import);
+        result.Value.Edges.Should()
+            .ContainSingle(edge =>
+                edge.CallerId == "code:ts:src/App.ts:run" &&
+                edge.CalleeId == "code:ts:src/shared/api.ts:api" &&
+                edge.EdgeType == EdgeType.Import);
     }
 
     [Fact]
@@ -136,13 +141,15 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId == "code:ts:src/state.tsx:useAskPolicyDrawerProvider" &&
-            node.NodeType == NodeType.Method);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/App.tsx:App" &&
-            edge.CalleeId == "code:ts:src/state.tsx:useAskPolicyDrawerProvider" &&
-            edge.EdgeType == EdgeType.Import);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId == "code:ts:src/state.tsx:useAskPolicyDrawerProvider" &&
+                node.NodeType == NodeType.Method);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/App.tsx:App" &&
+                edge.CalleeId == "code:ts:src/state.tsx:useAskPolicyDrawerProvider" &&
+                edge.EdgeType == EdgeType.Import);
     }
 
     [Fact]
@@ -181,10 +188,11 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().ContainSingle(edge =>
-            edge.CallerId == "code:ts:src/App.ts:run" &&
-            edge.CalleeId == "code:ts:src/shared/api.ts:api" &&
-            edge.EdgeType == EdgeType.Import);
+        result.Value.Edges.Should()
+            .ContainSingle(edge =>
+                edge.CallerId == "code:ts:src/App.ts:run" &&
+                edge.CalleeId == "code:ts:src/shared/api.ts:api" &&
+                edge.EdgeType == EdgeType.Import);
     }
 
     [Fact]
@@ -209,16 +217,18 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/Api.ts:loadUsers" &&
-            edge.CalleeId == "http:GET:%2Fapi%2Fusers" &&
-            edge.EdgeType == EdgeType.HttpRequest &&
-            edge.Metadata == "/api/users");
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/Api.ts:saveUser" &&
-            edge.CalleeId == "http:POST:%2Fapi%2Fusers" &&
-            edge.EdgeType == EdgeType.HttpRequest &&
-            edge.Metadata == "/api/users");
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/Api.ts:loadUsers" &&
+                edge.CalleeId == "http:GET:%2Fapi%2Fusers" &&
+                edge.EdgeType == EdgeType.HttpRequest &&
+                edge.Metadata == "/api/users");
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/Api.ts:saveUser" &&
+                edge.CalleeId == "http:POST:%2Fapi%2Fusers" &&
+                edge.EdgeType == EdgeType.HttpRequest &&
+                edge.Metadata == "/api/users");
     }
 
     [Fact]
@@ -248,21 +258,24 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Alert")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Box")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("react")}:{Uri.EscapeDataString("useEffect")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
+                edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Alert")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
+                edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Box")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/WorkspaceTree.tsx:WorkspaceTree" &&
+                edge.CalleeId == $"package:{Uri.EscapeDataString("react")}:{Uri.EscapeDataString("useEffect")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
     }
 
     [Fact]
@@ -285,11 +298,13 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/Graph.tsx:Graph" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("react-force-graph-3d")}:{Uri.EscapeDataString("ForceGraph3D")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/Graph.tsx:Graph" &&
+                edge.CalleeId ==
+                $"package:{Uri.EscapeDataString("react-force-graph-3d")}:{Uri.EscapeDataString("ForceGraph3D")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
     }
 
     [Fact]
@@ -312,11 +327,12 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/Tree.tsx:Tree" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Box")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/Tree.tsx:Tree" &&
+                edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}:{Uri.EscapeDataString("Box")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
     }
 
     [Fact]
@@ -339,11 +355,12 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/SharpSense.sln"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:src/Tree.tsx:Tree" &&
-            edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:src/Tree.tsx:Tree" &&
+                edge.CalleeId == $"package:{Uri.EscapeDataString("@mui/material")}" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
     }
 
     [Fact]
@@ -401,23 +418,28 @@ public sealed class TypeScriptExtractionPassesTests
             new ExtractionContext(Absolute("/repo/apps/web/tsconfig.json"), null),
             TestContext.Current.CancellationToken);
 
-        result.Value.CodeNodes.Should().Contain(node =>
-            node.CanonicalId ==
-            "code:ts:packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts:useGetNodeById" &&
-            node.NodeType == NodeType.Method);
-        result.Value.Edges.Should().Contain(edge =>
-            edge.CallerId == "code:ts:apps/web/src/App.tsx:App" &&
-            edge.CalleeId ==
-            "code:ts:packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts:useGetNodeById" &&
-            edge.EdgeType == EdgeType.Import &&
-            edge.Metadata == null);
+        result.Value.CodeNodes.Should()
+            .Contain(node =>
+                node.CanonicalId ==
+                "code:ts:packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts:useGetNodeById" &&
+                node.NodeType == NodeType.Method);
+        result.Value.Edges.Should()
+            .Contain(edge =>
+                edge.CallerId == "code:ts:apps/web/src/App.tsx:App" &&
+                edge.CalleeId ==
+                "code:ts:packages/graph-api/src/query-hooks/use-get-node-by-id-query.g.ts:useGetNodeById" &&
+                edge.EdgeType == EdgeType.Import &&
+                edge.Metadata == null);
     }
 
     private static TypeScriptLanguageExtractor CreateExtractor(
         MockFileSystem fileSystem,
         bool reversePassOrder = false)
     {
-        var repositoryWorkspace = new RepositoryWorkspace(Absolute("/repo"), Absolute("/test-storage/index.db"), fileSystem);
+        var repositoryWorkspace = new RepositoryWorkspace(
+            Absolute("/repo"),
+            Absolute("/test-storage/index.db"),
+            fileSystem);
         var tsConfigResolver = new TsConfigResolver(repositoryWorkspace, fileSystem);
         var sourceDiscoverer = new TypeScriptSourceDiscoverer(
             repositoryWorkspace,

@@ -8,14 +8,18 @@ public enum SyntaxKind
     MultiLineCommentTrivia,
     NewLineTrivia,
     WhitespaceTrivia,
+
     // We detect and preserve #! on the first line
     ShebangTrivia,
+
     // We detect and provide better error recovery when we encounter a git merge marker.  This
     // allows us to edit files with git-conflict markers in them in a much more pleasant manner.
     ConflictMarkerTrivia,
+
     // If a file is actually binary, with any luck, we'll get U+FFFD REPLACEMENT CHARACTER
     // in position zero and can just skip what is surely a doomed parse.
     NonTextFileMarkerTrivia,
+
     // Literals
     NumericLiteral,
     BigIntLiteral,
@@ -24,10 +28,12 @@ public enum SyntaxKind
     JsxTextAllWhiteSpaces,
     RegularExpressionLiteral,
     NoSubstitutionTemplateLiteral,
+
     // Pseudo-literals
     TemplateHead,
     TemplateMiddle,
     TemplateTail,
+
     // Punctuation
     OpenBraceToken,
     CloseBraceToken,
@@ -72,10 +78,13 @@ public enum SyntaxKind
     ColonToken,
     AtToken,
     QuestionQuestionToken,
+
     /** Only the JSDoc scanner produces BacktickToken. The normal scanner produces NoSubstitutionTemplateLiteral and related kinds. */
     BacktickToken,
+
     /** Only the JSDoc scanner produces HashToken. The normal scanner produces PrivateIdentifier. */
     HashToken,
+
     // Assignments
     EqualsToken,
     PlusEqualsToken,
@@ -93,14 +102,17 @@ public enum SyntaxKind
     AmpersandAmpersandEqualsToken,
     QuestionQuestionEqualsToken,
     CaretEqualsToken,
+
     // Identifiers and PrivateIdentifiers
     Identifier,
     PrivateIdentifier,
+
     /**
      * Only the special JSDoc comment text scanner produces JSDocCommentTextTokes. One of these tokens spans all text after a tag comment's start and before the next @
      * @internal
      */
     JSDocCommentTextToken,
+
     // Reserved words
     BreakKeyword,
     CaseKeyword,
@@ -138,6 +150,7 @@ public enum SyntaxKind
     VoidKeyword,
     WhileKeyword,
     WithKeyword,
+
     // Strict mode reserved words
     ImplementsKeyword,
     InterfaceKeyword,
@@ -148,6 +161,7 @@ public enum SyntaxKind
     PublicKeyword,
     StaticKeyword,
     YieldKeyword,
+
     // Contextual keywords
     AbstractKeyword,
     AccessorKeyword,
@@ -193,10 +207,12 @@ public enum SyntaxKind
     // Names
     QualifiedName,
     ComputedPropertyName,
+
     // Signature elements
     TypeParameter,
     Parameter,
     Decorator,
+
     // TypeMember
     PropertySignature,
     PropertyDeclaration,
@@ -209,6 +225,7 @@ public enum SyntaxKind
     CallSignature,
     ConstructSignature,
     IndexSignature,
+
     // Type
     TypePredicate,
     TypeReference,
@@ -234,10 +251,12 @@ public enum SyntaxKind
     TemplateLiteralType,
     TemplateLiteralTypeSpan,
     ImportType,
+
     // Binding patterns
     ObjectBindingPattern,
     ArrayBindingPattern,
     BindingElement,
+
     // Expression
     ArrayLiteralExpression,
     ObjectLiteralExpression,
@@ -273,6 +292,7 @@ public enum SyntaxKind
     // Misc
     TemplateSpan,
     SemicolonClassElement,
+
     // Element
     Block,
     EmptyStatement,
@@ -342,10 +362,13 @@ public enum SyntaxKind
 
     ImportAttributes,
     ImportAttribute,
+
     /** @deprecated */
     AssertClause = ImportAttributes,
+
     /** @deprecated */
     AssertEntry = ImportAttribute,
+
     /** @deprecated */
     ImportTypeAssertionContainer,
 
@@ -356,23 +379,30 @@ public enum SyntaxKind
 
     // Enum
     EnumMember,
+
     // Unparsed
     /** @deprecated */
     UnparsedPrologue,
+
     /** @deprecated */
     UnparsedPrepend,
+
     /** @deprecated */
     UnparsedText,
+
     /** @deprecated */
     UnparsedInternalText,
+
     /** @deprecated */
     UnparsedSyntheticReference,
 
     // Top-level nodes
     SourceFile,
     Bundle,
+
     /** @deprecated */
     UnparsedSource,
+
     /** @deprecated */
     InputFiles,
 
@@ -389,6 +419,7 @@ public enum SyntaxKind
     JSDocVariadicType,
     JSDocNamepathType, // https://jsdoc.app/about-namepaths.html
     JSDoc,
+
     /** @deprecated Use SyntaxKind.JSDoc */
     JSDocComment = JSDoc,
     JSDocText,

@@ -29,14 +29,8 @@ internal static class WorkspaceGraphMerger
             {
                 var edges = contributionEdges[node.CanonicalId].ToHashSet();
                 if (nodes.TryGetValue(node.CanonicalId, out var existing) &&
-                    ((existing with
-                    {
-                        VectorEmbedding = null
-                    }) != (node with
-                    {
-                        VectorEmbedding = null
-                    }) ||
-                     !outgoingEdges[node.CanonicalId].SetEquals(edges)))
+                    ((existing with { VectorEmbedding = null }) != (node with { VectorEmbedding = null }) ||
+                        !outgoingEdges[node.CanonicalId].SetEquals(edges)))
                 {
                     return Conflict("declaration", node.CanonicalId);
                 }
@@ -46,35 +40,37 @@ internal static class WorkspaceGraphMerger
             }
         }
 
-        return Result.Ok(new ExtractedNodes(
-            [
-                .. projects.Values
-                    .OrderBy(static project => project.Name, StringComparer.Ordinal)
-                    .ThenBy(static project => project.Id, StringComparer.Ordinal)
-            ],
-            [
-                .. nodes.Values
-                    .OrderBy(static node => node.FullyQualifiedName, StringComparer.Ordinal)
-                    .ThenBy(static node => node.CanonicalId, StringComparer.Ordinal)
-            ],
-            [
-                .. contributions
-                    .SelectMany(static contribution => contribution.Edges)
-                    .Distinct()
-                    .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
-                    .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
-                    .ThenBy(static edge => edge.EdgeType)
-            ],
-            [
-                .. contributions
-                    .SelectMany(static contribution => contribution.Diagnostics)
-                    .Distinct(StringComparer.Ordinal)
-            ]));
+        return Result.Ok(
+            new ExtractedNodes(
+                [
+                    .. projects.Values
+                        .OrderBy(static project => project.Name, StringComparer.Ordinal)
+                        .ThenBy(static project => project.Id, StringComparer.Ordinal)
+                ],
+                [
+                    .. nodes.Values
+                        .OrderBy(static node => node.FullyQualifiedName, StringComparer.Ordinal)
+                        .ThenBy(static node => node.CanonicalId, StringComparer.Ordinal)
+                ],
+                [
+                    .. contributions
+                        .SelectMany(static contribution => contribution.Edges)
+                        .Distinct()
+                        .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
+                        .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
+                        .ThenBy(static edge => edge.EdgeType)
+                ],
+                [
+                    .. contributions
+                        .SelectMany(static contribution => contribution.Diagnostics)
+                        .Distinct(StringComparer.Ordinal)
+                ]));
     }
 
     private static Result<ExtractedNodes> Conflict(string kind, string identity)
-        => Result.Fail(new ServiceError(
-            ServiceErrorCode.FailedPrecondition,
-            $"Workspace sources produced conflicting definitions for {kind} '{identity}'. " +
-            "Remove or disambiguate overlapping sources before indexing. Existing index was preserved."));
+        => Result.Fail(
+            new ServiceError(
+                ServiceErrorCode.FailedPrecondition,
+                $"Workspace sources produced conflicting definitions for {kind} '{identity}'. " +
+                "Remove or disambiguate overlapping sources before indexing. Existing index was preserved."));
 }

@@ -17,7 +17,8 @@ public sealed class MemoryIdentityMigrationTests
     public async Task WhenUpgradingAndRenamingTarget_ThenPreservesEveryMemoryFieldAndUsesNumericForeignKey()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var db = CreateContext(factory);
         await SeedPreviousSchema(db, ct);
 
@@ -35,11 +36,13 @@ public sealed class MemoryIdentityMigrationTests
         memory.VectorEmbedding.Should().Equal(1f, 2f);
         memory.CreatedAt.Should().Be(new DateTimeOffset(2026, 9, 23, 0, 0, 0, TimeSpan.Zero));
         (await db.Database.SqlQueryRaw<string>("SELECT \"from\" AS Value FROM pragma_foreign_key_list('MemoryNodes')")
-            .SingleAsync(ct))
-            .Should().Be("TargetCodeNodeId");
+                .SingleAsync(ct))
+            .Should()
+            .Be("TargetCodeNodeId");
         (await db.Database.SqlQueryRaw<string>("SELECT \"to\" AS Value FROM pragma_foreign_key_list('MemoryNodes')")
-            .SingleAsync(ct))
-            .Should().Be("Id");
+                .SingleAsync(ct))
+            .Should()
+            .Be("Id");
 
         var target = await db.CodeNodes.SingleAsync(ct);
         target.FullyQualifiedName = "Widget<U>";
@@ -47,14 +50,16 @@ public sealed class MemoryIdentityMigrationTests
         (await db.MemoryNodes.SingleAsync(ct)).Id.Should().Be(_memoryId);
         (await db.DependencyEdges.SingleAsync(ct)).Metadata.Should().Be("/api/test");
         (await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM CodeNodeSearch")
-            .SingleAsync(ct)).Should().Be(1);
+                .SingleAsync(ct)).Should()
+            .Be(1);
 
         // Rollback derives the latest name without changing authored memory payloads.
         await db.GetService<IMigrator>()
             .MigrateAsync(PreviousMigration, ct);
         (await db.Database.SqlQuery<string>($"SELECT TargetFullyQualifiedName AS Value FROM MemoryNodes")
-            .SingleAsync(ct))
-            .Should().Be("Widget<U>");
+                .SingleAsync(ct))
+            .Should()
+            .Be("Widget<U>");
         await db.Database.MigrateAsync(ct);
         db.ChangeTracker.Clear();
         (await db.MemoryNodes.SingleAsync(ct)).Id.Should().Be(_memoryId);
@@ -66,7 +71,8 @@ public sealed class MemoryIdentityMigrationTests
     public async Task WhenLegacyMemoryHasUnmappedTarget_ThenUpgradeAbortsWithoutDeletingAuthoredRows()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var db = CreateContext(factory);
         await SeedPreviousSchema(db, ct);
         // Reproduce an invalid pre-existing database without weakening migration constraints.
@@ -79,17 +85,23 @@ public sealed class MemoryIdentityMigrationTests
         failure.Which.SqliteErrorCode.Should().Be(19);
 
         (await db.Database.SqlQuery<string>($"SELECT Content AS Value FROM MemoryNodes")
-            .SingleAsync(ct))
-            .Should().Be("Authored invariant");
+                .SingleAsync(ct))
+            .Should()
+            .Be("Authored invariant");
         (await db.Database.SqlQuery<Guid>($"SELECT Id AS Value FROM MemoryNodes")
-            .SingleAsync(ct)).Should().Be(_memoryId);
+                .SingleAsync(ct)).Should()
+            .Be(_memoryId);
         (await db.Database.SqlQuery<string>($"SELECT TargetFullyQualifiedName AS Value FROM MemoryNodes")
-            .SingleAsync(ct))
-            .Should().Be("Missing.Target");
-        (await db.Database.GetAppliedMigrationsAsync(ct)).Should().NotContain("20260923000200_MemoryStableNodeIdentity");
-        (await db.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__MemoryNodes_StableIdentity'")
-            .SingleAsync(ct))
-            .Should().Be(0);
+                .SingleAsync(ct))
+            .Should()
+            .Be("Missing.Target");
+        (await db.Database.GetAppliedMigrationsAsync(ct)).Should()
+            .NotContain("20260923000200_MemoryStableNodeIdentity");
+        (await db.Database.SqlQuery<int>(
+                    $"SELECT COUNT(*) AS Value FROM sqlite_master WHERE name = '__MemoryNodes_StableIdentity'")
+                .SingleAsync(ct))
+            .Should()
+            .Be(0);
     }
 
     private static SharpSenseDbContext CreateContext(InMemoryContextFactory<SharpSenseDbContext> factory)

@@ -26,7 +26,9 @@ public sealed class TypeScriptCompatibilityTests
     {
         var (_, extractor) = Create(("subject." + extension, source));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue(string.Join("; ", result.Errors.Select(error => error.Message)));
         result.Value.CodeNodes.Should().Contain(node => node.CanonicalId == $"code:ts:subject.{extension}:Subject");
@@ -44,12 +46,17 @@ public sealed class TypeScriptCompatibilityTests
             ("src/barrel.ts", barrel),
             ("shared/model.ts", "export interface Model { name: string; }"));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.InputPaths.Should().Contain(Absolute("/repo/shared/model.ts"));
-        result.Value.Edges.Should().Contain(edge => edge.EdgeType == EdgeType.Import &&
-            edge.CallerId == "code:ts:src/app.ts:consume" && edge.CalleeId == "code:ts:shared/model.ts:Model");
+        result.Value.Edges.Should()
+            .Contain(edge
+                => edge.EdgeType == EdgeType.Import &&
+                edge.CallerId == "code:ts:src/app.ts:consume" &&
+                edge.CalleeId == "code:ts:shared/model.ts:Model");
     }
 
     [Theory]
@@ -60,13 +67,21 @@ public sealed class TypeScriptCompatibilityTests
     public async Task WhenImportTypeArgumentInHttpCall_ThenExtractsTheRequest(string extension, string trailingComma)
     {
         var (_, extractor) = Create(
-            ("app." + extension, "export function load() { return axios.get<typeof import('library')>('/orders', {}" + trailingComma + "); }"));
+            ("app." + extension,
+                "export function load() { return axios.get<typeof import('library')>('/orders', {}" +
+                trailingComma +
+                "); }"));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Edges.Should().Contain(edge => edge.EdgeType == EdgeType.HttpRequest &&
-            edge.CallerId == $"code:ts:app.{extension}:load" && edge.CalleeId == "http:GET:%2Forders");
+        result.Value.Edges.Should()
+            .Contain(edge
+                => edge.EdgeType == EdgeType.HttpRequest &&
+                edge.CallerId == $"code:ts:app.{extension}:load" &&
+                edge.CalleeId == "http:GET:%2Forders");
     }
 
     [Theory]
@@ -74,7 +89,9 @@ public sealed class TypeScriptCompatibilityTests
     [InlineData(false, false)]
     [InlineData(true, true)]
     [InlineData(false, true)]
-    public async Task WhenTypeAndValueShareAName_ThenIndexesTheValueRegardlessOfOrder(bool typeFirst, bool exportDefault)
+    public async Task WhenTypeAndValueShareAName_ThenIndexesTheValueRegardlessOfOrder(
+        bool typeFirst,
+        bool exportDefault)
     {
         const string type = "export type Status = typeof Status[keyof typeof Status];";
         const string value = "Status = { Active: 1 } as const";
@@ -86,22 +103,28 @@ public sealed class TypeScriptCompatibilityTests
 
         var (_, extractor) = Create(("status.ts", source));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         var node = result.Value.CodeNodes.Should().ContainSingle().Subject;
         node.CanonicalId.Should().Be("code:ts:status.ts:Status");
         node.NodeType.Should().Be(NodeType.Field);
         node.StartLine.Should().Be(typeFirst ? 2 : 1);
-        node.BodyHash.Should().Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant());
+        node.BodyHash.Should()
+            .Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant());
     }
 
     [Fact]
     public async Task WhenClassHasPrivateAndComputedMembers_ThenIndexesOnlyNamedPublicMembers()
     {
-        var (_, extractor) = Create(("model.ts", "export class Model { #secret = 1; [field] = 2; public value = 3; run() {} }"));
+        var (_, extractor) = Create(
+            ("model.ts", "export class Model { #secret = 1; [field] = 2; public value = 3; run() {} }"));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.CodeNodes
@@ -117,16 +140,20 @@ public sealed class TypeScriptCompatibilityTests
     public async Task WhenExportModifiersPrecedeDeclarationOnAnotherLine_ThenPreservesDeclarationLocationAndHash()
     {
         const string declaration = "async function load() { return fetch('/items'); }";
-        var (_, extractor) = Create(("api.ts", "/** Loads items. */\nexport default /* export note */\n" + declaration));
+        var (_, extractor) =
+            Create(("api.ts", "/** Loads items. */\nexport default /* export note */\n" + declaration));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         var node = result.Value.CodeNodes.Should().ContainSingle().Subject;
         node.CanonicalId.Should().Be("code:ts:api.ts:load");
         node.StartLine.Should().Be(3);
         node.Summary.Should().Be("Loads items.");
-        node.BodyHash.Should().Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(declaration))).ToLowerInvariant());
+        node.BodyHash.Should()
+            .Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(declaration))).ToLowerInvariant());
     }
 
     [Fact]
@@ -135,13 +162,16 @@ public sealed class TypeScriptCompatibilityTests
         const string declaration = "View = () => <div>😀 A & B</div>";
         var (_, extractor) = Create(("view.tsx", "// café\nexport const " + declaration + ";\n"));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsSuccess.Should().BeTrue();
         var node = result.Value.CodeNodes.Should().ContainSingle().Subject;
         node.NodeType.Should().Be(NodeType.Component);
         node.StartLine.Should().Be(2);
-        node.BodyHash.Should().Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(declaration))).ToLowerInvariant());
+        node.BodyHash.Should()
+            .Be(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(declaration))).ToLowerInvariant());
     }
 
     [Theory]
@@ -149,11 +179,16 @@ public sealed class TypeScriptCompatibilityTests
     [InlineData("app.tsx", "export const View = () => <div>A & B;", 17008)]
     [InlineData("app.ts", "export type * from ;", 1109)]
     [InlineData("app.ts", "export type Bad<out in T> = T;", 1029)]
-    public async Task WhenMalformedSource_ThenFailsWithLocation(string path, string source, int diagnosticCode)
+    public async Task WhenMalformedSource_ThenFailsWithLocation(
+        string path,
+        string source,
+        int diagnosticCode)
     {
         var (_, extractor) = Create((path, source));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
         var error = result.Errors.Single(error => error.Metadata.ContainsKey("filePath"));
@@ -169,7 +204,9 @@ public sealed class TypeScriptCompatibilityTests
         const string source = "export function run() { const text = '😀é';";
         var (_, extractor) = Create(("app.ts", source));
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
         var error = result.Errors.Single(error => error.Metadata.ContainsKey("filePath"));
@@ -188,7 +225,9 @@ public sealed class TypeScriptCompatibilityTests
         var pass = new Mock<ITypeScriptExtractionPass>(MockBehavior.Strict);
         var extractor = CreateExtractor(fs, [pass.Object]);
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
         result.Errors.Should().HaveCount(50);
@@ -209,10 +248,16 @@ public sealed class TypeScriptCompatibilityTests
             ("b.ts", "export const second = 2;"));
         var progress = new SourceChangingProgress(fs);
 
-        var snapshot = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), progress), TestContext.Current.CancellationToken);
-        var changed = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var snapshot = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), progress),
+            TestContext.Current.CancellationToken);
+        var changed = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
         fs.File.WriteAllText(Absolute("/repo/b.ts"), "export const replacement = 3;");
-        var recovered = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var recovered = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         snapshot.IsSuccess.Should().BeTrue();
         snapshot.Value.CodeNodes
@@ -222,7 +267,8 @@ public sealed class TypeScriptCompatibilityTests
                 "code:ts:a.ts:first",
                 "code:ts:b.ts:second");
         changed.IsFailed.Should().BeTrue();
-        changed.Errors.Should().Contain(error => error.Metadata.ContainsKey("filePath") && (string)error.Metadata["filePath"] == "b.ts");
+        changed.Errors.Should()
+            .Contain(error => error.Metadata.ContainsKey("filePath") && (string)error.Metadata["filePath"] == "b.ts");
         recovered.IsSuccess.Should().BeTrue();
         recovered.Value.CodeNodes
             .Select(node => node.CanonicalId)
@@ -235,11 +281,14 @@ public sealed class TypeScriptCompatibilityTests
     [Fact]
     public async Task WhenSourceExceedsParserLimits_ThenReportsTheFileAndSkipsExtraction()
     {
-        var (fs, _) = Create(("deep.ts", "export const value = " + new string('(', 1_000) + "1" + new string(')', 1_000) + ";"));
+        var (fs, _) = Create(
+            ("deep.ts", "export const value = " + new string('(', 1_000) + "1" + new string(')', 1_000) + ";"));
         var pass = new Mock<ITypeScriptExtractionPass>(MockBehavior.Strict);
         var extractor = CreateExtractor(fs, [pass.Object]);
 
-        var result = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var result = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
         var error = result.Errors.Should().ContainSingle().Subject;
@@ -258,12 +307,15 @@ public sealed class TypeScriptCompatibilityTests
         var action = () => extractor.Extract(new(Absolute("/repo/tsconfig.json"), progress), cancellation.Token);
 
         await action.Should().ThrowAsync<OperationCanceledException>();
-        var recovered = await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), TestContext.Current.CancellationToken);
+        var recovered = await extractor.Extract(
+            new(Absolute("/repo/tsconfig.json"), null),
+            TestContext.Current.CancellationToken);
         recovered.IsSuccess.Should().BeTrue();
         recovered.Value.CodeNodes.Should().ContainSingle();
     }
 
-    private static (MockFileSystem Files, TypeScriptLanguageExtractor Extractor) Create(params (string Path, string Text)[] files)
+    private static (MockFileSystem Files, TypeScriptLanguageExtractor Extractor) Create(
+        params (string Path, string Text)[] files)
     {
         var fs = new MockFileSystem(
             new Dictionary<string, MockFileData>
@@ -286,12 +338,21 @@ public sealed class TypeScriptCompatibilityTests
     {
         var workspace = new RepositoryWorkspace(Absolute("/repo"), Absolute("/test-storage/index.db"), fs);
         var resolver = new TsConfigResolver(workspace, fs);
-        var discoverer = new TypeScriptSourceDiscoverer(workspace, new WorkspaceFileDiscoverer(workspace, fs), fs, resolver);
+        var discoverer = new TypeScriptSourceDiscoverer(
+            workspace,
+            new WorkspaceFileDiscoverer(workspace, fs),
+            fs,
+            resolver);
 
         return new(
             discoverer,
             fs,
-            passes ?? [new CodeNodeExtractionPass(), new ImportDependencyPass(resolver, workspace), new HttpEdgeExtractionPass()]);
+            passes ??
+            [
+                new CodeNodeExtractionPass(),
+                new ImportDependencyPass(resolver, workspace),
+                new HttpEdgeExtractionPass()
+            ]);
     }
 
     private sealed class CancellingProgress(CancellationTokenSource cancellation) : IProgress<IndexingProgress>

@@ -32,8 +32,8 @@ internal static class ListMemoriesEndpoint
     {
         var intentFilter = new List<MemoryIntent>();
         foreach (var raw in (intents ?? string.Empty).Split(
-            ',',
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                     ',',
+                     StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             if (!Enum.TryParse<MemoryIntent>(raw, ignoreCase: true, out var intent) || !Enum.IsDefined(intent))
             {

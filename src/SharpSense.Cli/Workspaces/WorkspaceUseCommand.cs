@@ -20,7 +20,11 @@ internal sealed class WorkspaceUseCommand : WorkspaceCatalogCommand<WorkspaceUse
         public bool Json { get; init; }
     }
 
-    protected override Task<int> Execute(CommandContext context, Settings settings, IHost host, CancellationToken ct)
+    protected override Task<int> Execute(
+        CommandContext context,
+        Settings settings,
+        IHost host,
+        CancellationToken ct)
     {
         var selection = host.Services.GetRequiredService<IWorkspaceCatalog>()
             .Use(settings.Name);

@@ -13,7 +13,8 @@ public static class SharpSenseHome
             var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (string.IsNullOrWhiteSpace(userProfile))
             {
-                throw new InvalidOperationException("Unable to locate SharpSense storage. Set SHARPSENSE_HOME to an absolute directory path.");
+                throw new InvalidOperationException(
+                    "Unable to locate SharpSense storage. Set SHARPSENSE_HOME to an absolute directory path.");
             }
 
             selectedHome = fileSystem.Path.Combine(userProfile, ".sharpsense");

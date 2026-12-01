@@ -22,7 +22,8 @@ public sealed class PersistenceServiceCollectionExtensionsTests
         {
             var databasePath = Path.Combine(directory.FullName, "home;segment", "index.db");
             var services = new ServiceCollection();
-            services.AddSingleton<IRepositoryWorkspace>(new RepositoryWorkspace(directory.FullName, databasePath, new FileSystem()));
+            services.AddSingleton<IRepositoryWorkspace>(
+                new RepositoryWorkspace(directory.FullName, databasePath, new FileSystem()));
             services.AddPersistence(initializeOnStartup: false);
             await using var provider = services.BuildServiceProvider();
             await using var scope = provider.CreateAsyncScope();
@@ -31,7 +32,8 @@ public sealed class PersistenceServiceCollectionExtensionsTests
             await new WorkspaceDatabaseStartup(provider, new FileSystem()).StartAsync(ct);
 
             File.Exists(databasePath).Should().BeTrue();
-            await using var context = await provider.GetRequiredService<IDbContextFactory<SharpSenseDbContext>>().CreateDbContextAsync(ct);
+            await using var context = await provider.GetRequiredService<IDbContextFactory<SharpSenseDbContext>>()
+                .CreateDbContextAsync(ct);
             (await context.Database.GetPendingMigrationsAsync(ct)).Should().BeEmpty();
             (await context.CodeNodes.CountAsync(ct)).Should().Be(0);
         }
@@ -51,7 +53,10 @@ public sealed class PersistenceServiceCollectionExtensionsTests
         {
             var databasePath = Path.Combine(tempDirectory.FullName, "sharpsense.db");
 
-            await CreateLegacyDatabase(databasePath, includeMigrationHistory: true, ct: TestContext.Current.CancellationToken);
+            await CreateLegacyDatabase(
+                databasePath,
+                includeMigrationHistory: true,
+                ct: TestContext.Current.CancellationToken);
             await AssertDatabaseWasPreserved(databasePath, TestContext.Current.CancellationToken);
         }
         finally
@@ -69,7 +74,10 @@ public sealed class PersistenceServiceCollectionExtensionsTests
         {
             var databasePath = Path.Combine(tempDirectory.FullName, "sharpsense.db");
 
-            await CreateLegacyDatabase(databasePath, includeMigrationHistory: false, ct: TestContext.Current.CancellationToken);
+            await CreateLegacyDatabase(
+                databasePath,
+                includeMigrationHistory: false,
+                ct: TestContext.Current.CancellationToken);
             await AssertDatabaseWasPreserved(databasePath, TestContext.Current.CancellationToken);
         }
         finally
@@ -85,15 +93,18 @@ public sealed class PersistenceServiceCollectionExtensionsTests
             serviceProvider,
             new FileSystem());
         var start = () => startup.StartAsync(ct);
-        await start.Should().ThrowAsync<InvalidOperationException>()
+        await start.Should()
+            .ThrowAsync<InvalidOperationException>()
             .WithMessage("*has been preserved*");
         (await ReadScalarInt(
-            databasePath,
-            "SELECT COUNT(*) FROM pragma_table_info('CodeNodes') WHERE name = 'RelativeFilePath';",
-            ct))
-            .Should().Be(1);
+                databasePath,
+                "SELECT COUNT(*) FROM pragma_table_info('CodeNodes') WHERE name = 'RelativeFilePath';",
+                ct))
+            .Should()
+            .Be(1);
         (await ReadStrings(databasePath, "SELECT Content FROM MemoryNodes;", ct))
-            .Should().Equal("Irreplaceable authored context");
+            .Should()
+            .Equal("Irreplaceable authored context");
     }
 
     [Fact]
@@ -111,7 +122,8 @@ public sealed class PersistenceServiceCollectionExtensionsTests
             await startup.StartAsync(ct);
             await startup.StartAsync(ct);
             (await ReadStrings(databasePath, "SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;", ct))
-                .Should().Equal(await GetExpectedMigrationIds(serviceProvider, ct));
+                .Should()
+                .Equal(await GetExpectedMigrationIds(serviceProvider, ct));
         }
         finally
         {
@@ -128,14 +140,13 @@ public sealed class PersistenceServiceCollectionExtensionsTests
 
         var services = new ServiceCollection();
         services.AddSingleton(repositoryWorkspace.Object);
-        services.AddDbContextFactory<SharpSenseDbContext>(
-            (serviceProvider, options) =>
-            {
-                var workspace = serviceProvider.GetRequiredService<IRepositoryWorkspace>();
-                options.UseSqlite(
-                    $"Data Source={workspace.DatabasePath};Mode=ReadWriteCreate;Cache=Shared",
-                    sqlite => sqlite.MigrationsAssembly(typeof(SharpSenseDbContext).Assembly.FullName));
-            });
+        services.AddDbContextFactory<SharpSenseDbContext>((serviceProvider, options) =>
+        {
+            var workspace = serviceProvider.GetRequiredService<IRepositoryWorkspace>();
+            options.UseSqlite(
+                $"Data Source={workspace.DatabasePath};Mode=ReadWriteCreate;Cache=Shared",
+                sqlite => sqlite.MigrationsAssembly(typeof(SharpSenseDbContext).Assembly.FullName));
+        });
 
         return services.BuildServiceProvider();
     }
@@ -145,7 +156,8 @@ public sealed class PersistenceServiceCollectionExtensionsTests
         var dbContextFactory = serviceProvider.GetRequiredService<IDbContextFactory<SharpSenseDbContext>>();
         await using var dbContext = await dbContextFactory.CreateDbContextAsync(ct);
 
-        return dbContext.GetService<IMigrationsAssembly>().Migrations.Keys
+        return dbContext.GetService<IMigrationsAssembly>()
+            .Migrations.Keys
             .OrderBy(static migrationId => migrationId, StringComparer.Ordinal)
             .ToArray();
     }
@@ -155,32 +167,34 @@ public sealed class PersistenceServiceCollectionExtensionsTests
         bool includeMigrationHistory,
         CancellationToken ct)
     {
-        await using var connection = new SqliteConnection($"Data Source={databasePath};Mode=ReadWriteCreate;Cache=Shared");
+        await using var connection =
+            new SqliteConnection($"Data Source={databasePath};Mode=ReadWriteCreate;Cache=Shared");
         await connection.OpenAsync(ct);
 
         using var command = connection.CreateCommand();
         command.CommandText = includeMigrationHistory
             ? """
-                CREATE TABLE "__EFMigrationsHistory" (
-                    "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-                    "ProductVersion" TEXT NOT NULL
-                );
-                INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-                VALUES ('20260426022637_Initial', '10.0.6');
-                CREATE TABLE "CodeNodes" (
-                    "Id" TEXT NOT NULL CONSTRAINT "PK_CodeNodes" PRIMARY KEY,
-                    "RelativeFilePath" TEXT NOT NULL
-                );
-                """
+              CREATE TABLE "__EFMigrationsHistory" (
+                  "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
+                  "ProductVersion" TEXT NOT NULL
+              );
+              INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+              VALUES ('20260426022637_Initial', '10.0.6');
+              CREATE TABLE "CodeNodes" (
+                  "Id" TEXT NOT NULL CONSTRAINT "PK_CodeNodes" PRIMARY KEY,
+                  "RelativeFilePath" TEXT NOT NULL
+              );
+              """
             : """
-                CREATE TABLE "CodeNodes" (
-                    "Id" TEXT NOT NULL CONSTRAINT "PK_CodeNodes" PRIMARY KEY,
-                    "RelativeFilePath" TEXT NOT NULL
-                );
-                """;
+              CREATE TABLE "CodeNodes" (
+                  "Id" TEXT NOT NULL CONSTRAINT "PK_CodeNodes" PRIMARY KEY,
+                  "RelativeFilePath" TEXT NOT NULL
+              );
+              """;
 
         await command.ExecuteNonQueryAsync(ct);
-        command.CommandText = "CREATE TABLE MemoryNodes (Content TEXT NOT NULL); INSERT INTO MemoryNodes VALUES ('Irreplaceable authored context');";
+        command.CommandText =
+            "CREATE TABLE MemoryNodes (Content TEXT NOT NULL); INSERT INTO MemoryNodes VALUES ('Irreplaceable authored context');";
         await command.ExecuteNonQueryAsync(ct);
     }
 

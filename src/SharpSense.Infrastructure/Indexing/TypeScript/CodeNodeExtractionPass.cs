@@ -134,7 +134,8 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
 
             foreach (var binding in TypeScriptSyntax.ReadImports(import))
             {
-                bindings[binding.LocalName] = (source, binding.IsNamespaceImport ? null : binding.ExportName ?? "default");
+                bindings[binding.LocalName] =
+                    (source, binding.IsNamespaceImport ? null : binding.ExportName ?? "default");
             }
         }
 
@@ -161,7 +162,9 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
                     yield return new(
                         name,
                         variable,
-                        variable.Initializer is { } value && IsFunction(value) ? FunctionKind(file, name, value, ct) : NodeType.Field);
+                        variable.Initializer is { } value && IsFunction(value)
+                            ? FunctionKind(file, name, value, ct)
+                            : NodeType.Field);
                 }
 
                 continue;
@@ -207,7 +210,8 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
             var kind = member switch
             {
                 MethodDeclaration or MethodSignature or ConstructorDeclaration => NodeType.Method,
-                PropertyDeclaration or PropertySignature or GetAccessorDeclaration or SetAccessorDeclaration => NodeType.Property,
+                PropertyDeclaration or PropertySignature or GetAccessorDeclaration or SetAccessorDeclaration => NodeType
+                    .Property,
                 EnumMember { Initializer: not null } => NodeType.Field,
                 _ => (NodeType?)null
             };
@@ -249,7 +253,8 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
     {
         var path = file.DiscoveredFile.RelativeFilePath;
         var projectId = context.ProjectIdByFilePath.GetValueOrDefault(path);
-        var id = TypeScriptNodeIdentity.CreateCanonicalId(path, name) + (memberKind is null ? string.Empty : $":{memberKind}");
+        var id = TypeScriptNodeIdentity.CreateCanonicalId(path, name) +
+            (memberKind is null ? string.Empty : $":{memberKind}");
         var hasExisting = context.CodeNodeIndexes.TryGetValue(id, out var existingIndex);
         if (hasExisting)
         {
@@ -373,6 +378,7 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
             case Identifier { Text: { } text } when !string.IsNullOrWhiteSpace(text):
                 names.Add(text);
                 break;
+
             case ObjectBindingPattern { Elements: { } elements }:
                 foreach (var element in elements.OfType<BindingElement>())
                 {
@@ -387,6 +393,7 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
                 }
 
                 break;
+
             case ArrayBindingPattern { Elements: { } elements }:
                 foreach (var element in elements.OfType<BindingElement>())
                 {
@@ -456,17 +463,23 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         }
         else
         {
-            var alias = export.ExportClause is NamespaceExport namespaceExport ? TypeScriptSyntax.GetName(namespaceExport.Name) : null;
+            var alias = export.ExportClause is NamespaceExport namespaceExport
+                ? TypeScriptSyntax.GetName(namespaceExport.Name)
+                : null;
             context.ReExports.Add(new(path, source, null, alias));
         }
     }
 
-    private static NodeType FunctionKind(TypeScriptParsedFile file, string name, INode node, CancellationToken ct)
+    private static NodeType FunctionKind(
+        TypeScriptParsedFile file,
+        string name,
+        INode node,
+        CancellationToken ct)
         => file.DiscoveredFile.RelativeFilePath.EndsWith(".tsx", StringComparison.OrdinalIgnoreCase) &&
-           (name == "default" || name.Length > 0 && char.IsUpper(name[0])) &&
-           node.DescendantsAndSelf(ct).Any(child => child is JsxElement or JsxSelfClosingElement or JsxFragment)
-            ? NodeType.Component
-            : NodeType.Method;
+            (name == "default" || name.Length > 0 && char.IsUpper(name[0])) &&
+            node.DescendantsAndSelf(ct).Any(child => child is JsxElement or JsxSelfClosingElement or JsxFragment)
+                ? NodeType.Component
+                : NodeType.Method;
 
     private static bool IsFunction(INode node) => node is ArrowFunction or FunctionExpression or FunctionDeclaration;
 
@@ -483,5 +496,8 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         return TypeScriptSyntax.HasBody(candidate) || !TypeScriptSyntax.HasBody(existing);
     }
 
-    private sealed record Declaration(string Name, INode Node, NodeType Kind);
+    private sealed record Declaration(
+        string Name,
+        INode Node,
+        NodeType Kind);
 }

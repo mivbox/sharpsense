@@ -5,9 +5,9 @@ public class JsxOpeningElement(
     NodeArray<ITypeNode>? typeArguments,
     JsxAttributes attributes)
     : ExpressionBase(SyntaxKind.JsxOpeningElement),
-    IJsxOpeningLikeElement,
-    IJsxHasTagName,
-    IGetRestChildren
+      IJsxOpeningLikeElement,
+      IJsxHasTagName,
+      IGetRestChildren
 {
     public IJsxTagNameExpression TagName { get; } = tagName;
 

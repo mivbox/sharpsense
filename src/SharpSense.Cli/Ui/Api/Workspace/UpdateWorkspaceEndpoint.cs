@@ -30,9 +30,10 @@ internal static class UpdateWorkspaceEndpoint
 
         return coordinator.UpdateWhileIdle(
             workspaceId,
-            () => WorkspaceSummaryMapper.Map(catalog.Update(
-                workspaceId.ToString(),
-                request.Name,
-                request.Sources)));
+            () => WorkspaceSummaryMapper.Map(
+                catalog.Update(
+                    workspaceId.ToString(),
+                    request.Name,
+                    request.Sources)));
     }
 }

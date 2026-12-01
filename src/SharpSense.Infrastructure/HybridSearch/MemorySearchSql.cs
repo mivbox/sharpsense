@@ -32,12 +32,12 @@ internal static class MemorySearchSql
 
         return $$"""
 
-              AND EXISTS (
-                  SELECT 1
-                  FROM json_each({{tagsJsonColumn}}) AS tag
-                  WHERE lower(CAST(tag.value AS TEXT)) IN ({{string.Join(", ", parameterNames)}})
-              )
-            """;
+                   AND EXISTS (
+                       SELECT 1
+                       FROM json_each({{tagsJsonColumn}}) AS tag
+                       WHERE lower(CAST(tag.value AS TEXT)) IN ({{string.Join(", ", parameterNames)}})
+                   )
+                 """;
     }
 
     /// <summary>

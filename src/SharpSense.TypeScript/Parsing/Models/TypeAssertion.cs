@@ -5,7 +5,7 @@ public class TypeAssertion(ITypeNode type, IExpression expression)
 {
     public ITypeNode Type { get; } = type;
 
-    public /*UnaryExpression*/IExpression Expression { get; } = expression;
+    public /*UnaryExpression*/ IExpression Expression { get; } = expression;
 
     public IEnumerable<INode?> GetRestChildren()
     {

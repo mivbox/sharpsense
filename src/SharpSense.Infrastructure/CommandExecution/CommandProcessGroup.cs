@@ -31,7 +31,11 @@ internal sealed class CommandProcessGroup
                 Basic = new NativeMethods.BasicLimits { Flags = 0x2000 } // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             };
             if (job.IsInvalid ||
-                !NativeMethods.SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf<NativeMethods.ExtendedLimits>()) ||
+                !NativeMethods.SetInformationJobObject(
+                    job,
+                    9,
+                    ref limits,
+                    Marshal.SizeOf<NativeMethods.ExtendedLimits>()) ||
                 !NativeMethods.AssignProcessToJobObject(job, NativeMethods.GetCurrentProcess()))
             {
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
@@ -82,7 +86,11 @@ internal sealed class CommandProcessGroup
 
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool SetInformationJobObject(SafeFileHandle job, int informationClass, ref ExtendedLimits information, int length);
+        internal static extern bool SetInformationJobObject(
+            SafeFileHandle job,
+            int informationClass,
+            ref ExtendedLimits information,
+            int length);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

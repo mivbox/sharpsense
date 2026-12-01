@@ -9,20 +9,19 @@ public class MethodDeclaration(
     NodeArray<ParameterDeclaration> parameters,
     ITypeNode type,
     Block body)
-
     : FunctionLikeDeclarationBase(
-        SyntaxKind.MethodDeclaration,
-        name,
-        typeParameters,
-        parameters,
-        type,
-        asteriskToken: asteriskToken,
-        questionToken: questionToken,
-        body: body),
-    IMethodOrAccessorDeclaration,
-    IObjectLiteralElementLike,
-    IHasModifiers,
-    IHasDecorators
+          SyntaxKind.MethodDeclaration,
+          name,
+          typeParameters,
+          parameters,
+          type,
+          asteriskToken: asteriskToken,
+          questionToken: questionToken,
+          body: body),
+      IMethodOrAccessorDeclaration,
+      IObjectLiteralElementLike,
+      IHasModifiers,
+      IHasDecorators
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 }

@@ -30,10 +30,9 @@ internal sealed class RepositoryWorkspace : IRepositoryWorkspace
 
     public string ToRepositoryRelativePath(string? filePath) =>
         !TryToRepositoryRelativePath(filePath, out var relativePath)
-        ?
-            throw new InvalidOperationException($"File path '{filePath}' must be located under repository root '{RootPath}'.")
-        :
-            relativePath;
+            ? throw new InvalidOperationException(
+                $"File path '{filePath}' must be located under repository root '{RootPath}'.")
+            : relativePath;
 
     public string GetRequiredTargetDirectoryPath(string targetPath)
     {
@@ -44,8 +43,9 @@ internal sealed class RepositoryWorkspace : IRepositoryWorkspace
             return absoluteTargetPath;
         }
 
-        return _fileSystem.Path.GetDirectoryName(absoluteTargetPath)
-            ?? throw new InvalidOperationException($"Unable to determine the target directory for '{absoluteTargetPath}'.");
+        return _fileSystem.Path.GetDirectoryName(absoluteTargetPath) ??
+            throw new InvalidOperationException(
+                $"Unable to determine the target directory for '{absoluteTargetPath}'.");
     }
 
     public bool TryToRepositoryRelativePath(string? filePath, out string relativePath)
@@ -90,9 +90,9 @@ internal sealed class RepositoryWorkspace : IRepositoryWorkspace
             _fileSystem);
         var comparison = FileSystemPaths.Comparison;
         var rootPathWithSeparator = RootPath.EndsWith(Path.DirectorySeparatorChar) ||
-                                    RootPath.EndsWith(Path.AltDirectorySeparatorChar)
-            ? RootPath
-            : RootPath + Path.DirectorySeparatorChar;
+            RootPath.EndsWith(Path.AltDirectorySeparatorChar)
+                ? RootPath
+                : RootPath + Path.DirectorySeparatorChar;
 
         return string.Equals(RootPath, absolutePath, comparison) ||
             absolutePath.StartsWith(rootPathWithSeparator, comparison);
@@ -115,11 +115,11 @@ internal sealed class RepositoryWorkspace : IRepositoryWorkspace
 
         if (!IsSameOrSubPath(absoluteTargetPath))
         {
-            throw new InvalidOperationException($"Target path '{absoluteTargetPath}' must be located under repository root '{RootPath}'.");
+            throw new InvalidOperationException(
+                $"Target path '{absoluteTargetPath}' must be located under repository root '{RootPath}'.");
         }
 
-        if (!_fileSystem.File.Exists(absoluteTargetPath) &&
-            !_fileSystem.Directory.Exists(absoluteTargetPath))
+        if (!_fileSystem.File.Exists(absoluteTargetPath) && !_fileSystem.Directory.Exists(absoluteTargetPath))
         {
             throw new FileNotFoundException(
                 $"Target path '{absoluteTargetPath}' was not found.",
@@ -169,14 +169,12 @@ internal sealed class RepositoryWorkspace : IRepositoryWorkspace
         string path,
         IFileSystem fileSystem)
     {
-        if (fileSystem.Directory.Exists(path) &&
-            fileSystem.DirectoryInfo.New(path) is FileSystemInfoBase directoryInfo)
+        if (fileSystem.Directory.Exists(path) && fileSystem.DirectoryInfo.New(path) is FileSystemInfoBase directoryInfo)
         {
             return TryResolveLinkTarget(directoryInfo, fileSystem);
         }
 
-        if (fileSystem.File.Exists(path) &&
-            fileSystem.FileInfo.New(path) is FileSystemInfoBase fileInfo)
+        if (fileSystem.File.Exists(path) && fileSystem.FileInfo.New(path) is FileSystemInfoBase fileInfo)
         {
             return TryResolveLinkTarget(fileInfo, fileSystem);
         }

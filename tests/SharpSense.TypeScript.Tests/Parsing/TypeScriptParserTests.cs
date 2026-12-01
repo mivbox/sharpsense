@@ -40,7 +40,8 @@ public sealed class TypeScriptParserTests
             .DescendantsAndSelf(TestContext.Current.CancellationToken)
             .OfType<JsxElement>()
             .Should()
-            .ContainSingle().Subject;
+            .ContainSingle()
+            .Subject;
         tree.GetText(element).Should().Be("<div>😀 A & B &amp; C</div>");
         element.Parent.Should().BeOfType<ArrowFunction>();
     }
@@ -48,13 +49,17 @@ public sealed class TypeScriptParserTests
     [Fact]
     public void WhenStringUsesExtendedUnicodeEscape_ThenDecodesTheCodePoint()
     {
-        var tree = TypeScriptParser.Parse("unicode.ts", "const value = '\\u{1f600}';", TestContext.Current.CancellationToken);
+        var tree = TypeScriptParser.Parse(
+            "unicode.ts",
+            "const value = '\\u{1f600}';",
+            TestContext.Current.CancellationToken);
 
         var literal = tree.Root
             .DescendantsAndSelf(TestContext.Current.CancellationToken)
             .OfType<StringLiteral>()
             .Should()
-            .ContainSingle().Subject;
+            .ContainSingle()
+            .Subject;
 
         tree.Diagnostics.Should().BeEmpty();
         literal.Text.Should().Be("😀");
@@ -73,13 +78,17 @@ public sealed class TypeScriptParserTests
             .Equal(
                 source.IndexOf(';'),
                 source.LastIndexOf(';'));
-        tree.Diagnostics.Should().OnlyContain(diagnostic => diagnostic.Code == 1109 && diagnostic.Message == "Expression expected.");
+        tree.Diagnostics.Should()
+            .OnlyContain(diagnostic => diagnostic.Code == 1109 && diagnostic.Message == "Expression expected.");
     }
 
     [Fact]
     public void WhenVarianceModifiersAreReversed_ThenReportsTheirOrder()
     {
-        var tree = TypeScriptParser.Parse("broken.ts", "export type Bad<out in T> = T;", TestContext.Current.CancellationToken);
+        var tree = TypeScriptParser.Parse(
+            "broken.ts",
+            "export type Bad<out in T> = T;",
+            TestContext.Current.CancellationToken);
 
         var diagnostic = tree.Diagnostics.Should().ContainSingle().Subject;
         diagnostic.Code.Should().Be(1029);
@@ -101,9 +110,11 @@ public sealed class TypeScriptParserTests
         export.ModuleSpecifier.Should().BeOfType<StringLiteral>().Which.Text.Should().Be("./model");
         export.ExportClause
             .Should()
-            .BeOfType<NamespaceExport>().Which.Name
+            .BeOfType<NamespaceExport>()
+            .Which.Name
             .Should()
-            .BeOfType<Identifier>().Which.Text
+            .BeOfType<Identifier>()
+            .Which.Text
             .Should()
             .Be("models");
     }
@@ -122,9 +133,11 @@ public sealed class TypeScriptParserTests
         clause.IsTypeOnly.Should().BeTrue();
         var specifier = clause.NamedBindings
             .Should()
-            .BeOfType<NamedImports>().Subject.Elements
+            .BeOfType<NamedImports>()
+            .Subject.Elements
             .Should()
-            .ContainSingle().Subject;
+            .ContainSingle()
+            .Subject;
         specifier.Name!.Text.Should().Be("LocalModel");
         specifier.PropertyName.Should().BeOfType<Identifier>().Which.Text.Should().Be("Model");
     }
@@ -134,20 +147,30 @@ public sealed class TypeScriptParserTests
     [InlineData("broken.ts", "export type * from ;", 1109)]
     [InlineData("broken.ts", "const value = '\\uQ';", 1125)]
     [InlineData("broken.tsx", "export const View = () => <div>A & B;", 17008)]
-    public void WhenMalformedSource_ThenReportsASpecificDiagnostic(string fileName, string source, int code)
+    public void WhenMalformedSource_ThenReportsASpecificDiagnostic(
+        string fileName,
+        string source,
+        int code)
     {
         var tree = TypeScriptParser.Parse(fileName, source, TestContext.Current.CancellationToken);
 
         tree.HasErrors.Should().BeTrue();
         tree.Diagnostics.Should().Contain(diagnostic => diagnostic.Code == code);
-        tree.Diagnostics.Should().OnlyContain(diagnostic => diagnostic.Line >= 1 && diagnostic.Column >= 1 && diagnostic.Message.Length > 0);
+        tree.Diagnostics.Should()
+            .OnlyContain(diagnostic => diagnostic.Line >= 1 && diagnostic.Column >= 1 && diagnostic.Message.Length > 0);
     }
 
     [Fact]
     public void WhenParsingAfterFailure_ThenEarlierDiagnosticsRemainAndTheNextTreeIsValid()
     {
-        var broken = TypeScriptParser.Parse("broken.ts", "export interface Model {", TestContext.Current.CancellationToken);
-        var valid = TypeScriptParser.Parse("valid.ts", "export const value = 1;", TestContext.Current.CancellationToken);
+        var broken = TypeScriptParser.Parse(
+            "broken.ts",
+            "export interface Model {",
+            TestContext.Current.CancellationToken);
+        var valid = TypeScriptParser.Parse(
+            "valid.ts",
+            "export const value = 1;",
+            TestContext.Current.CancellationToken);
 
         valid.Diagnostics.Should().BeEmpty();
         broken.Diagnostics.Should().ContainSingle().Which.Message.Should().Be("'}' expected.");
@@ -158,22 +181,26 @@ public sealed class TypeScriptParserTests
     [Fact]
     public async Task WhenParsingConcurrentFiles_ThenKeepsSourcesAndDiagnosticsIsolated()
     {
-        var trees = await Task.WhenAll(Enumerable.Range(0, 24).Select(index => Task.Run(
-            () => TypeScriptParser.Parse(
-                $"file{index}.ts",
-                $"export const value{index} = {index};",
-                TestContext.Current.CancellationToken),
-            TestContext.Current.CancellationToken)));
+        var trees = await Task.WhenAll(
+            Enumerable.Range(0, 24)
+                .Select(index => Task.Run(
+                    () => TypeScriptParser.Parse(
+                        $"file{index}.ts",
+                        $"export const value{index} = {index};",
+                        TestContext.Current.CancellationToken),
+                    TestContext.Current.CancellationToken)));
 
         for (var index = 0; index < trees.Length; index++)
         {
             trees[index].Diagnostics.Should().BeEmpty();
             trees[index].Root.FileName.Should().Be($"file{index}.ts");
-            var declaration = trees[index].Root
+            var declaration = trees[index]
+                .Root
                 .DescendantsAndSelf(TestContext.Current.CancellationToken)
                 .OfType<VariableDeclaration>()
                 .Should()
-                .ContainSingle().Subject;
+                .ContainSingle()
+                .Subject;
             declaration.Name.Should().BeOfType<Identifier>().Which.Text.Should().Be($"value{index}");
         }
     }
@@ -188,11 +215,13 @@ public sealed class TypeScriptParserTests
 
         action
             .Should()
-            .ThrowExactly<OperationCanceledException>().Which.CancellationToken
+            .ThrowExactly<OperationCanceledException>()
+            .Which.CancellationToken
             .Should()
             .Be(cancellation.Token);
         TypeScriptParser
-            .Parse("source.ts", "export const value = 1;", TestContext.Current.CancellationToken).HasErrors
+            .Parse("source.ts", "export const value = 1;", TestContext.Current.CancellationToken)
+            .HasErrors
             .Should()
             .BeFalse();
     }

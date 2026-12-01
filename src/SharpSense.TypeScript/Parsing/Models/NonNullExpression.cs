@@ -1,9 +1,8 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class NonNullExpression(IExpression expression)
-    :
-    LeftHandSideExpressionBase(SyntaxKind.NonNullExpression),
-    IGetRestChildren
+    : LeftHandSideExpressionBase(SyntaxKind.NonNullExpression),
+      IGetRestChildren
 {
     public IExpression Expression { get; } = expression;
 

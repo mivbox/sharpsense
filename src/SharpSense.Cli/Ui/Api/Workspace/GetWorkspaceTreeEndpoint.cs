@@ -23,6 +23,6 @@ internal static class GetWorkspaceTreeEndpoint
         string? path,
         IQueryHandler<GetWorkspaceTreeQuery, WorkspaceTreeResult> handler,
         CancellationToken ct) => await handler.Handle(
-            new GetWorkspaceTreeQuery(string.IsNullOrWhiteSpace(path) ? "/" : path),
-            ct);
+        new GetWorkspaceTreeQuery(string.IsNullOrWhiteSpace(path) ? "/" : path),
+        ct);
 }

@@ -56,23 +56,22 @@ internal sealed class MsBuildDiagnosticLog : IDisposable
             using var stream = File.OpenRead(path);
             // Roslyn's external build host may run a newer installed SDK (writing a higher
             // binlog format version) than the MSBuild version registered in this process.
-            var events = new BinaryLogReplayEventSource
-            {
-                AllowForwardCompatibility = true
-            };
+            var events = new BinaryLogReplayEventSource { AllowForwardCompatibility = true };
             events.RecoverableReadError += readError => _logger.Debug(
                 "Skipped forward-compatible MSBuild binlog record ({ErrorType}/{RecordKind}): {Message}",
                 readError.ErrorType,
                 readError.RecordKind,
                 readError.GetFormattedMessage());
-            events.WarningRaised += (_, warning) => warnings.Add(new MsBuildMessage(
-                warning.ProjectFile,
-                warning.Code,
-                warning.Message));
-            events.ErrorRaised += (_, error) => errors.Add(new MsBuildMessage(
-                error.ProjectFile,
-                error.Code,
-                error.Message));
+            events.WarningRaised += (_, warning) => warnings.Add(
+                new MsBuildMessage(
+                    warning.ProjectFile,
+                    warning.Code,
+                    warning.Message));
+            events.ErrorRaised += (_, error) => errors.Add(
+                new MsBuildMessage(
+                    error.ProjectFile,
+                    error.Code,
+                    error.Message));
             events.Replay(stream, ct);
         }
 

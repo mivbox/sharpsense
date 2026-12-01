@@ -29,22 +29,23 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
                 await console.Live(Render())
                     .AutoClear(true)
                     .StartAsync(async context =>
-                {
-                    var operation = Task.Run(action);
-                    try
                     {
-                        while (!operation.IsCompleted)
+                        var operation = Task.Run(action);
+                        try
+                        {
+                            while (!operation.IsCompleted)
+                            {
+                                context.UpdateTarget(Render());
+                                await Task.WhenAny(operation, Task.Delay(120));
+                            }
+
+                            await operation;
+                        }
+                        finally
                         {
                             context.UpdateTarget(Render());
-                            await Task.WhenAny(operation, Task.Delay(120));
                         }
-                        await operation;
-                    }
-                    finally
-                    {
-                        context.UpdateTarget(Render());
-                    }
-                });
+                    });
             }
             finally
             {
@@ -62,6 +63,7 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
                     WriteMilestone(final: false);
                     await Task.WhenAny(operation, Task.Delay(150));
                 }
+
                 await operation;
             }
             finally
@@ -79,6 +81,7 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
         {
             status += $" · {phase}";
         }
+
         var table = new Table().Expand()
             .AddColumn("Language")
             .AddColumn("Source")
@@ -92,9 +95,11 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
                 {
                     activity += $" ({source.CompletedItems ?? 0}/{source.TotalItems})";
                 }
+
                 table.AddRow(source.Kind.ToString(), Markup.Escape(source.Path), Markup.Escape(activity));
             }
         }
+
         var rows = new List<IRenderable>
         {
             new Markup($"[bold]{Markup.Escape(status)}[/]  [grey]{_elapsed.Elapsed:hh\\:mm\\:ss}[/]"),
@@ -105,10 +110,12 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
         {
             rows.Add(new Text($"{snapshot.CompletedItems ?? 0}/{snapshot.TotalItems} items"));
         }
+
         if (snapshot?.LastCommittedSummary is { } summary)
         {
             rows.Add(new Text(DescribeSummary(summary)));
         }
+
         if (snapshot?.Diagnostics.Count > 0)
         {
             rows.Add(new Text(string.Join(Environment.NewLine, snapshot.Diagnostics.Take(3))));
@@ -128,11 +135,13 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
             console.WriteLine(message);
             _lastMilestone = message;
         }
+
         if (snapshot?.State == "completed" && snapshot.Summary is { } summary && _lastSummary != snapshot.OperationId)
         {
             console.WriteLine(DescribeSummary(summary));
             _lastSummary = snapshot.OperationId;
         }
+
         if (final && snapshot is not null)
         {
             foreach (var diagnostic in snapshot.Diagnostics)

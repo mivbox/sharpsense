@@ -88,11 +88,13 @@ internal sealed class DoctorCommand : AbstractAsyncCommand<DoctorCommand.Setting
             }
         }
 
-        output.AppendLine($"Graph: {report.Graph.CodeNodeCount} symbols, {report.Graph.FileCount} files, {report.Graph.EdgeCount} relationships, {report.Graph.MemoryCount} memories.");
+        output.AppendLine(
+            $"Graph: {report.Graph.CodeNodeCount} symbols, {report.Graph.FileCount} files, {report.Graph.EdgeCount} relationships, {report.Graph.MemoryCount} memories.");
         output.AppendLine($"Embeddings: {report.Graph.EmbeddedNodeCount}/{report.Graph.CodeNodeCount} symbols.");
-        output.AppendLine(report.Graph.LastSuccessfulIndex is { } success
-            ? $"Last successful index: {success.CompletedAt:O} ({success.DurationMs:N0} ms)."
-            : "Last successful index: not recorded.");
+        output.AppendLine(
+            report.Graph.LastSuccessfulIndex is { } success
+                ? $"Last successful index: {success.CompletedAt:O} ({success.DurationMs:N0} ms)."
+                : "Last successful index: not recorded.");
 
         if (report.Graph.LastAttempt is { } attempt)
         {

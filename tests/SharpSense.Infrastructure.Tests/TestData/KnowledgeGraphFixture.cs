@@ -35,7 +35,10 @@ internal static class KnowledgeGraphFixture
     public const string TargetFullyQualifiedName = "Fixture.App.MessageProvider.GetMessage()";
     public const string DirectCallerFullyQualifiedName = "Fixture.App.MessageConsumer.Render()";
     public const string TransitiveCallerFullyQualifiedName = "Fixture.App.HttpEndpoint.Handle()";
-    public const string ServiceRegistrationCallerFullyQualifiedName = "Fixture.App.ServiceRegistration.Configure(IServiceCollection)";
+
+    public const string ServiceRegistrationCallerFullyQualifiedName =
+        "Fixture.App.ServiceRegistration.Configure(IServiceCollection)";
+
     public const string FormatterFullyQualifiedName = "Fixture.App.MessageFormatter.Format(string)";
     public const string MessageFullyQualifiedName = "Fixture.Core.Message";
     public const string MessageProviderTypeFullyQualifiedName = "Fixture.App.MessageProvider";
@@ -71,12 +74,13 @@ internal static class KnowledgeGraphFixture
                 NodeType = nodeType
             })
             .ToArray();
-        context.GraphNodes.AddRange(nodes.Select(node => new GraphNodeRecord
-        {
-            Id = node.Id,
-            CanonicalId = $"code:sharpsense:{node.Id}",
-            Kind = GraphNodeKind.Code
-        }));
+        context.GraphNodes.AddRange(
+            nodes.Select(node => new GraphNodeRecord
+            {
+                Id = node.Id,
+                CanonicalId = $"code:sharpsense:{node.Id}",
+                Kind = GraphNodeKind.Code
+            }));
         context.CodeNodes.AddRange(nodes);
 
         await context.SaveChangesAsync(ct);
@@ -518,7 +522,8 @@ internal static class KnowledgeGraphFixture
         }
 
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='CodeNodeSearch');";
+        command.CommandText =
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='CodeNodeSearch');";
         var result = await command.ExecuteScalarAsync(ct);
 
         return Convert.ToInt32(result, System.Globalization.CultureInfo.InvariantCulture) == 1;

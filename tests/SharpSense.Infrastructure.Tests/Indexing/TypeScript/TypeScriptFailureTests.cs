@@ -138,7 +138,9 @@ public sealed class TypeScriptFailureTests
         var pass = new Mock<ITypeScriptExtractionPass>(MockBehavior.Strict);
         var extractor = CreateExtractor(CreateFiles(), pass.Object);
 
-        var action = () => extractor.Extract(new(Absolute("/repo"), progress.Object), TestContext.Current.CancellationToken);
+        var action = () => extractor.Extract(
+            new(Absolute("/repo"), progress.Object),
+            TestContext.Current.CancellationToken);
 
         var failure = await action.Should().ThrowExactlyAsync<IOException>();
         failure.Which.Should().BeSameAs(exception);
@@ -179,10 +181,7 @@ public sealed class TypeScriptFailureTests
 
     private static MockFileSystem CreateFiles()
         => new(
-            new Dictionary<string, MockFileData>
-            {
-                [Absolute("/repo/app.ts")] = new("export const value = 1;")
-            },
+            new Dictionary<string, MockFileData> { [Absolute("/repo/app.ts")] = new("export const value = 1;") },
             Absolute("/repo"));
 
     private static TypeScriptLanguageExtractor CreateExtractor(

@@ -24,13 +24,15 @@ public static class MemoryServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddTransient<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>, AttachMemoryCommandHandler>();
+        services
+            .TryAddTransient<ICommandHandler<AttachMemoryCommand, Result<MemoryNode>>, AttachMemoryCommandHandler>();
         services.TryAddTransient<ICommandHandler<DeleteMemoryCommand, Result>, DeleteMemoryCommandHandler>();
         services
             .TryAddTransient<IQueryHandler<GetNodeMemoriesQuery, Result<MemoryNode[]>>, GetNodeMemoriesQueryHandler>();
         services.TryAddTransient<IQueryHandler<GetMemoryQuery, Result<MemoryNode>>, GetMemoryQueryHandler>();
         services
-            .TryAddTransient<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>, GetMemoriesQueryHandler>();
+            .TryAddTransient<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>,
+                GetMemoriesQueryHandler>();
         services
             .TryAddTransient<IQueryHandler<ListMemoriesQuery, Result<ListMemoriesResult>>, ListMemoriesQueryHandler>();
 

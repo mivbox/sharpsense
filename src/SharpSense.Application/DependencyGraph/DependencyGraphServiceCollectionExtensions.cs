@@ -12,10 +12,13 @@ public static class DependencyGraphServiceCollectionExtensions
     public static IServiceCollection AddDependencyGraph(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddTransient<IQueryHandler<GetGraphNodesPageQuery, GraphNodesPage>, GetGraphNodesPageQueryHandler>();
-        services.TryAddTransient<IQueryHandler<GetGraphEdgesPageQuery, GraphEdgesPage>, GetGraphEdgesPageQueryHandler>();
         services
-            .TryAddTransient<IQueryHandler<GetGraphNodeConnectionsQuery, GraphNodeConnectionsPage>, GetGraphNodeConnectionsQueryHandler>();
+            .TryAddTransient<IQueryHandler<GetGraphNodesPageQuery, GraphNodesPage>, GetGraphNodesPageQueryHandler>();
+        services
+            .TryAddTransient<IQueryHandler<GetGraphEdgesPageQuery, GraphEdgesPage>, GetGraphEdgesPageQueryHandler>();
+        services
+            .TryAddTransient<IQueryHandler<GetGraphNodeConnectionsQuery, GraphNodeConnectionsPage>,
+                GetGraphNodeConnectionsQueryHandler>();
 
         return services;
     }

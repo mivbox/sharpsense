@@ -39,7 +39,8 @@ internal sealed class IndexWorkspaceCommandHandler(
 
         if (_options.WorkspaceSources.Count == 0)
         {
-            analysis?.Failed("Workspace has no selected sources. Add projects, TypeScript sources, or documentation before indexing.");
+            analysis?.Failed(
+                "Workspace has no selected sources. Add projects, TypeScript sources, or documentation before indexing.");
 
             return Result.Fail(
                 new ServiceError(
@@ -82,10 +83,11 @@ internal sealed class IndexWorkspaceCommandHandler(
                 ct.ThrowIfCancellationRequested();
                 trace.SetError();
                 run.Failed(extractionResult.Errors);
-                analysis?.Failed(string.Join(
-                    Environment.NewLine,
-                    extractionResult.Errors.Take(20)
-                        .Select(error => error.Message)));
+                analysis?.Failed(
+                    string.Join(
+                        Environment.NewLine,
+                        extractionResult.Errors.Take(20)
+                            .Select(error => error.Message)));
 
                 return Result.Fail(extractionResult.Errors);
             }
@@ -95,7 +97,8 @@ internal sealed class IndexWorkspaceCommandHandler(
             run.Extracted(extractedNodes);
             analysis?.Diagnostics(extractedNodes.Diagnostics);
             var projectCount = extractedNodes.Projects.Count;
-            var documentNodeCount = extractedNodes.CodeNodes.Count(static codeNode => codeNode.NodeType == NodeType.Document);
+            var documentNodeCount =
+                extractedNodes.CodeNodes.Count(static codeNode => codeNode.NodeType == NodeType.Document);
 
             extractActivity.AddTag("index.project.count", extractedNodes.Projects.Count);
             extractActivity.AddTag("index.code_node.count", extractedNodes.CodeNodes.Count);

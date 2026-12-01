@@ -5,9 +5,9 @@ public class JsxFragment(
     NodeArray<IJsxChild> children,
     JsxClosingFragment closingFragment)
     : PrimaryExpressionBase(SyntaxKind.JsxFragment),
-    IJsxElementOrSelfClosingOrFragment,
-    IJsxAttributeValue,
-    IGetRestChildren
+      IJsxElementOrSelfClosingOrFragment,
+      IJsxAttributeValue,
+      IGetRestChildren
 {
     public JsxOpeningFragment OpeningFragment { get; } = openingFragment;
 

@@ -2,15 +2,15 @@ namespace SharpSense.TypeScript.Parsing.Models;
 
 public class Identifier
     : PrimaryExpressionBase,
-    IDeclaration,
-    IJsxTagNameExpression,
-    IEntityName,
-    IPropertyName,
-    IBindingName,
-    IJsxAttributeName,
-    IHasLiteralText,
-    IModuleName,
-    IModuleExportName
+      IDeclaration,
+      IJsxTagNameExpression,
+      IEntityName,
+      IPropertyName,
+      IBindingName,
+      IJsxAttributeName,
+      IHasLiteralText,
+      IModuleName,
+      IModuleExportName
 {
     public Identifier(
         string? text,

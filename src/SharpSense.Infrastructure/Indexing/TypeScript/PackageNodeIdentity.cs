@@ -48,7 +48,6 @@ internal static class PackageNodeIdentity
         packageName = Uri.UnescapeDataString(encodedPayload[..separatorIndex]);
         exportName = Uri.UnescapeDataString(encodedPayload[(separatorIndex + 1)..]);
 
-        return !string.IsNullOrWhiteSpace(packageName) &&
-            !string.IsNullOrWhiteSpace(exportName);
+        return !string.IsNullOrWhiteSpace(packageName) && !string.IsNullOrWhiteSpace(exportName);
     }
 }

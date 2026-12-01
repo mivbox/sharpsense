@@ -6,7 +6,8 @@ namespace SharpSense.Infrastructure.Persistence;
 
 internal sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
 {
-    private const string _pragmaSql = "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;";
+    private const string _pragmaSql =
+        "PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {

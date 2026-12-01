@@ -6,8 +6,8 @@ public class ImportEqualsDeclaration(
     Identifier name,
     IModuleReference? moduleReference)
     : DeclarationStatement<Identifier>(SyntaxKind.ImportEqualsDeclaration, name),
-    IHasModifiers,
-    IGetRestChildren
+      IHasModifiers,
+      IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

@@ -8,6 +8,6 @@ internal sealed record MsBuildDiagnosticReport(
 {
     public bool IsConfirmedWarning(WorkspaceDiagnostic diagnostic)
         => diagnostic.Kind == WorkspaceDiagnosticKind.Failure &&
-           Warnings.Any(warning => warning.Matches(diagnostic)) &&
-           !Errors.Any(error => error.Matches(diagnostic));
+            Warnings.Any(warning => warning.Matches(diagnostic)) &&
+            !Errors.Any(error => error.Matches(diagnostic));
 }

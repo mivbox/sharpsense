@@ -1,7 +1,8 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class ObjectLiteralExpressionBase<T>(SyntaxKind kind, NodeArray<T> properties)
-    : Node(kind), IPrimaryExpression, IDeclaration, IGetRestChildren where T : INode
+    : Node(kind), IPrimaryExpression, IDeclaration, IGetRestChildren
+    where T : INode
 {
     public NodeArray<T> Properties { get; internal set; } = properties;
 

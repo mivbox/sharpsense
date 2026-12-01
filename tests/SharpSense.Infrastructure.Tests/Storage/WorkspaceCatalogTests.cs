@@ -56,7 +56,9 @@ public sealed class WorkspaceCatalogTests
         catalog.Create("frontend", "/repo", []);
         catalog.Create("backend", "/repo", []);
 
-        var exception = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var exception = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         exception.Message.Should().Contain("--workspace");
         exception.Message.Should().Contain("frontend");
@@ -70,7 +72,9 @@ public sealed class WorkspaceCatalogTests
         var (fileSystem, catalog) = CreateCatalog();
 
         catalog.List().Should().BeEmpty();
-        var exception = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var exception = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         exception.Message.Should().Contain("sharpsense workspace create");
         fileSystem.Directory.Exists(catalog.HomeDirectory).Should().BeFalse();
@@ -115,8 +119,10 @@ public sealed class WorkspaceCatalogTests
         catalog.Create("second", "/other", []);
 
         var exception = ((Action)(() => catalog.Merge(
-            "combined",
-            ["first", "second"]))).Should().ThrowExactly<InvalidOperationException>().Which;
+                "combined",
+                ["first", "second"]))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         exception.Message.Should().Contain("same workspace root");
         catalog.List().Count.Should().Be(2);
@@ -178,9 +184,10 @@ public sealed class WorkspaceCatalogTests
         var (fileSystem, catalog) = CreateCatalog();
 
         ((Action)(() => catalog.Create(
-            "product",
-            "/repo",
-            [new(WorkspaceSourceKind.CSharp, path)]))).Should().ThrowExactly<ArgumentException>();
+                "product",
+                "/repo",
+                [new(WorkspaceSourceKind.CSharp, path)]))).Should()
+            .ThrowExactly<ArgumentException>();
 
         fileSystem.Directory.Exists(catalog.HomeDirectory).Should().BeFalse();
     }
@@ -222,7 +229,9 @@ public sealed class WorkspaceCatalogTests
                         .ToString()));
 
         catalog.List().Should().BeEmpty();
-        var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         exception.Message.Should().Contain("ID must match");
     }
@@ -238,7 +247,9 @@ public sealed class WorkspaceCatalogTests
                 .Replace("version: 1", "version: 999"));
 
         catalog.List().Should().BeEmpty();
-        var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         exception.Message.Should().Contain("unsupported");
         exception.Message.Should().Contain(created.ConfigurationPath);
@@ -260,7 +271,9 @@ public sealed class WorkspaceCatalogTests
         var created = catalog.Create("new-workspace", "/repo", []);
         catalog.List().Count.Should().Be(2);
         created.Definition.Id.Should().NotBe(healthy.Definition.Id);
-        var error = ((Action)(() => catalog.Resolve(broken.Definition.Id.ToString()))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var error = ((Action)(() => catalog.Resolve(broken.Definition.Id.ToString()))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
         error.Message.Should().Contain(broken.ConfigurationPath);
         fileSystem.File.ReadAllText(broken.ConfigurationPath).Should().Be(invalid);
     }
@@ -274,10 +287,12 @@ public sealed class WorkspaceCatalogTests
         var streams = new Mock<IFileStreamFactory>();
         streams
             .Setup(value => value.New(It.IsAny<string>(), FileMode.Open, FileAccess.Read, It.IsAny<FileShare>()))
-            .Returns((string path, FileMode mode, FileAccess access, FileShare share) =>
+            .Returns((
+                    string path, FileMode mode,
+                    FileAccess access, FileShare share) =>
                 path == broken.ConfigurationPath
-                ? throw new UnauthorizedAccessException("Access denied.")
-                : fileSystem.FileStream.New(path, mode, access, share));
+                    ? throw new UnauthorizedAccessException("Access denied.")
+                    : fileSystem.FileStream.New(path, mode, access, share));
         var wrapper = new Mock<IFileSystem>();
         wrapper
             .SetupGet(value => value.Path)
@@ -301,7 +316,9 @@ public sealed class WorkspaceCatalogTests
 
         isolated.List().Should().ContainSingle().Which.Definition.Id.Should().Be(healthy.Definition.Id);
         isolated.ResolveById(healthy.Definition.Id).Definition.Id.Should().Be(healthy.Definition.Id);
-        var error = ((Action)(() => isolated.ResolveById(broken.Definition.Id))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var error = ((Action)(() => isolated.ResolveById(broken.Definition.Id))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
         error.Message.Should().Contain(broken.ConfigurationPath);
         error.InnerException.Should().BeOfType<UnauthorizedAccessException>();
     }
@@ -323,7 +340,9 @@ public sealed class WorkspaceCatalogTests
 
         created.Definition.WorkspaceRoot.Should().Be("/repo/frontend");
         created.Definition.Sources
-            .Select(source => source.Path).Should().Equal(["tsconfig.json", "docs/**/*.md", "docs/readme.md"]);
+            .Select(source => source.Path)
+            .Should()
+            .Equal(["tsconfig.json", "docs/**/*.md", "docs/readme.md"]);
         var updated = catalog.Update(
             created.Definition.Id.ToString(),
             "renamed",
@@ -382,9 +401,10 @@ public sealed class WorkspaceCatalogTests
         var originalYaml = fileSystem.File.ReadAllText(created.ConfigurationPath);
 
         ((Action)(() => catalog.Update(
-            "original",
-            "new-name",
-            [new(WorkspaceSourceKind.CSharp, "../outside.csproj")]))).Should().ThrowExactly<ArgumentException>();
+                "original",
+                "new-name",
+                [new(WorkspaceSourceKind.CSharp, "../outside.csproj")]))).Should()
+            .ThrowExactly<ArgumentException>();
 
         fileSystem.File.ReadAllText(created.ConfigurationPath).Should().Be(originalYaml);
         catalog.Resolve("original").Definition.Name.Should().Be("original");
@@ -405,7 +425,9 @@ public sealed class WorkspaceCatalogTests
         reloaded.Resolve(null).Definition.Id.Should().Be(second.Definition.Id);
         reloaded.Resolve("first").Definition.Id.Should().Be(first.Definition.Id);
         reloaded.Resolve(other.Definition.Id.ToString()).Definition.Id.Should().Be(other.Definition.Id);
-        fileSystem.File.ReadAllText("/home/sharpsense/default-workspace").Should().Be(second.Definition.Id.ToString("D"));
+        fileSystem.File.ReadAllText("/home/sharpsense/default-workspace")
+            .Should()
+            .Be(second.Definition.Id.ToString("D"));
         fileSystem.File.Exists(second.Workspace.DatabasePath).Should().BeFalse();
         fileSystem.AllFiles.Should().NotContain(path => path.EndsWith(".tmp", StringComparison.Ordinal));
 
@@ -553,7 +575,9 @@ public sealed class WorkspaceCatalogTests
         catalog.Create("product", "/repo", []);
         catalog.Use("product");
 
-        var error = ((Action)(() => catalog.ResolveFromDirectory(directory))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var error = ((Action)(() => catalog.ResolveFromDirectory(directory))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         error.Message.Should().Contain("No workspace matches");
         error.Message.Should().Contain("--workspace");
@@ -567,7 +591,9 @@ public sealed class WorkspaceCatalogTests
         catalog.Create("frontend", "/repo/frontend", []);
         catalog.Use("frontend");
 
-        var error = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should().ThrowExactly<InvalidOperationException>().Which;
+        var error = ((Action)(() => catalog.ResolveFromDirectory("/repo/frontend"))).Should()
+            .ThrowExactly<InvalidOperationException>()
+            .Which;
 
         error.Message.Should().Contain("product");
         error.Message.Should().Contain("frontend");
@@ -591,7 +617,9 @@ public sealed class WorkspaceCatalogTests
 
         created.Definition.WorkspaceRoot.Should().Be("/repo");
         created.Definition.Sources
-            .Select(source => source.Path).Should().Equal("backend/Orders.csproj", "frontend/tsconfig.json");
+            .Select(source => source.Path)
+            .Should()
+            .Equal("backend/Orders.csproj", "frontend/tsconfig.json");
         catalog.ResolveFromDirectory("/repo/backend").Definition.Id.Should().Be(created.Definition.Id);
     }
 
@@ -640,7 +668,9 @@ public sealed class WorkspaceCatalogTests
         }
         else
         {
-            var error = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should().ThrowExactly<InvalidOperationException>().Which;
+            var error = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should()
+                .ThrowExactly<InvalidOperationException>()
+                .Which;
             error.Message.Should().Contain("workspaceRoot and legacy repositoryRoot");
         }
 

@@ -68,7 +68,8 @@ public sealed class TypeScriptSyntaxTreeTests
             .DescendantsAndSelf(TestContext.Current.CancellationToken)
             .OfType<VariableDeclaration>()
             .Should()
-            .ContainSingle().Subject;
+            .ContainSingle()
+            .Subject;
 
         tree.GetText(declaration).Should().Be("value = '😀'");
         tree.GetPosition(tree.GetStart(declaration)).Should().Be(new SourcePosition(3, 14));
@@ -93,7 +94,10 @@ public sealed class TypeScriptSyntaxTreeTests
     [Fact]
     public void WhenTraversalIsCancelled_ThenStopsEnumerating()
     {
-        var tree = TypeScriptParser.Parse("source.ts", "export const value = 1;", TestContext.Current.CancellationToken);
+        var tree = TypeScriptParser.Parse(
+            "source.ts",
+            "export const value = 1;",
+            TestContext.Current.CancellationToken);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using var nodes = tree.Root.DescendantsAndSelf(cancellation.Token).GetEnumerator();
         nodes.MoveNext().Should().BeTrue();

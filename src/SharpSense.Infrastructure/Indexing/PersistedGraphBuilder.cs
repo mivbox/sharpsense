@@ -32,14 +32,16 @@ internal static class PersistedGraphBuilder
             // A declaration name alone is never enough to move authored memories between projects.
             // Preserve an unambiguous project move only when project content and all declarations match.
             if (string.IsNullOrEmpty(added.ContentHash) ||
-                addedProjects.Count(project => project.Name == added.Name && project.ContentHash == added.ContentHash) != 1)
+                addedProjects.Count(project
+                    => project.Name == added.Name && project.ContentHash == added.ContentHash) !=
+                1)
             {
                 continue;
             }
 
             var candidates = removedProjects
                 .Where(project =>
-                project.Name == added.Name && project.ContentHash == added.ContentHash)
+                    project.Name == added.Name && project.ContentHash == added.ContentHash)
                 .ToArray();
             if (candidates.Length != 1)
             {
@@ -53,10 +55,11 @@ internal static class PersistedGraphBuilder
                 .Where(node => node.ProjectId == added.Id)
                 .ToArray();
             var beforeByDeclaration = before.ToLookup(node => (node.FullyQualifiedName, node.BodyHash));
-            if (before.Length != after.Length || after
-                .Any(node =>
-                    string.IsNullOrEmpty(node.BodyHash) ||
-                    beforeByDeclaration[(node.FullyQualifiedName, node.BodyHash)].Count() != 1))
+            if (before.Length != after.Length ||
+                after
+                    .Any(node =>
+                        string.IsNullOrEmpty(node.BodyHash) ||
+                        beforeByDeclaration[(node.FullyQualifiedName, node.BodyHash)].Count() != 1))
             {
                 continue;
             }
@@ -68,10 +71,7 @@ internal static class PersistedGraphBuilder
             }
         }
 
-        return identities with
-        {
-            GraphNodeIdsByCanonicalId = graphNodeIds
-        };
+        return identities with { GraphNodeIdsByCanonicalId = graphNodeIds };
     }
 
     internal static PersistedGraph BuildPersistedGraph(
@@ -79,20 +79,14 @@ internal static class PersistedGraphBuilder
         PersistedIdentityMaps identityMaps)
     {
         var normalizedProjects = extractedNodes.Projects
-            .Select(
-                static project => project with
-                {
-                    RelativeFilePath = NormalizeRelativePath(project.RelativeFilePath)
-                })
+            .Select(static project
+                => project with { RelativeFilePath = NormalizeRelativePath(project.RelativeFilePath) })
             .OrderBy(static project => project.Name, StringComparer.Ordinal)
             .ThenBy(static project => project.Id, StringComparer.Ordinal)
             .ToArray();
         var normalizedCodeNodes = extractedNodes.CodeNodes
-            .Select(
-                static codeNode => codeNode with
-                {
-                    RelativeFilePath = NormalizeRelativePath(codeNode.RelativeFilePath)
-                })
+            .Select(static codeNode
+                => codeNode with { RelativeFilePath = NormalizeRelativePath(codeNode.RelativeFilePath) })
             .OrderBy(static codeNode => codeNode.FullyQualifiedName, StringComparer.Ordinal)
             .ThenBy(static codeNode => codeNode.CanonicalId, StringComparer.Ordinal)
             .ToArray();
@@ -121,45 +115,42 @@ internal static class PersistedGraphBuilder
                 static graphNode => graphNode.Id,
                 StringComparer.Ordinal);
         var projectNodes = normalizedProjects
-            .Select(
-                project => new ProjectNodeRecord
-                {
-                    Id = graphNodeIdsByCanonicalId[project.Id],
-                    Name = project.Name,
-                    ProjectDocumentId = documentsByRelativePath[project.RelativeFilePath],
-                    ContentHash = project.ContentHash
-                })
+            .Select(project => new ProjectNodeRecord
+            {
+                Id = graphNodeIdsByCanonicalId[project.Id],
+                Name = project.Name,
+                ProjectDocumentId = documentsByRelativePath[project.RelativeFilePath],
+                ContentHash = project.ContentHash
+            })
             .ToArray();
         var codeNodes = normalizedCodeNodes
-            .Select(
-                codeNode => new CodeNodeRecord
-                {
-                    Id = graphNodeIdsByCanonicalId[codeNode.CanonicalId],
-                    ProjectNodeId = ResolveProjectNodeId(codeNode.ProjectId, graphNodeIdsByCanonicalId),
-                    DocumentId = documentsByRelativePath[codeNode.RelativeFilePath],
-                    FullyQualifiedName = codeNode.FullyQualifiedName,
-                    DisplayName = codeNode.DisplayName,
-                    NodeType = codeNode.NodeType,
-                    StartLine = codeNode.StartLine,
-                    EndLine = codeNode.EndLine,
-                    Summary = codeNode.Summary,
-                    SearchText = codeNode.SearchText,
-                    BodyHash = codeNode.BodyHash,
-                    VectorEmbedding = codeNode.VectorEmbedding
-                })
+            .Select(codeNode => new CodeNodeRecord
+            {
+                Id = graphNodeIdsByCanonicalId[codeNode.CanonicalId],
+                ProjectNodeId = ResolveProjectNodeId(codeNode.ProjectId, graphNodeIdsByCanonicalId),
+                DocumentId = documentsByRelativePath[codeNode.RelativeFilePath],
+                FullyQualifiedName = codeNode.FullyQualifiedName,
+                DisplayName = codeNode.DisplayName,
+                NodeType = codeNode.NodeType,
+                StartLine = codeNode.StartLine,
+                EndLine = codeNode.EndLine,
+                Summary = codeNode.Summary,
+                SearchText = codeNode.SearchText,
+                BodyHash = codeNode.BodyHash,
+                VectorEmbedding = codeNode.VectorEmbedding
+            })
             .ToArray();
         var dependencyEdges = normalizedEdges
             .Where(edge =>
                 graphNodeIdsByCanonicalId.ContainsKey(edge.CallerId) &&
                 graphNodeIdsByCanonicalId.ContainsKey(edge.CalleeId))
-            .Select(
-                edge => new DependencyEdgeRecord
-                {
-                    CallerNodeId = graphNodeIdsByCanonicalId[edge.CallerId],
-                    CalleeNodeId = graphNodeIdsByCanonicalId[edge.CalleeId],
-                    EdgeType = edge.EdgeType,
-                    Metadata = edge.Metadata
-                })
+            .Select(edge => new DependencyEdgeRecord
+            {
+                CallerNodeId = graphNodeIdsByCanonicalId[edge.CallerId],
+                CalleeNodeId = graphNodeIdsByCanonicalId[edge.CalleeId],
+                EdgeType = edge.EdgeType,
+                Metadata = edge.Metadata
+            })
             .DistinctBy(static edge => (edge.CallerNodeId, edge.CalleeNodeId, edge.EdgeType))
             .OrderBy(static edge => edge.CallerNodeId)
             .ThenBy(static edge => edge.CalleeNodeId)
@@ -221,10 +212,7 @@ internal static class PersistedGraphBuilder
         PersistedIdentityMaps identityMaps)
     {
         var pathComparer = FileSystemPaths.Comparer;
-        var directoryPaths = new HashSet<string>(pathComparer)
-        {
-            string.Empty
-        };
+        var directoryPaths = new HashSet<string>(pathComparer) { string.Empty };
 
         foreach (var document in documents)
         {
@@ -316,31 +304,28 @@ internal static class PersistedGraphBuilder
         var nextGraphNodeId = GetNextId(identityMaps.GraphNodeIdsByCanonicalId.Values);
         var syntheticNodeKindsByCanonicalId = GetSyntheticGraphNodeKinds(GetSyntheticNodeIds(edges));
         var graphNodes = projects
-            .Select(
-                project => new GraphNodeRecord
-                {
-                    Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(project.Id),
-                    CanonicalId = project.Id,
-                    Kind = GraphNodeKind.Project
-                })
+            .Select(project => new GraphNodeRecord
+            {
+                Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(project.Id),
+                CanonicalId = project.Id,
+                Kind = GraphNodeKind.Project
+            })
             .Concat(
                 codeNodes
-                    .Select(
-                        codeNode => new GraphNodeRecord
-                        {
-                            Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(codeNode.CanonicalId),
-                            CanonicalId = codeNode.CanonicalId,
-                            Kind = GraphNodeKind.Code
-                        }))
+                    .Select(codeNode => new GraphNodeRecord
+                    {
+                        Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(codeNode.CanonicalId),
+                        CanonicalId = codeNode.CanonicalId,
+                        Kind = GraphNodeKind.Code
+                    }))
             .Concat(
                 GetSyntheticNodeIds(edges)
-                    .Select(
-                        syntheticNodeId => new GraphNodeRecord
-                        {
-                            Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(syntheticNodeId),
-                            CanonicalId = syntheticNodeId,
-                            Kind = syntheticNodeKindsByCanonicalId[syntheticNodeId]
-                        }))
+                    .Select(syntheticNodeId => new GraphNodeRecord
+                    {
+                        Id = identityMaps.GraphNodeIdsByCanonicalId.GetValueOrDefault(syntheticNodeId),
+                        CanonicalId = syntheticNodeId,
+                        Kind = syntheticNodeKindsByCanonicalId[syntheticNodeId]
+                    }))
             .OrderBy(static graphNode => graphNode.CanonicalId, StringComparer.Ordinal)
             .ToArray();
 
@@ -358,8 +343,7 @@ internal static class PersistedGraphBuilder
     internal static string[] GetSyntheticNodeIds(IReadOnlyCollection<IndexedDependency> edges)
         => edges
             .Where(static edge =>
-                HttpNodeIdentity.IsPlaceholderId(edge.CalleeId) ||
-                PackageNodeIdentity.IsPlaceholderId(edge.CalleeId))
+                HttpNodeIdentity.IsPlaceholderId(edge.CalleeId) || PackageNodeIdentity.IsPlaceholderId(edge.CalleeId))
             .Select(static edge => edge.CalleeId)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(static edge => edge, StringComparer.Ordinal)
@@ -375,8 +359,7 @@ internal static class PersistedGraphBuilder
                 static syntheticNodeId => GetSyntheticGraphNodeKind(syntheticNodeId),
                 StringComparer.Ordinal);
 
-    private static GraphNodeKind GetSyntheticGraphNodeKind(
-        string canonicalId)
+    private static GraphNodeKind GetSyntheticGraphNodeKind(string canonicalId)
     {
         if (HttpNodeIdentity.IsPlaceholderId(canonicalId))
         {
@@ -393,7 +376,8 @@ internal static class PersistedGraphBuilder
 
     private static int GetNextId(IEnumerable<int> ids)
         => ids.DefaultIfEmpty()
-            .Max() + 1;
+                .Max() +
+            1;
 
     private static int? ResolveProjectNodeId(
         string? projectId,
