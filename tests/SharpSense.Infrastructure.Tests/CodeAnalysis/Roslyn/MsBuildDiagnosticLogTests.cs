@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 using System.Buffers.Binary;
 using System.Diagnostics;
+using System.IO.Abstractions;
 using System.IO.Compression;
 
 namespace SharpSense.Infrastructure.Tests.CodeAnalysis.Roslyn;
@@ -30,7 +31,7 @@ public sealed class MsBuildDiagnosticLogTests
                 """,
                 ct);
 
-            using var log = new MsBuildDiagnosticLog();
+            using var log = new MsBuildDiagnosticLog(new FileSystem());
             var binlogPath = Path.Combine(log.DirectoryPath, "workspace.binlog");
             await GenerateBinlog(projectPath, binlogPath, ct);
             RewriteBinlogVersionHeader(binlogPath, fileFormatVersion: 28, minimumReaderVersion: 18);

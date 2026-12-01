@@ -24,52 +24,57 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
         var interactive = console.Profile.Capabilities.Interactive && console.Profile.Capabilities.Ansi;
         if (interactive)
         {
-            try
-            {
-                await console.Live(Render())
-                    .AutoClear(true)
-                    .StartAsync(async context =>
-                    {
-                        var operation = Task.Run(action);
-                        try
-                        {
-                            while (!operation.IsCompleted)
-                            {
-                                context.UpdateTarget(Render());
-                                await Task.WhenAny(operation, Task.Delay(120));
-                            }
+            await RunInteractive(action);
 
-                            await operation;
-                        }
-                        finally
+            return;
+        }
+
+        console.WriteLine($"Workspace: {workspaceName}");
+        var operation = Task.Run(action);
+        try
+        {
+            while (!operation.IsCompleted)
+            {
+                WriteMilestone(final: false);
+                await Task.WhenAny(operation, Task.Delay(150));
+            }
+
+            await operation;
+        }
+        finally
+        {
+            WriteMilestone(final: true);
+        }
+    }
+
+    private async Task RunInteractive(Func<Task> action)
+    {
+        try
+        {
+            await console.Live(Render())
+                .AutoClear(true)
+                .StartAsync(async context =>
+                {
+                    var operation = Task.Run(action);
+                    try
+                    {
+                        while (!operation.IsCompleted)
                         {
                             context.UpdateTarget(Render());
+                            await Task.WhenAny(operation, Task.Delay(120));
                         }
-                    });
-            }
-            finally
-            {
-                WriteMilestone(final: true);
-            }
-        }
-        else
-        {
-            console.WriteLine($"Workspace: {workspaceName}");
-            var operation = Task.Run(action);
-            try
-            {
-                while (!operation.IsCompleted)
-                {
-                    WriteMilestone(final: false);
-                    await Task.WhenAny(operation, Task.Delay(150));
-                }
 
-                await operation;
-            }
-            finally
-            {
-                WriteMilestone(final: true);
-            }
+                        await operation;
+                    }
+                    finally
+                    {
+                        context.UpdateTarget(Render());
+                    }
+                });
+        }
+        finally
+        {
+            WriteMilestone(final: true);
         }
     }
 

@@ -2,13 +2,11 @@ using SharpSense.Application.Indexing.Models;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.TypeScript.Parsing.Abstractions;
 using SharpSense.TypeScript.Parsing.Models;
-using System.Security.Cryptography;
-using System.Text;
 
 namespace SharpSense.Infrastructure.Indexing.TypeScript;
 
 /// <summary>Indexes exported declarations and members; export aliases reference their original declaration.</summary>
-internal sealed partial class CodeNodeExtractionPass : ITypeScriptExtractionPass
+internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
 {
     public void Execute(TypeScriptPassContext context)
     {
@@ -65,7 +63,7 @@ internal sealed partial class CodeNodeExtractionPass : ITypeScriptExtractionPass
         {
             if (TypeScriptSyntax.GetModuleSpecifier(export) is { } source)
             {
-                AddReExports(context, path, export, source);
+                TypeScriptDeclarationMetadata.AddReExports(context, path, export, source);
             }
             else if (export.ExportClause is NamedExports clause)
             {
@@ -352,12 +350,10 @@ internal sealed partial class CodeNodeExtractionPass : ITypeScriptExtractionPass
 
         var symbolName = memberKind is null ? name : $"{name} [{memberKind}]";
         var display = TypeScriptNodeIdentity.CreateDisplayName(symbolName, kind);
-        var summary = ReadDocumentation(file, documentationNode);
-        var signatureContext = ExtractSignatureContext(node, file.SyntaxTree);
+        var summary = TypeScriptDeclarationMetadata.ReadDocumentation(file, documentationNode);
+        var signatureContext = TypeScriptDeclarationMetadata.ExtractSignatureContext(node, file.SyntaxTree);
         var start = TypeScriptSyntax.GetDeclarationStart(file.SyntaxTree, node);
-        var declarationText = file.SourceText[start..(node.End ?? file.SourceText.Length)];
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(declarationText)))
-            .ToLowerInvariant();
+        var hash = TypeScriptDeclarationMetadata.ComputeBodyHash(file, node);
         context.DeclarationNodes[id] = node;
         var codeNode = new IndexedCodeNode(
             id,

@@ -117,9 +117,9 @@ public sealed class DoctorGraphStatsIntegrationTests
             .Should()
             .Contain(diagnostic =>
                 diagnostic.GetProperty("message")
-                    .GetString()!.Contains("DocumentHierarchy") &&
+                    .GetString()!.Contains("DocumentHierarchy", StringComparison.Ordinal) &&
                 diagnostic.GetProperty("suggestion")
-                    .GetString()!.Contains("authored memories"));
+                    .GetString()!.Contains("authored memories", StringComparison.Ordinal));
         (await File.ReadAllBytesAsync(fixture.Workspace.DatabasePath, ct)).Should().Equal(before);
     }
 
@@ -131,7 +131,7 @@ public sealed class DoctorGraphStatsIntegrationTests
         fixture.AddGraphStats(services);
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         var tool = McpServerTool.Create(
-            SharpSenseMcpTools.graph_stats,
+            SharpSenseMcpTools.GraphStats,
             options: new McpServerToolCreateOptions { Services = provider });
 
         tool.ProtocolTool.Name.Should().Be("graph_stats");
@@ -141,7 +141,7 @@ public sealed class DoctorGraphStatsIntegrationTests
             .BeEmpty();
         tool.ProtocolTool.Annotations!.ReadOnlyHint.Should().BeTrue();
 
-        var result = await SharpSenseMcpTools.graph_stats(
+        var result = await SharpSenseMcpTools.GraphStats(
             provider.GetRequiredService<IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot>>(),
             TestContext.Current.CancellationToken);
 

@@ -74,16 +74,14 @@ public sealed class CSharpWorkspaceRefreshTests
             using var coordinator = new WorkspaceExtractionCoordinator(
                 [extractor],
                 paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             var index = new IndexWorkspaceCommandHandler(
                 embeddings,
                 repository,
                 paths,
                 options,
                 coordinator,
-                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
             var update = new UpdateWorkspaceFilesCommandHandler(
                 index,
                 Mock.Of<IWorkspaceChangeFilter>(filter
@@ -190,16 +188,14 @@ public sealed class CSharpWorkspaceRefreshTests
                 using var freshCoordinator = new WorkspaceExtractionCoordinator(
                     [freshExtractor],
                     paths,
-                    Mock.Of<IWorkspaceChangeFilter>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                    Mock.Of<IWorkspaceChangeFilter>());
                 var freshIndex = new IndexWorkspaceCommandHandler(
                     embeddings,
                     freshRepository,
                     paths,
                     options,
                     freshCoordinator,
-                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
                 var result = await freshIndex.Handle(new IndexWorkspaceCommand(), ct);
                 result.IsSuccess.Should().BeTrue(Errors(result));
                 (await Snapshot(database, repository)).Should().Be(await Snapshot(freshDatabase, freshRepository));

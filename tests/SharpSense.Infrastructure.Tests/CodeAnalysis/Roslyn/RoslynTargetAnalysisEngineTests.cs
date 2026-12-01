@@ -87,7 +87,8 @@ public sealed class RoslynTargetAnalysisEngineTests
         var workspace = CreateRepositoryWorkspace(fileSystem);
         await using var services = CreateServiceProvider(fileSystem);
         var engine = services.GetRequiredService<ITargetAnalysisEngine>();
-        var solution = CreateFixtureSolution().Solution;
+        using var fixture = CreateFixtureSolution();
+        var solution = fixture.Solution;
         const string source = """
                               namespace Shared;
                               public class Options
@@ -409,7 +410,9 @@ public sealed class RoslynTargetAnalysisEngineTests
         using var serviceProvider = CreateServiceProvider(fileSystem);
         var engine = serviceProvider.GetRequiredService<ITargetAnalysisEngine>();
         using var fixture = CreateFixtureSolution();
-        using var parent = new Activity("test-extraction").SetIdFormat(ActivityIdFormat.W3C).Start();
+        using var parent = new Activity("test-extraction");
+        parent.SetIdFormat(ActivityIdFormat.W3C);
+        parent.Start();
         var activityNames = new ConcurrentQueue<string>();
         using var listener = new ActivityListener
         {
@@ -481,217 +484,228 @@ public sealed class RoslynTargetAnalysisEngineTests
 
     private static FixtureSolution CreateFixtureSolution()
     {
-        var workspace = new AdhocWorkspace();
-        var solution = workspace.CurrentSolution;
-        var metadataReferences = GetMetadataReferences();
-        var contractsProjectId = ProjectId.CreateNewId("Contracts");
-        var appProjectId = ProjectId.CreateNewId("App");
+        AdhocWorkspace? workspace = new AdhocWorkspace();
+        try
+        {
+            var solution = workspace.CurrentSolution;
+            var metadataReferences = GetMetadataReferences();
+            var contractsProjectId = ProjectId.CreateNewId("Contracts");
+            var appProjectId = ProjectId.CreateNewId("App");
 
-        solution = solution.AddProject(
-            ProjectInfo.Create(
-                contractsProjectId,
-                VersionStamp.Create(),
-                "Contracts",
-                "Contracts",
-                LanguageNames.CSharp,
-                filePath: "/repo/Contracts/Contracts.csproj",
-                metadataReferences: metadataReferences));
-        solution = solution.AddProject(
-            ProjectInfo.Create(
-                appProjectId,
-                VersionStamp.Create(),
-                "App",
-                "App",
-                LanguageNames.CSharp,
-                filePath: "/repo/App/App.csproj",
-                metadataReferences: metadataReferences));
-        solution = solution.AddProjectReference(appProjectId, new ProjectReference(contractsProjectId));
+            solution = solution.AddProject(
+                ProjectInfo.Create(
+                    contractsProjectId,
+                    VersionStamp.Create(),
+                    "Contracts",
+                    "Contracts",
+                    LanguageNames.CSharp,
+                    filePath: "/repo/Contracts/Contracts.csproj",
+                    metadataReferences: metadataReferences));
+            solution = solution.AddProject(
+                ProjectInfo.Create(
+                    appProjectId,
+                    VersionStamp.Create(),
+                    "App",
+                    "App",
+                    LanguageNames.CSharp,
+                    filePath: "/repo/App/App.csproj",
+                    metadataReferences: metadataReferences));
+            solution = solution.AddProjectReference(appProjectId, new ProjectReference(contractsProjectId));
 
-        var contractsDocumentId = DocumentId.CreateNewId(contractsProjectId, "IMessageProvider.cs");
-        solution = solution.AddDocument(
-            contractsDocumentId,
-            "IMessageProvider.cs",
-            SourceText.From(
-                """
-                namespace Contracts;
+            var contractsDocumentId = DocumentId.CreateNewId(contractsProjectId, "IMessageProvider.cs");
+            solution = solution.AddDocument(
+                contractsDocumentId,
+                "IMessageProvider.cs",
+                SourceText.From(
+                    """
+                    namespace Contracts;
 
-                public interface IMessageProvider
-                {
-                    string Name { get; }
-
-                    string GetMessage();
-                }
-                """),
-            filePath: "/repo/Contracts/IMessageProvider.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(contractsProjectId, "IPaymentGateway.cs"),
-            "IPaymentGateway.cs",
-            SourceText.From(
-                """
-                namespace Contracts;
-
-                public interface IPaymentGateway
-                {
-                   void ProcessPayment();
-                }
-                """),
-            filePath: "/repo/Contracts/IPaymentGateway.cs");
-
-        var messageProviderDocumentId = DocumentId.CreateNewId(appProjectId, "MessageProvider.cs");
-        solution = solution.AddDocument(
-            messageProviderDocumentId,
-            "MessageProvider.cs",
-            SourceText.From(
-                """
-                using Contracts;
-
-                namespace App;
-
-                public sealed class MessageProvider : IMessageProvider
-                {
-                    private readonly string _prefix = "Hello";
-
-                    public string Name => "provider";
-
-                    public string GetMessage()
+                    public interface IMessageProvider
                     {
-                        return _prefix;
+                        string Name { get; }
+
+                        string GetMessage();
                     }
-                }
-                """),
-            filePath: "/repo/App/MessageProvider.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "Mock.cs"),
-            "Mock.cs",
-            SourceText.From(
-                """
-                using System;
-                using System.Linq.Expressions;
+                    """),
+                filePath: "/repo/Contracts/IMessageProvider.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(contractsProjectId, "IPaymentGateway.cs"),
+                "IPaymentGateway.cs",
+                SourceText.From(
+                    """
+                    namespace Contracts;
 
-                namespace App;
+                    public interface IPaymentGateway
+                    {
+                       void ProcessPayment();
+                    }
+                    """),
+                filePath: "/repo/Contracts/IPaymentGateway.cs");
 
-                public sealed class Mock<T>
-                {
-                   public void Setup(Expression<Action<T>> expression)
-                   {
-                   }
-                }
-                """),
-            filePath: "/repo/App/Mock.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "OuterProcessor.cs"),
-            "OuterProcessor.cs",
-            SourceText.From(
-                """
-                namespace App;
+            var messageProviderDocumentId = DocumentId.CreateNewId(appProjectId, "MessageProvider.cs");
+            solution = solution.AddDocument(
+                messageProviderDocumentId,
+                "MessageProvider.cs",
+                SourceText.From(
+                    """
+                    using Contracts;
 
-                public sealed class OuterProcessor
-                {
-                   public sealed class InnerProcessor
-                   {
-                       public void Execute()
+                    namespace App;
+
+                    public sealed class MessageProvider : IMessageProvider
+                    {
+                        private readonly string _prefix = "Hello";
+
+                        public string Name => "provider";
+
+                        public string GetMessage()
+                        {
+                            return _prefix;
+                        }
+                    }
+                    """),
+                filePath: "/repo/App/MessageProvider.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "Mock.cs"),
+                "Mock.cs",
+                SourceText.From(
+                    """
+                    using System;
+                    using System.Linq.Expressions;
+
+                    namespace App;
+
+                    public sealed class Mock<T>
+                    {
+                       public void Setup(Expression<Action<T>> expression)
                        {
                        }
-                   }
-                }
-                """),
-            filePath: "/repo/App/OuterProcessor.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "PartialProcessor.Part1.cs"),
-            "PartialProcessor.Part1.cs",
-            SourceText.From(
-                """
-                namespace App;
-
-                public sealed partial class PartialProcessor
-                {
-                   public string Build()
-                   {
-                       return "build";
-                   }
-                }
-                """),
-            filePath: "/repo/App/PartialProcessor.Part1.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "PartialProcessor.Part2.cs"),
-            "PartialProcessor.Part2.cs",
-            SourceText.From(
-                """
-                namespace App;
-
-                public sealed partial class PartialProcessor
-                {
-                   public string Format()
-                   {
-                       return "format";
-                   }
-                }
-                """),
-            filePath: "/repo/App/PartialProcessor.Part2.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "MessageConsumer.cs"),
-            "MessageConsumer.cs",
-            SourceText.From(
-                """
-                using Contracts;
-
-                namespace App;
-
-                public sealed class MessageConsumer(IMessageProvider messageProvider)
-                {
-                    public string Render()
-                    {
-                        return messageProvider.GetMessage();
                     }
-                }
-                """),
-            filePath: "/repo/App/MessageConsumer.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "PaymentGatewayExpectationBuilder.cs"),
-            "PaymentGatewayExpectationBuilder.cs",
-            SourceText.From(
-                """
-                using Contracts;
+                    """),
+                filePath: "/repo/App/Mock.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "OuterProcessor.cs"),
+                "OuterProcessor.cs",
+                SourceText.From(
+                    """
+                    namespace App;
 
-                namespace App;
-
-                public sealed class PaymentGatewayExpectationBuilder
-                {
-                   public void Configure()
-                   {
-                       var mock = new Mock<IPaymentGateway>();
-                       mock.Setup(x => x.ProcessPayment());
-                   }
-                }
-                """),
-            filePath: "/repo/App/PaymentGatewayExpectationBuilder.cs");
-        solution = solution.AddDocument(
-            DocumentId.CreateNewId(appProjectId, "ServiceRegistrationExtensions.cs"),
-            "ServiceRegistrationExtensions.cs",
-            SourceText.From(
-                """
-                using Contracts;
-                using Microsoft.Extensions.DependencyInjection;
-
-                namespace App;
-
-                public static class ServiceRegistrationExtensions
-                {
-                    public static IServiceCollection AddMessagePipeline(this IServiceCollection services)
+                    public sealed class OuterProcessor
                     {
-                        services.AddSingleton<IMessageProvider, MessageProvider>();
-                        services.AddTransient<MessageConsumer>();
-                        return services;
+                       public sealed class InnerProcessor
+                       {
+                           public void Execute()
+                           {
+                           }
+                       }
                     }
-                }
-                """),
-            filePath: "/repo/App/ServiceRegistrationExtensions.cs");
+                    """),
+                filePath: "/repo/App/OuterProcessor.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "PartialProcessor.Part1.cs"),
+                "PartialProcessor.Part1.cs",
+                SourceText.From(
+                    """
+                    namespace App;
 
-        return new FixtureSolution(
-            workspace,
-            solution,
-            solution.GetProject(appProjectId) ?? throw new InvalidOperationException("App project was not created."),
-            messageProviderDocumentId);
+                    public sealed partial class PartialProcessor
+                    {
+                       public string Build()
+                       {
+                           return "build";
+                       }
+                    }
+                    """),
+                filePath: "/repo/App/PartialProcessor.Part1.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "PartialProcessor.Part2.cs"),
+                "PartialProcessor.Part2.cs",
+                SourceText.From(
+                    """
+                    namespace App;
+
+                    public sealed partial class PartialProcessor
+                    {
+                       public string Format()
+                       {
+                           return "format";
+                       }
+                    }
+                    """),
+                filePath: "/repo/App/PartialProcessor.Part2.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "MessageConsumer.cs"),
+                "MessageConsumer.cs",
+                SourceText.From(
+                    """
+                    using Contracts;
+
+                    namespace App;
+
+                    public sealed class MessageConsumer(IMessageProvider messageProvider)
+                    {
+                        public string Render()
+                        {
+                            return messageProvider.GetMessage();
+                        }
+                    }
+                    """),
+                filePath: "/repo/App/MessageConsumer.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "PaymentGatewayExpectationBuilder.cs"),
+                "PaymentGatewayExpectationBuilder.cs",
+                SourceText.From(
+                    """
+                    using Contracts;
+
+                    namespace App;
+
+                    public sealed class PaymentGatewayExpectationBuilder
+                    {
+                       public void Configure()
+                       {
+                           var mock = new Mock<IPaymentGateway>();
+                           mock.Setup(x => x.ProcessPayment());
+                       }
+                    }
+                    """),
+                filePath: "/repo/App/PaymentGatewayExpectationBuilder.cs");
+            solution = solution.AddDocument(
+                DocumentId.CreateNewId(appProjectId, "ServiceRegistrationExtensions.cs"),
+                "ServiceRegistrationExtensions.cs",
+                SourceText.From(
+                    """
+                    using Contracts;
+                    using Microsoft.Extensions.DependencyInjection;
+
+                    namespace App;
+
+                    public static class ServiceRegistrationExtensions
+                    {
+                        public static IServiceCollection AddMessagePipeline(this IServiceCollection services)
+                        {
+                            services.AddSingleton<IMessageProvider, MessageProvider>();
+                            services.AddTransient<MessageConsumer>();
+                            return services;
+                        }
+                    }
+                    """),
+                filePath: "/repo/App/ServiceRegistrationExtensions.cs");
+
+            var result = new FixtureSolution(
+                workspace,
+                solution,
+                solution.GetProject(appProjectId) ??
+                throw new InvalidOperationException("App project was not created."),
+                messageProviderDocumentId);
+            workspace = null;
+
+            return result;
+        }
+        finally
+        {
+            workspace?.Dispose();
+        }
     }
 
     private static MetadataReference[] GetMetadataReferences()

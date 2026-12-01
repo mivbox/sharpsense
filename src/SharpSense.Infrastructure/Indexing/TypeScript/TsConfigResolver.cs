@@ -138,9 +138,9 @@ internal sealed partial class TsConfigResolver(
 
         var expression = "^" +
             Regex.Escape(pattern)
-                .Replace(@"\*\*/", "(?:.*/)?")
-                .Replace(@"\*", "[^/]*")
-                .Replace(@"\?", "[^/]") +
+                .Replace(@"\*\*/", "(?:.*/)?", StringComparison.Ordinal)
+                .Replace(@"\*", "[^/]*", StringComparison.Ordinal)
+                .Replace(@"\?", "[^/]", StringComparison.Ordinal) +
             "$";
 
         return Regex.IsMatch(

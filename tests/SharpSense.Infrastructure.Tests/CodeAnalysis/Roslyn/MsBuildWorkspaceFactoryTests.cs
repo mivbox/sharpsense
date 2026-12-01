@@ -131,7 +131,7 @@ public sealed class MsBuildWorkspaceFactoryTests
         using var workspace = new MsBuildWorkspaceFactory().Create();
         string directory;
         MsBuildDiagnosticLog log;
-        using (log = new MsBuildDiagnosticLog())
+        using (log = new MsBuildDiagnosticLog(new FileSystem()))
         {
             directory = log.DirectoryPath;
             Directory.Exists(directory).Should().BeTrue();
@@ -241,7 +241,8 @@ public sealed class MsBuildWorkspaceFactoryTests
                     <ProjectReference Include="Dependency/Dependency.csproj" />
                   </ItemGroup>
                 </Project>
-                """),
+                """,
+                StringComparison.Ordinal),
             ct);
         await fixture.Restore(ct);
         var fileSystem = new FileSystem();
@@ -318,7 +319,8 @@ public sealed class MsBuildWorkspaceFactoryTests
                     <ProjectReference Include="Dependency/Dependency.csproj" />
                   </ItemGroup>
                 </Project>
-                """),
+                """,
+                StringComparison.Ordinal),
             ct);
         await File.WriteAllTextAsync(
             fixture.SourcePath,

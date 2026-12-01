@@ -12,14 +12,15 @@ internal sealed class SharpSenseDesignTimeDbContextFactory : IDesignTimeDbContex
     {
         var optionsBuilder = new DbContextOptionsBuilder<SharpSenseDbContext>();
         var homeOverride = Environment.GetEnvironmentVariable("SHARPSENSE_HOME");
+        var fileSystem = new FileSystem();
         var designTimeDirectory = string.IsNullOrWhiteSpace(homeOverride)
-            ? Path.GetTempPath()
-            : SharpSenseHome.Resolve(new FileSystem(), homeOverride);
-        var designTimeDatabasePath = Path.Combine(
+            ? fileSystem.Path.GetTempPath()
+            : SharpSenseHome.Resolve(fileSystem, homeOverride);
+        var designTimeDatabasePath = fileSystem.Path.Combine(
             designTimeDirectory,
             "sharpsense-design-time.db");
 
-        Directory.CreateDirectory(designTimeDirectory);
+        fileSystem.Directory.CreateDirectory(designTimeDirectory);
 
         var connectionString = new SqliteConnectionStringBuilder
         {

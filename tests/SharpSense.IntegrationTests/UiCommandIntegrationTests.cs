@@ -957,42 +957,7 @@ public sealed partial class UiCommandIntegrationTests
             {
                 var scoped = !path.Name.StartsWith("/api/workspaces", StringComparison.Ordinal) &&
                     path.Name != "/api/tools";
-                foreach (var operation in path.Value.EnumerateObject()
-                             .Where(static property =>
-                                 property.Name is "get" or "post" or "put" or "patch" or "delete"))
-                {
-                    var headers = operation.Value.TryGetProperty("parameters", out var parameters)
-                        ? parameters.EnumerateArray()
-                            .Where(static parameter => parameter.TryGetProperty("name", out var name) &&
-                                name.GetString() == "X-SharpSense-Workspace")
-                            .ToArray()
-                        : [];
-                    if (!scoped)
-                    {
-                        headers.Should().BeEmpty();
-                        continue;
-                    }
-
-                    var header = headers.Should().ContainSingle().Which;
-                    header.GetProperty("in")
-                        .GetString()
-                        .Should()
-                        .Be("header");
-                    header.GetProperty("required")
-                        .GetBoolean()
-                        .Should()
-                        .BeTrue();
-                    header.GetProperty("schema")
-                        .GetProperty("type")
-                        .GetString()
-                        .Should()
-                        .Be("string");
-                    header.GetProperty("schema")
-                        .GetProperty("format")
-                        .GetString()
-                        .Should()
-                        .Be("uuid");
-                }
+                AssertWorkspaceHeaderContract(path.Value, scoped);
             }
 
             async Task<Guid> CreateWorkspace(string name)

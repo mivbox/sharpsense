@@ -316,26 +316,84 @@ dotnet_naming_style.t_pascal_case.capitalization = pascal_case
 
 # Analyzer rules
 
-# Suggest placing CancellationToken parameters last.
+# Require placing CancellationToken parameters last.
 # Example: Task Handle(Request request, CancellationToken ct)
 # The ct name is a repository convention; CA1068 checks the parameter order.
-dotnet_diagnostic.CA1068.severity = suggestion
+dotnet_diagnostic.CA1068.severity = error
+dotnet_diagnostic.CA1852.severity = error
+dotnet_diagnostic.CA2000.severity = error
+dotnet_diagnostic.CA2016.severity = error
+dotnet_diagnostic.CA2254.severity = error
+dotnet_diagnostic.xUnit1051.severity = error
 dotnet_diagnostic.IDE0005.severity = warning
 dotnet_diagnostic.IDE0036.severity = warning
 dotnet_diagnostic.IDE0049.severity = warning
 dotnet_diagnostic.IDE0055.severity = warning
 dotnet_diagnostic.CS4014.severity = error
 
+# Microsoft.CodeAnalysis.BannedApiAnalyzers (scoped BannedSymbols*.txt policies)
+dotnet_banned_api_analyzer.exclude_generated_code = true
+dotnet_diagnostic.RS0030.severity = error
+dotnet_diagnostic.RS0031.severity = error
+
+# Microsoft.VisualStudio.Threading.Analyzers (async/concurrency guardrails; VS-IDE and Async-suffix rules disabled)
+dotnet_diagnostic.VSTHRD001.severity = none
+dotnet_diagnostic.VSTHRD002.severity = error
+dotnet_diagnostic.VSTHRD003.severity = none
+dotnet_diagnostic.VSTHRD004.severity = none
+dotnet_diagnostic.VSTHRD010.severity = none
+dotnet_diagnostic.VSTHRD011.severity = none
+dotnet_diagnostic.VSTHRD012.severity = none
+dotnet_diagnostic.VSTHRD013.severity = none
+dotnet_diagnostic.VSTHRD100.severity = error
+dotnet_diagnostic.VSTHRD101.severity = error
+dotnet_diagnostic.VSTHRD102.severity = none
+dotnet_diagnostic.VSTHRD103.severity = error
+dotnet_diagnostic.VSTHRD104.severity = none
+dotnet_diagnostic.VSTHRD105.severity = error
+dotnet_diagnostic.VSTHRD106.severity = none
+dotnet_diagnostic.VSTHRD107.severity = error
+dotnet_diagnostic.VSTHRD108.severity = none
+dotnet_diagnostic.VSTHRD109.severity = none
+dotnet_diagnostic.VSTHRD110.severity = error
+dotnet_diagnostic.VSTHRD111.severity = none
+dotnet_diagnostic.VSTHRD112.severity = none
+dotnet_diagnostic.VSTHRD113.severity = none
+dotnet_diagnostic.VSTHRD114.severity = error
+dotnet_diagnostic.VSTHRD115.severity = none
+dotnet_diagnostic.VSTHRD116.severity = error
+dotnet_diagnostic.VSTHRD117.severity = error
+dotnet_diagnostic.VSTHRD200.severity = none
+dotnet_diagnostic.VSTHRD202.severity = none
+
 # Philips.CodeAnalysis.DuplicateCodeAnalyzer (production and testkit projects)
 dotnet_code_quality.PH2071.token_count = 100
 dotnet_diagnostic.PH2071.severity = error
 
-# SonarAnalyzer.CSharp complexity & size rules (thresholds configured in SonarLint.xml)
+# SonarAnalyzer.CSharp complexity, size, reliability, and native Serilog structured-logging rules
 dotnet_diagnostic.S104.severity = error
 dotnet_diagnostic.S107.severity = error
+dotnet_diagnostic.S134.severity = error
 dotnet_diagnostic.S138.severity = error
+dotnet_diagnostic.S1200.severity = error
+dotnet_diagnostic.S1309.severity = error
+dotnet_diagnostic.S1312.severity = error
 dotnet_diagnostic.S1541.severity = error
+dotnet_diagnostic.S2629.severity = error
+dotnet_diagnostic.S2931.severity = error
+dotnet_diagnostic.S2952.severity = error
+dotnet_diagnostic.S3416.severity = error
+dotnet_diagnostic.S3717.severity = error
 dotnet_diagnostic.S3776.severity = error
+dotnet_diagnostic.S4058.severity = error
+dotnet_diagnostic.S4462.severity = error
+dotnet_diagnostic.S6667.severity = error
+dotnet_diagnostic.S6668.severity = error
+dotnet_diagnostic.S6669.severity = error
+dotnet_diagnostic.S6673.severity = error
+dotnet_diagnostic.S6674.severity = error
+dotnet_diagnostic.S6677.severity = error
+dotnet_diagnostic.S6678.severity = error
 
 # Nullable Reference Types
 dotnet_diagnostic.CS8600.severity = error
@@ -632,12 +690,19 @@ generated_code = true
 disable_formatter = true
 resharper_substitution_for_cleanup_profile = * => skip
 dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.CA1852.severity = none
+dotnet_diagnostic.CA2000.severity = none
 dotnet_diagnostic.PH2071.severity = none
+dotnet_diagnostic.RS0030.severity = none
 dotnet_diagnostic.S104.severity = none
 dotnet_diagnostic.S107.severity = none
+dotnet_diagnostic.S134.severity = none
 dotnet_diagnostic.S138.severity = none
+dotnet_diagnostic.S1200.severity = none
+dotnet_diagnostic.S1309.severity = none
 dotnet_diagnostic.S1541.severity = none
 dotnet_diagnostic.S3776.severity = none
+dotnet_diagnostic.S4058.severity = none
 
 # Compiler, source-generator and designer filename conventions.
 [*.{g,g.i,generated,Generated,Designer,designer}.cs]

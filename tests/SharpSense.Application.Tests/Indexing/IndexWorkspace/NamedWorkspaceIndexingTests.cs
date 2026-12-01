@@ -37,7 +37,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("no selected sources"));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("no selected sources", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 
@@ -137,7 +138,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("Documentation could not be read."));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("Documentation could not be read.", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 
@@ -165,7 +167,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("conflicting definitions"));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("conflicting definitions", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 

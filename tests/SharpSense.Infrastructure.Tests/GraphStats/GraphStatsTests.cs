@@ -11,6 +11,7 @@ using SharpSense.Application.Shared.Abstractions;
 using SharpSense.Infrastructure.GraphStats;
 using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Storage;
+using System.IO.Abstractions;
 
 namespace SharpSense.Infrastructure.Tests.GraphStats;
 
@@ -229,8 +230,8 @@ public sealed class GraphStatsTests
 
         result.DatabaseState.Should().Be("incompatible");
         result.Diagnostics.Should()
-            .ContainSingle(diagnostic => diagnostic.Message.Contains("DocumentHierarchy") &&
-                diagnostic.Suggestion!.Contains("authored memories"));
+            .ContainSingle(diagnostic => diagnostic.Message.Contains("DocumentHierarchy", StringComparison.Ordinal) &&
+                diagnostic.Suggestion!.Contains("authored memories", StringComparison.Ordinal));
         (await File.ReadAllBytesAsync(fixture.Workspace.DatabasePath, ct)).Should().Equal(before);
         await using var db = fixture.CreateDbContext();
         (await db.MemoryNodes.SingleAsync(ct)).Content.Should().Be("Authored invariant");
@@ -397,7 +398,8 @@ public sealed class GraphStatsTests
             """,
             ct);
 
-        public Task<GraphStatsSnapshot> Read(CancellationToken ct) => new GraphStatsReader(Workspace).Read(ct);
+        public Task<GraphStatsSnapshot> Read(CancellationToken ct)
+            => new GraphStatsReader(Workspace, new FileSystem()).Read(ct);
 
         public void Dispose() => Directory.Delete(recursive: true);
     }

@@ -17,23 +17,21 @@ using SharpSense.Cli.Shared;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Domain.KnowledgeGraph.Nodes;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace SharpSense.Cli.Mcp;
 
 [McpServerToolType]
-[SuppressMessage("ReSharper", "InconsistentNaming")]
 internal sealed partial class SharpSenseMcpTools
 {
     private SharpSenseMcpTools()
     {
     }
 
-    [McpServerTool(ReadOnly = true),
+    [McpServerTool(Name = McpToolNames.GraphStats, ReadOnly = true),
      Description(
          "Read workspace graph statistics, language and embedding coverage, the last successful index, indexing phase timings, and actionable diagnostics. Does not modify the graph. No node ID is required.")]
-    public static async Task<GraphStatsSnapshot> graph_stats(
+    public static async Task<GraphStatsSnapshot> GraphStats(
         IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot> handler,
         CancellationToken ct = default)
     {
@@ -51,10 +49,10 @@ internal sealed partial class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool,
+    [McpServerTool(Name = McpToolNames.CtxExecute),
      Description(
          "Run an authorized build, test, or diagnostic command expected to produce large output and return bounded matching excerpts. Use semantic_search to discover code and ordinary source tools for small file reads.")]
-    public static async Task<CallToolResult> ctx_execute(
+    public static async Task<CallToolResult> CtxExecute(
         ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>> handler,
         [Description(
             "Executable followed by arguments. No implicit shell is used. Quote individual arguments containing spaces; pipelines, redirection, and chaining require an explicit shell.")]
@@ -98,10 +96,10 @@ internal sealed partial class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true)]
+    [McpServerTool(Name = McpToolNames.Context, ReadOnly = true)]
     [Description(
         "Gets an instant 360-degree architectural snapshot of a node. Returns immediate callers, callees, and inheritance hierarchy for a persisted node ID, reporting totals when a bucket is truncated. Use sections to narrow output.")]
-    public static async Task<CallToolResult> context(
+    public static async Task<CallToolResult> Context(
         IQueryHandler<GetNodeContextQuery, Result<Context360Result>> handler,
         IQueryHandler<GetNodeMemoriesQuery, Result<MemoryNode[]>> memoryHandler,
         [Description("The persisted integer ID of the target node.")]
@@ -163,9 +161,9 @@ internal sealed partial class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true),
+    [McpServerTool(Name = McpToolNames.GetInheritors, ReadOnly = true),
      Description("Find direct derived classes or interface implementers for a persisted node ID.")]
-    public static async Task<CallToolResult> get_inheritors(
+    public static async Task<CallToolResult> GetInheritors(
         IQueryHandler<GetInheritorsQuery, CodeNodeResult[]> inheritorsHandler,
         ITraceNavigator traceNavigator,
         [Description("The integer ID of the target base class, abstract class, or interface.")]

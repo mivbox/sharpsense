@@ -97,16 +97,25 @@ internal sealed partial class EdgeExtractor
                     continue;
                 }
 
-                foreach (var implementation in FindImplementationMembers(typeSymbol, interfaceMember))
-                {
-                    if (!nodeResolver.TryGetNodeId(implementation, out var implementationNodeId))
-                    {
-                        continue;
-                    }
-
-                    TryAddEdge(implementationNodeId, interfaceMember, EdgeType.Implements, nodeResolver, edgeKeys);
-                }
+                AddInterfaceMemberImplementationEdges(typeSymbol, interfaceMember, nodeResolver, edgeKeys);
             }
+        }
+    }
+
+    private static void AddInterfaceMemberImplementationEdges(
+        INamedTypeSymbol typeSymbol,
+        ISymbol interfaceMember,
+        SymbolNodeResolver nodeResolver,
+        ISet<(string CallerId, string CalleeId, EdgeType EdgeType)> edgeKeys)
+    {
+        foreach (var implementation in FindImplementationMembers(typeSymbol, interfaceMember))
+        {
+            if (!nodeResolver.TryGetNodeId(implementation, out var implementationNodeId))
+            {
+                continue;
+            }
+
+            TryAddEdge(implementationNodeId, interfaceMember, EdgeType.Implements, nodeResolver, edgeKeys);
         }
     }
 

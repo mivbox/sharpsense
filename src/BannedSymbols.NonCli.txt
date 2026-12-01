@@ -1,0 +1,4 @@
+# Non-CLI production layer bans (Domain, Application, Infrastructure, MigrationsHost).
+# Keep terminal I/O inside SharpSense.Cli (via Spectre.Console / IAnsiConsole) and structured logs on Serilog.
+
+T:System.Console;Keep console I/O in SharpSense.Cli and use Serilog for diagnostics outside the CLI layer.

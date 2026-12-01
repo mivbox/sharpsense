@@ -44,7 +44,8 @@ public sealed class CSharpLanguageExtractorTests
     public async Task WhenIncrementalExtractionStartsCold_ThenMergesLoaderDiagnostics()
     {
         var ct = TestContext.Current.CancellationToken;
-        var solution = new AdhocWorkspace().CurrentSolution;
+        using var workspace = new AdhocWorkspace();
+        var solution = workspace.CurrentSolution;
         var workspaceLoader = new Mock<IWorkspaceLoader>(MockBehavior.Strict);
         var analysisEngine = new Mock<ITargetAnalysisEngine>(MockBehavior.Strict);
         var repositoryWorkspace = new Mock<IRepositoryWorkspace>(MockBehavior.Strict);

@@ -97,8 +97,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             using var coordinator = new WorkspaceExtractionCoordinator(
                 extractors,
                 paths,
-                filter,
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                filter);
             ExtractedNodes? persisted = null;
             var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
             repository
@@ -196,8 +195,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
                     paths,
                     options,
                     coordinator,
-                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
                 var result = await handler.Handle(
                     new IndexWorkspaceCommand(ChangedFiles: change is null ? null : [change]),
                     ct);

@@ -7,18 +7,16 @@ using SharpSense.Application.Shared.Diagnostics;
 using SharpSense.Cli.Shared;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharpSense.Cli.Mcp;
 
 [McpServerToolType]
-[SuppressMessage("ReSharper", "InconsistentNaming")]
 internal sealed class ListMemoriesMcpTool(IQueryHandler<ListMemoriesQuery, Result<ListMemoriesResult>> handler)
 {
-    [McpServerTool(ReadOnly = true),
+    [McpServerTool(Name = McpToolNames.ListMemories, ReadOnly = true),
      Description(
          "List persisted semantic memories across the workspace with optional intent, tag, staleness, text, and paging filters. Returns metadata and short previews; fetch full Markdown with get_memory or get_memories.")]
-    public async Task<CallToolResult> list_memories(
+    public async Task<CallToolResult> ListMemories(
         [Description("Optional intent filter: Convention, Invariant, Todo, Warning, or Decision.")]
         MemoryIntent[]? intents = null,
         [Description("Optional tags; all supplied tags must match.")]

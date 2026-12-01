@@ -39,7 +39,7 @@ public sealed class MarkdownIndexerTests
             .Select(edge => edge.CalleeId)
             .Should()
             .Equal("code:doc:docs/wiki/Target.md#real");
-        result.CodeNodes.Should().Contain(node => node.Summary.Contains("Target#ignored"));
+        result.CodeNodes.Should().Contain(node => node.Summary.Contains("Target#ignored", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -51,7 +51,7 @@ public sealed class MarkdownIndexerTests
 
         var result = indexer.Index($"# Guide\n[Bad]({target}) and [Good](Valid.md)", "docs/Guide.md");
 
-        result.CodeNodes.Should().Contain(node => node.Summary.Contains("Bad"));
+        result.CodeNodes.Should().Contain(node => node.Summary.Contains("Bad", StringComparison.Ordinal));
         result.Edges.Where(edge => edge.EdgeType == EdgeType.DocumentLink)
             .Select(edge => edge.CalleeId)
             .Should()

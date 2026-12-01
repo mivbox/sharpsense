@@ -108,22 +108,7 @@ internal sealed class GetTraceGraphQueryHandler(ITraceNavigator navigator, IImpa
                 var callees = await navigator.GetCallees(
                     new TraceQuery(id.ToString(CultureInfo.InvariantCulture), includedEdgeTypes),
                     ct);
-                foreach (var node in callees)
-                {
-                    if (visited.ContainsKey(node.Id))
-                    {
-                        continue;
-                    }
-
-                    if (visited.Count >= maximumNodes)
-                    {
-                        truncated = true;
-                        continue;
-                    }
-
-                    visited.Add(node.Id, node);
-                    next.Add(node.Id);
-                }
+                truncated |= AppendCalleeFrontier(callees, visited, next, maximumNodes);
             }
 
             frontier = next;
@@ -135,5 +120,32 @@ internal sealed class GetTraceGraphQueryHandler(ITraceNavigator navigator, IImpa
             .ToArray();
 
         return Result.Ok(new TraceGraphResult(root, query.Direction, nodes, dependencies, truncated));
+    }
+
+    private static bool AppendCalleeFrontier(
+        IReadOnlyList<CodeNodeResult> callees,
+        Dictionary<int, CodeNodeResult> visited,
+        List<int> next,
+        int maximumNodes)
+    {
+        var truncated = false;
+        foreach (var node in callees)
+        {
+            if (visited.ContainsKey(node.Id))
+            {
+                continue;
+            }
+
+            if (visited.Count >= maximumNodes)
+            {
+                truncated = true;
+                continue;
+            }
+
+            visited.Add(node.Id, node);
+            next.Add(node.Id);
+        }
+
+        return truncated;
     }
 }

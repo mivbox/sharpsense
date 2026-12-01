@@ -11,20 +11,18 @@ using SharpSense.Cli.Shared;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Domain.KnowledgeGraph.Nodes;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharpSense.Cli.Mcp;
 
 [McpServerToolType]
-[SuppressMessage("ReSharper", "InconsistentNaming")]
 internal sealed class TraceNodeMcpTool(
     IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>> traceGraphHandler,
     IMemoryRepository memoryRepository)
 {
-    [McpServerTool(ReadOnly = true),
+    [McpServerTool(Name = McpToolNames.TraceNode, ReadOnly = true),
      Description(
          "Trace dependencies for a persisted integer Node ID. Use direction='caller' for upstream blast radius (default depth 3) or direction='callee' for downstream dependencies (default depth 1). Static relationships do not establish execution order.")]
-    public async Task<CallToolResult> trace_node(
+    public async Task<CallToolResult> TraceNode(
         [Description("The persisted integer ID of the target node to trace.")] int nodeId,
         [Description("Direction of the trace: 'caller' (upstream) or 'callee' (downstream). Defaults to 'callee'.")]
         TraceDirection direction = TraceDirection.Callee,

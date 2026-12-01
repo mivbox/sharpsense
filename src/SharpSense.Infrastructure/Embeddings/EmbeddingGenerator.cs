@@ -1,20 +1,25 @@
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.SemanticKernel.Connectors.Onnx;
-using Microsoft.SemanticKernel.Embeddings;
 using SharpSense.Application.Shared.Models;
+using System.IO.Abstractions;
 
 namespace SharpSense.Infrastructure.Embeddings;
 
 internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstractions.IEmbeddingGenerator, IDisposable
 {
     private readonly LocalEmbeddingsOptions _options;
+    private readonly IFileSystem _fileSystem;
     private readonly Lazy<IEmbeddingGenerator<string, Embedding<float>>> _embeddingGenerator;
+    private ServiceProvider? _ownedServiceProvider;
     private bool _disposed;
 
     public EmbeddingGenerator(IOptions<LocalEmbeddingsOptions> options)
     {
         _options = options.Value ?? throw new ArgumentNullException(nameof(options));
+        // ONNX Runtime reads model assets directly from the OS filesystem, independent of any mocked repo IFileSystem.
+        _fileSystem = new FileSystem();
 
         _embeddingGenerator = new Lazy<IEmbeddingGenerator<string, Embedding<float>>>(
             CreateEmbeddingGenerator,
@@ -23,11 +28,13 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
 
     public EmbeddingGenerator(
         LocalEmbeddingsOptions options,
-        IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator)
+        IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
+        IFileSystem? fileSystem = null)
     {
         ArgumentNullException.ThrowIfNull(embeddingGenerator);
 
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _fileSystem = fileSystem ?? new FileSystem();
 
         if (_options.MaximumTokens <= 0)
         {
@@ -116,7 +123,11 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
             return;
         }
 
-        if (_embeddingGenerator.IsValueCreated)
+        if (_ownedServiceProvider is not null)
+        {
+            _ownedServiceProvider.Dispose();
+        }
+        else if (_embeddingGenerator.IsValueCreated)
         {
             _embeddingGenerator.Value.Dispose();
         }
@@ -138,22 +149,22 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
                 $"{nameof(LocalEmbeddingsOptions.VocabPath)} must be configured before generating embeddings.");
         }
 
-        if (!File.Exists(_options.ModelPath))
+        if (!_fileSystem.File.Exists(_options.ModelPath))
         {
             throw new FileNotFoundException(
                 $"The configured ONNX model file does not exist: {_options.ModelPath}",
                 _options.ModelPath);
         }
 
-        if (!File.Exists(_options.VocabPath))
+        if (!_fileSystem.File.Exists(_options.VocabPath))
         {
             throw new FileNotFoundException(
                 $"The configured vocab file does not exist: {_options.VocabPath}",
                 _options.VocabPath);
         }
 
-#pragma warning disable CS0618
-        var service = BertOnnxTextEmbeddingGenerationService.Create(
+        var services = new ServiceCollection();
+        services.AddBertOnnxEmbeddingGenerator(
             _options.ModelPath,
             _options.VocabPath,
             new BertOnnxOptions
@@ -163,9 +174,19 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
                 NormalizeEmbeddings = true,
                 PoolingMode = EmbeddingPoolingMode.Mean
             });
+        var serviceProvider = services.BuildServiceProvider();
+        try
+        {
+            var generator = serviceProvider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>();
+            _ownedServiceProvider = serviceProvider;
 
-        return service.AsEmbeddingGenerator<string, float>();
-#pragma warning restore CS0618
+            return generator;
+        }
+        catch
+        {
+            serviceProvider.Dispose();
+            throw;
+        }
     }
 
     private static string ValidateText(string text)

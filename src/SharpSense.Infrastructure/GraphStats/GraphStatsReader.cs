@@ -6,11 +6,12 @@ using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Persistence.Records;
 using SharpSense.Infrastructure.Storage;
+using System.IO.Abstractions;
 using System.Text.Json;
 
 namespace SharpSense.Infrastructure.GraphStats;
 
-internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphStatsReader
+internal sealed class GraphStatsReader(IRepositoryWorkspace workspace, IFileSystem fileSystem) : IGraphStatsReader
 {
     private static readonly string[] _requiredTables =
     [
@@ -40,7 +41,7 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
     public async Task<GraphStatsSnapshot> Read(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!File.Exists(workspace.DatabasePath))
+        if (!fileSystem.File.Exists(workspace.DatabasePath))
         {
             return Empty(
                 "missing",

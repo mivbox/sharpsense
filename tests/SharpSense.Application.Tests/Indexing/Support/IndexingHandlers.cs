@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using SharpSense.Application.GraphStats.Abstractions;
@@ -28,8 +27,7 @@ internal sealed class IndexingHandlers : IDisposable
         var coordinator = new WorkspaceExtractionCoordinator(
             extractors ?? [],
             workspacePaths,
-            Mock.Of<IWorkspaceChangeFilter>(),
-            NullLogger<WorkspaceExtractionCoordinator>.Instance);
+            Mock.Of<IWorkspaceChangeFilter>());
         _coordinators.Add(coordinator);
 
         return new IndexWorkspaceCommandHandler(
@@ -44,8 +42,7 @@ internal sealed class IndexingHandlers : IDisposable
                     RepositoryRoot = "/repo"
                 }),
             coordinator,
-            runStore ?? Mock.Of<IIndexRunStore>(),
-            NullLogger<IndexWorkspaceCommandHandler>.Instance);
+            runStore ?? Mock.Of<IIndexRunStore>());
     }
 
     public UpdateWorkspaceFilesCommandHandler CreateIncremental(

@@ -30,12 +30,10 @@ public sealed partial class WorkspaceWatcherTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -92,7 +90,7 @@ public sealed partial class WorkspaceWatcherTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 if (changes.Any(change => change.NewPath == "/repo/.gitignore"))
                 {
@@ -101,10 +99,8 @@ public sealed partial class WorkspaceWatcherTests
                 else
                 {
                     observed.TrySetResult(changes);
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -210,12 +206,10 @@ public sealed partial class WorkspaceWatcherTests
         var ready = false;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token,
             onReady: () => ready = true);
@@ -253,16 +247,14 @@ public sealed partial class WorkspaceWatcherTests
         WorkspaceFileChange? second = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 var change = changes.Should().ContainSingle().Which;
                 if (!firstBatch.TrySetResult(change))
                 {
                     second = change;
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -293,12 +285,10 @@ public sealed partial class WorkspaceWatcherTests
         WorkspaceFileChange? observed = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes.Should().ContainSingle().Which;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -337,7 +327,7 @@ public sealed partial class WorkspaceWatcherTests
         var actions = new List<WorkspaceFileChangeAction>();
         await watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 actions.Add(changes.Should().ContainSingle().Which.ActionType);
                 if (!ready)
@@ -345,17 +335,16 @@ public sealed partial class WorkspaceWatcherTests
                     actions[^1].Should().Be(WorkspaceFileChangeAction.Added);
                     if (actions.Count == 1)
                     {
-                        fileWatcher.Raise(
+                        RaiseWatcherEvent(
+                            fileWatcher,
                             value => value.Created += null,
                             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "input.md"));
                     }
                 }
                 else
                 {
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token,
             initialize: _ =>
@@ -363,7 +352,8 @@ public sealed partial class WorkspaceWatcherTests
                 // C# may already have evaluated its empty AdditionalFiles glob while
                 // another language worker has yet to read this new Markdown input.
                 fileSystem.AddFile("/repo/input.md", new MockFileData("# New input"));
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Created += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "input.md"));
 
@@ -398,18 +388,17 @@ public sealed partial class WorkspaceWatcherTests
         WorkspaceFileChange? observed = null;
         await watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes.Should().ContainSingle().Which;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token,
             onReady: () =>
             {
                 fileSystem.AddFile("/repo/guide.md", new MockFileData("# Recreated"));
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Created += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "guide.md"));
             });
@@ -435,12 +424,10 @@ public sealed partial class WorkspaceWatcherTests
         IReadOnlyList<WorkspaceFileChange>? observed = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -509,20 +496,19 @@ public sealed partial class WorkspaceWatcherTests
 
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, token) =>
             {
                 ready.Should().BeFalse();
                 changes.Should().ContainSingle().Which.NewPath.Should().Be(path);
-                indexed = fileSystem.File.ReadAllText(path);
+                indexed = await fileSystem.File.ReadAllTextAsync(path, token);
                 if (++updates == 1)
                 {
-                    fileSystem.File.WriteAllText(path, "during reconciliation");
-                    fileWatcher.Raise(
+                    await fileSystem.File.WriteAllTextAsync(path, "during reconciliation", token);
+                    RaiseWatcherEvent(
+                        fileWatcher,
                         value => value.Changed += null,
                         new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "Feature.cs"));
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token,
             initialize: async token =>
@@ -577,15 +563,16 @@ public sealed partial class WorkspaceWatcherTests
                 return Task.CompletedTask;
             },
             cancellation.Token,
-            initialize: token =>
+            initialize: async token =>
             {
                 fileWatcher.Object.EnableRaisingEvents.Should().BeTrue();
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Changed += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "Feature.cs"));
                 if (cancel)
                 {
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                     token.ThrowIfCancellationRequested();
                 }
 

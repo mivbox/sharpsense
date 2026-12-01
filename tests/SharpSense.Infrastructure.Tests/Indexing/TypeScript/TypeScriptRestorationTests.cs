@@ -300,8 +300,8 @@ public sealed class TypeScriptRestorationTests
         await fs.File.WriteAllTextAsync(
             Absolute("/repo/api.ts"),
             currentApiSource
-                .Replace("'/load'", "'/new-load'")
-                .Replace("'/get'", "'/new-get'"),
+                .Replace("'/load'", "'/new-load'", StringComparison.Ordinal)
+                .Replace("'/get'", "'/new-get'", StringComparison.Ordinal),
             _ct);
         var after = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
         foreach (var name in new[] { "load", "Client.get" })

@@ -1,6 +1,5 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using SharpSense.Application.Indexing;
 using SharpSense.Application.Indexing.Notifications;
 using SharpSense.Cli.Shared;
@@ -82,8 +81,7 @@ public sealed class WorkspaceIndexingHttpEventsTests
                 started.SetResult();
                 await Task.Delay(Timeout.InfiniteTimeSpan, token);
             },
-            ct,
-            NullLogger<WorkspaceIndexingCoordinator>.Instance);
+            ct);
         var baseUrl = $"http://127.0.0.1:{AvailablePort()}";
         var app = Cli.Program.CreateCommandApp(
             configureServices: services =>

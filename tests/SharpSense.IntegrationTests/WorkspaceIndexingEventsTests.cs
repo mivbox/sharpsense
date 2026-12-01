@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SharpSense.Application.Indexing;
 using SharpSense.Application.Indexing.Notifications;
@@ -192,5 +191,5 @@ public sealed class WorkspaceIndexingEventsTests
     private static WorkspaceIndexingCoordinator Create(
         Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
             Task> run)
-        => new(run, TestContext.Current.CancellationToken, NullLogger<WorkspaceIndexingCoordinator>.Instance);
+        => new(run, TestContext.Current.CancellationToken);
 }

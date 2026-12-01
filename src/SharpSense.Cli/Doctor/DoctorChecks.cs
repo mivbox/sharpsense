@@ -3,6 +3,7 @@ using SharpSense.Application.GraphStats.Models;
 using SharpSense.Infrastructure.Embeddings;
 using SharpSense.Infrastructure.Storage;
 using SharpSense.TypeScript.Parsing;
+using System.IO.Abstractions;
 using System.Runtime.InteropServices;
 
 namespace SharpSense.Cli.Doctor;
@@ -13,6 +14,7 @@ internal static class DoctorChecks
         WorkspaceSelection workspace,
         IWorkspaceCatalog catalog,
         LocalEmbeddingsOptions embeddings,
+        IFileSystem fileSystem,
         CancellationToken ct)
     {
         var repositoryRoot = workspace.Workspace.RootPath;
@@ -22,7 +24,7 @@ internal static class DoctorChecks
                 "runtime",
                 "info",
                 $"{RuntimeInformation.FrameworkDescription}; {RuntimeInformation.RuntimeIdentifier}."),
-            Directory.Exists(repositoryRoot)
+            fileSystem.Directory.Exists(repositoryRoot)
                 ? new("repository", "info", "Repository directory exists.")
                 : new(
                     "repository-missing",
@@ -32,7 +34,7 @@ internal static class DoctorChecks
                     "Pass an existing repository directory with --repo-root.")
         };
 
-        checks.Add(CheckConfiguration(workspace, catalog));
+        checks.Add(CheckConfiguration(workspace, catalog, fileSystem));
 
         ct.ThrowIfCancellationRequested();
         checks.Add(CheckMsBuild());
@@ -40,15 +42,18 @@ internal static class DoctorChecks
         ct.ThrowIfCancellationRequested();
         checks.Add(CheckTypeScriptRuntime(ct));
 
-        CheckEmbeddingAssets(embeddings, checks, ct);
+        CheckEmbeddingAssets(embeddings, fileSystem, checks, ct);
 
         return checks;
     }
 
-    private static IndexDiagnostic CheckConfiguration(WorkspaceSelection workspace, IWorkspaceCatalog catalog)
+    private static IndexDiagnostic CheckConfiguration(
+        WorkspaceSelection workspace,
+        IWorkspaceCatalog catalog,
+        IFileSystem fileSystem)
     {
         var configPath = workspace.ConfigurationPath;
-        if (!File.Exists(configPath))
+        if (!fileSystem.File.Exists(configPath))
         {
             return new(
                 "configuration-missing",
@@ -154,6 +159,7 @@ internal static class DoctorChecks
 
     private static void CheckEmbeddingAssets(
         LocalEmbeddingsOptions embeddings,
+        IFileSystem fileSystem,
         List<IndexDiagnostic> checks,
         CancellationToken ct)
     {
@@ -162,7 +168,7 @@ internal static class DoctorChecks
             ct.ThrowIfCancellationRequested();
             try
             {
-                using var stream = File.OpenRead(path);
+                using var stream = fileSystem.File.OpenRead(path);
                 if (stream.Length == 0)
                 {
                     throw new InvalidDataException("The file is empty.");

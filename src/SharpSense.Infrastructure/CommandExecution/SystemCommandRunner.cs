@@ -203,7 +203,7 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         Task task,
         CancellationTokenSource executionCancellation)
     {
-        task.ContinueWith(
+        _ = task.ContinueWith(
             static (_, state) =>
             {
                 var cancellation = (CancellationTokenSource)state!;

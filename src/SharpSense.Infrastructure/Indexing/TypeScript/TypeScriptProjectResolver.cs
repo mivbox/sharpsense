@@ -109,26 +109,10 @@ internal sealed class TypeScriptProjectResolver(
         if (string.Equals(
                 fileSystem.Path.GetFileName(manifestPath),
                 "package.json",
-                StringComparison.OrdinalIgnoreCase))
+                StringComparison.OrdinalIgnoreCase) &&
+            TryReadPackageName(contentBytes) is { } packageName)
         {
-            try
-            {
-                using var document = JsonDocument.Parse(contentBytes, _jsonOptions);
-                if (document.RootElement.ValueKind == JsonValueKind.Object &&
-                    document.RootElement.TryGetProperty("name", out var nameElement) &&
-                    nameElement.ValueKind == JsonValueKind.String)
-                {
-                    var packageName = nameElement.GetString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(packageName))
-                    {
-                        return packageName;
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // Fall back to directory name if package.json is not valid JSON.
-            }
+            return packageName;
         }
 
         var directoryPath = fileSystem.Path.GetDirectoryName(manifestPath);
@@ -144,5 +128,28 @@ internal sealed class TypeScriptProjectResolver(
 
         return fileSystem.Path.GetFileName(
             repositoryWorkspace.RootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+    }
+
+    private static string? TryReadPackageName(byte[] contentBytes)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(contentBytes, _jsonOptions);
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("name", out var nameElement) ||
+                nameElement.ValueKind != JsonValueKind.String)
+            {
+                return null;
+            }
+
+            var packageName = nameElement.GetString()?.Trim();
+
+            return string.IsNullOrWhiteSpace(packageName) ? null : packageName;
+        }
+        catch (JsonException)
+        {
+            // Fall back to directory name if package.json is not valid JSON.
+            return null;
+        }
     }
 }

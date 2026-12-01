@@ -38,8 +38,7 @@ public sealed partial class CliCommandTests
                     .ToArray());
     }
 
-    private sealed class CliCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory)
-        : IAsyncDisposable
+    private sealed class CliCommandTestDatabase : IAsyncDisposable
     {
         public const string ProjectId = "project-app";
         public const int SeedNodeId = 1;
@@ -65,12 +64,13 @@ public sealed partial class CliCommandTests
         public const string BaseClassCanonicalId = "code:project-app:Fixture.App.BaseRenderer";
         public const string DerivedClassCanonicalId = "code:project-app:Fixture.App.FancyRenderer";
 
+        private readonly InMemoryContextFactory<SharpSenseDbContext> _contextFactory = new(
+            options => new SharpSenseDbContext(options),
+            new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
+
         public static async Task<CliCommandTestDatabase> Create(CancellationToken ct)
         {
-            var contextFactory = new InMemoryContextFactory<SharpSenseDbContext>(
-                options => new SharpSenseDbContext(options),
-                new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
-            var database = new CliCommandTestDatabase(contextFactory);
+            var database = new CliCommandTestDatabase();
             try
             {
                 await database.Initialize(ct);
@@ -87,7 +87,7 @@ public sealed partial class CliCommandTests
         public void ConfigureServices(IServiceCollection services, bool useRealEmbeddings = false)
         {
             services.RemoveAll<IHostedService>();
-            contextFactory.ConfigureServices(services);
+            _contextFactory.ConfigureServices(services);
             if (!useRealEmbeddings)
             {
                 services.AddSingleton<IEmbeddingGenerator, NoopEmbeddingGenerator>();
@@ -95,16 +95,16 @@ public sealed partial class CliCommandTests
         }
 
         public async Task<SharpSenseDbContext> GetDbContext(CancellationToken ct)
-            => await contextFactory.GetContext(ct: ct);
+            => await _contextFactory.GetContext(ct: ct);
 
         public async ValueTask DisposeAsync()
         {
-            await contextFactory.DisposeAsync();
+            await _contextFactory.DisposeAsync();
         }
 
         private async Task Initialize(CancellationToken ct)
         {
-            await using var dbContext = await contextFactory.GetContext(ct: ct);
+            await using var dbContext = await _contextFactory.GetContext(ct: ct);
 
             dbContext.Directories.AddRange(
                 new DirectoryRecord

@@ -387,8 +387,7 @@ public sealed class AnalysisNotificationsTests
             _coordinator = new(
                 Workers,
                 paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             Repository
                 .Setup(repository => repository.ReplaceWorkspace(
                     It.IsAny<ExtractedNodes>(),
@@ -401,8 +400,7 @@ public sealed class AnalysisNotificationsTests
                 paths,
                 options,
                 _coordinator,
-                Mock.Of<GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<GraphStats.Abstractions.IIndexRunStore>());
             Update = new UpdateWorkspaceFilesCommandHandler(
                 Full,
                 Mock.Of<IWorkspaceChangeFilter>(filter

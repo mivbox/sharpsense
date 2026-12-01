@@ -1,5 +1,5 @@
 using FluentResults;
-using Microsoft.Extensions.Logging;
+using Serilog;
 using SharpSense.Application.GraphStats.Abstractions;
 using SharpSense.Application.GraphStats.Models;
 using SharpSense.Application.Indexing.Models;
@@ -10,9 +10,9 @@ namespace SharpSense.Application.Indexing;
 internal sealed class IndexingRunDiagnostics(
     IIndexRunStore? store,
     string kind,
-    string scope,
-    ILogger? logger = null) : IAsyncDisposable
+    string scope) : IAsyncDisposable
 {
+    private static readonly ILogger _logger = Log.ForContext<IndexingRunDiagnostics>();
     private readonly DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
     private readonly long _startedTimestamp = Stopwatch.GetTimestamp();
     private readonly List<IndexPhaseTiming> _phases = [];
@@ -116,7 +116,7 @@ internal sealed class IndexingRunDiagnostics(
         }
         catch (Exception exception)
         {
-            logger?.LogWarning(exception, "Could not save indexing diagnostics for {Scope}", scope);
+            _logger.Warning(exception, "Could not save indexing diagnostics for {Scope}", scope);
         }
     }
 

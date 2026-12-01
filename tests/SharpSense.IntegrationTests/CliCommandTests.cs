@@ -30,11 +30,11 @@ public sealed partial class CliCommandTests
             new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
         handler
             .Setup(candidate => candidate.Handle(It.IsAny<ExecuteProcessCommand>(), It.IsAny<CancellationToken>()))
-            .Returns((ExecuteProcessCommand _, CancellationToken ct) =>
+            .Returns(async (ExecuteProcessCommand _, CancellationToken ct) =>
             {
-                cancellation.Cancel();
+                await cancellation.CancelAsync();
 
-                return Task.FromCanceled<Result<CommandExecutionResult>>(ct);
+                return await Task.FromCanceled<Result<CommandExecutionResult>>(ct);
             });
         var app = CreateCommandApp(
             console,

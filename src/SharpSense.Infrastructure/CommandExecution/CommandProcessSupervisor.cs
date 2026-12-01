@@ -13,8 +13,13 @@ public static class CommandProcessSupervisor
         string pipeName,
         string workingDirectory,
         string executable,
-        string[] arguments)
+        string[] arguments,
+        Stream standardOutput,
+        Stream standardError)
     {
+        ArgumentNullException.ThrowIfNull(standardOutput);
+        ArgumentNullException.ThrowIfNull(standardError);
+
         using var control = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await control.ConnectAsync(10_000);
         using var writer = new StreamWriter(control, leaveOpen: true) { AutoFlush = true };
@@ -43,8 +48,8 @@ public static class CommandProcessSupervisor
                 throw new InvalidOperationException("Command did not start.");
             process.StandardInput.Close();
             var completion = Task.WhenAll(
-                process.StandardOutput.BaseStream.CopyToAsync(Console.OpenStandardOutput()),
-                process.StandardError.BaseStream.CopyToAsync(Console.OpenStandardError()),
+                process.StandardOutput.BaseStream.CopyToAsync(standardOutput),
+                process.StandardError.BaseStream.CopyToAsync(standardError),
                 process.WaitForExitAsync());
 
             if (await Task.WhenAny(completion, ownerDisconnected) == completion)

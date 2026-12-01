@@ -245,12 +245,13 @@ public sealed partial class UiCommandIntegrationTests
             }
 
             string addedMemoryId;
+            using (var addContent = new StringContent(
+                       $"{{\"content\":\"{content}\",\"tags\":[\"convention\"],\"intent\":\"Invariant\"}}",
+                       System.Text.Encoding.UTF8,
+                       "application/json"))
             using (var addResponse = await httpClient.PostAsync(
                        $"{baseUrl}/api/memory/node/{nodeId}",
-                       new StringContent(
-                           $"{{\"content\":\"{content}\",\"tags\":[\"convention\"],\"intent\":\"Invariant\"}}",
-                           System.Text.Encoding.UTF8,
-                           "application/json"),
+                       addContent,
                        ct))
             {
                 addResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -355,45 +356,73 @@ public sealed partial class UiCommandIntegrationTests
         }
     }
 
-    private sealed class UiHost(
-        UiCommandTestDatabase database,
-        string baseUrl,
-        HttpClient client,
-        CancellationTokenSource shutdown,
-        Task<int> runTask) : IAsyncDisposable
+    private static void AssertWorkspaceHeaderContract(JsonElement pathItem, bool scoped)
     {
-        public string BaseUrl { get; } = baseUrl;
-        public HttpClient Client { get; } = client;
-
-        public static async Task<UiHost> Start(CancellationToken ct)
+        foreach (var operation in pathItem.EnumerateObject()
+                     .Where(static property =>
+                         property.Name is "get" or "post" or "put" or "patch" or "delete"))
         {
-            var database = await UiCommandTestDatabase.Create(ct);
-            var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
-            var fileSystem = new MockFileSystem(
-                new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
-                RepositoryRoot);
-            var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
-            var selection = catalog.Create("fixture", RepositoryRoot, []);
-            var app = Cli.Program.CreateCommandApp(
-                configureServices: services =>
-                {
-                    services.AddSingleton<IFileSystem>(fileSystem);
-                    services.AddSingleton<IWorkspaceCatalog>(catalog);
-                    database.ConfigureServices(services);
-                },
-                enableFileLogging: false);
-            var shutdown = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            var runTask = app.RunAsync(["ui", "--url", baseUrl, "--repo-root", RepositoryRoot], shutdown.Token);
-            var client = new HttpClient
+            var headers = operation.Value.TryGetProperty("parameters", out var parameters)
+                ? parameters.EnumerateArray()
+                    .Where(static parameter => parameter.TryGetProperty("name", out var name) &&
+                        name.GetString() == "X-SharpSense-Workspace")
+                    .ToArray()
+                : [];
+            if (!scoped)
+            {
+                headers.Should().BeEmpty();
+                continue;
+            }
+
+            var header = headers.Should().ContainSingle().Which;
+            header.GetProperty("in")
+                .GetString()
+                .Should()
+                .Be("header");
+            header.GetProperty("required")
+                .GetBoolean()
+                .Should()
+                .BeTrue();
+            header.GetProperty("schema")
+                .GetProperty("type")
+                .GetString()
+                .Should()
+                .Be("string");
+            header.GetProperty("schema")
+                .GetProperty("format")
+                .GetString()
+                .Should()
+                .Be("uuid");
+        }
+    }
+
+    private sealed class UiHost : IAsyncDisposable
+    {
+        private readonly UiCommandTestDatabase _database = new();
+        private readonly CancellationTokenSource _shutdown;
+        private Task<int>? _runTask;
+
+        private UiHost(string baseUrl, CancellationToken ct)
+        {
+            BaseUrl = baseUrl;
+            _shutdown = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            Client = new HttpClient
             {
                 BaseAddress = new Uri(baseUrl),
                 Timeout = TimeSpan.FromSeconds(5)
             };
-            client.DefaultRequestHeaders.Add("X-SharpSense-Workspace", selection.Definition.Id.ToString());
-            var host = new UiHost(database, baseUrl, client, shutdown, runTask);
+        }
+
+        public string BaseUrl { get; }
+        public HttpClient Client { get; }
+
+        public static async Task<UiHost> Start(CancellationToken ct)
+        {
+            var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
+            var host = new UiHost(baseUrl, ct);
             try
             {
-                await WaitForServer(runTask, baseUrl + "/", ct);
+                await host.InitializeAndStart(ct);
 
                 return host;
             }
@@ -404,25 +433,48 @@ public sealed partial class UiCommandIntegrationTests
             }
         }
 
+        private async Task InitializeAndStart(CancellationToken ct)
+        {
+            await _database.Initialize(ct);
+            var fileSystem = new MockFileSystem(
+                new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
+                RepositoryRoot);
+            var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
+            var selection = catalog.Create("fixture", RepositoryRoot, []);
+            var app = Cli.Program.CreateCommandApp(
+                configureServices: services =>
+                {
+                    services.AddSingleton<IFileSystem>(fileSystem);
+                    services.AddSingleton<IWorkspaceCatalog>(catalog);
+                    _database.ConfigureServices(services);
+                },
+                enableFileLogging: false);
+            _runTask = app.RunAsync(["ui", "--url", BaseUrl, "--repo-root", RepositoryRoot], _shutdown.Token);
+            Client.DefaultRequestHeaders.Add("X-SharpSense-Workspace", selection.Definition.Id.ToString());
+            await WaitForServer(_runTask, BaseUrl + "/", ct);
+        }
+
         public async ValueTask DisposeAsync()
         {
             try
             {
-                await shutdown.CancelAsync();
-                // Cleanup must finish even when the test is cancelled.
-                await runTask.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+                await _shutdown.CancelAsync();
+                if (_runTask is not null)
+                {
+                    // Cleanup must finish even when the test is cancelled.
+                    await _runTask.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+                }
             }
             finally
             {
                 Client.Dispose();
-                shutdown.Dispose();
-                await database.DisposeAsync();
+                _shutdown.Dispose();
+                await _database.DisposeAsync();
             }
         }
     }
 
-    private sealed class UiCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory)
-        : IAsyncDisposable
+    private sealed class UiCommandTestDatabase : IAsyncDisposable
     {
         public const string AppProjectId = "project:src/Fixture.App/Fixture.App.csproj";
         public const string CoreProjectId = "project:src/Fixture.Core/Fixture.Core.csproj";
@@ -433,12 +485,13 @@ public sealed partial class UiCommandIntegrationTests
         public const string CalleeCanonicalId =
             "code:project:src/Fixture.Core/Fixture.Core.csproj:Fixture.Core.MessageProvider.GetMessage()";
 
+        private readonly InMemoryContextFactory<SharpSenseDbContext> _contextFactory = new(
+            options => new SharpSenseDbContext(options),
+            new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
+
         public static async Task<UiCommandTestDatabase> Create(CancellationToken ct)
         {
-            var contextFactory = new InMemoryContextFactory<SharpSenseDbContext>(
-                options => new SharpSenseDbContext(options),
-                new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
-            var database = new UiCommandTestDatabase(contextFactory);
+            var database = new UiCommandTestDatabase();
             try
             {
                 await database.Initialize(ct);
@@ -453,18 +506,18 @@ public sealed partial class UiCommandIntegrationTests
         }
 
         public void ConfigureServices(IServiceCollection services)
-            => contextFactory.ConfigureServices(services);
+            => _contextFactory.ConfigureServices(services);
 
-        public IDbContextFactory<SharpSenseDbContext> GetFactory() => contextFactory.CreateDbContextFactory();
+        public IDbContextFactory<SharpSenseDbContext> GetFactory() => _contextFactory.CreateDbContextFactory();
 
         public async ValueTask DisposeAsync()
         {
-            await contextFactory.DisposeAsync();
+            await _contextFactory.DisposeAsync();
         }
 
         public async Task AddStructuralRelationships(CancellationToken ct)
         {
-            await using var context = await contextFactory.GetContext(ct);
+            await using var context = await _contextFactory.GetContext(ct);
             context.GraphNodes.Add(
                 new GraphNodeRecord
                 {
@@ -507,9 +560,9 @@ public sealed partial class UiCommandIntegrationTests
             await context.SaveChangesAsync(ct);
         }
 
-        private async Task Initialize(CancellationToken ct)
+        public async Task Initialize(CancellationToken ct)
         {
-            await using var dbContext = await contextFactory.GetContext(ct: ct);
+            await using var dbContext = await _contextFactory.GetContext(ct: ct);
 
             dbContext.Directories.AddRange(
                 new DirectoryRecord

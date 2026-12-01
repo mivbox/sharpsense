@@ -263,7 +263,8 @@ public sealed class WorkspaceInteractionsTests
         discovered.Sources.Count.Should().Be(3);
         discovered.Sources.Should().Contain(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/*.md"));
         discovered.Sources.Should()
-            .NotContain(source => source.Path.StartsWith("node_modules") || source.Path.StartsWith("obj"));
+            .NotContain(source => source.Path.StartsWith("node_modules", StringComparison.Ordinal) ||
+                source.Path.StartsWith("obj", StringComparison.Ordinal));
     }
 
     private sealed class Fixture

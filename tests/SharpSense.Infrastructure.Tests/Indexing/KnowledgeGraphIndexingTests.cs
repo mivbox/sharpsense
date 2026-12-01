@@ -338,7 +338,7 @@ public sealed class KnowledgeGraphIndexingTests
                     document
                 })
             .CountAsync(
-                candidate => candidate.document.RelativePath.StartsWith("docs/Legacy/"),
+                candidate => EF.Functions.Like(candidate.document.RelativePath, "docs/Legacy/%"),
                 TestContext.Current.CancellationToken);
         var documentPaths = await context.Documents
             .AsNoTracking()
@@ -670,16 +670,14 @@ public sealed class KnowledgeGraphIndexingTests
             _coordinator = new WorkspaceExtractionCoordinator(
                 extractors,
                 workspacePaths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             _indexHandler = new IndexWorkspaceCommandHandler(
                 embeddingGenerator,
                 knowledgeGraphRepository,
                 workspacePaths,
                 options,
                 _coordinator,
-                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
             _updateHandler = new UpdateWorkspaceFilesCommandHandler(
                 _indexHandler,
                 Mock.Of<IWorkspaceChangeFilter>(filter

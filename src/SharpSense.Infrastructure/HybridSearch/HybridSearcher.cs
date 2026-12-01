@@ -197,7 +197,8 @@ internal sealed class HybridSearcher(
         while (await reader.ReadAsync(ct)
                    .ConfigureAwait(false))
         {
-            if (!reader.IsDBNull(0))
+            if (!await reader.IsDBNullAsync(0, ct)
+                    .ConfigureAwait(false))
             {
                 rankedIds.Add(Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture));
             }

@@ -155,13 +155,14 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
         {
             var type = reader.GetString(2);
             storedTypes.Add(type);
+            var reason = await reader.IsDBNullAsync(3, ct) ? null : reader.GetString(3);
             edges.Add(
                 new(
                     reader.GetInt32(0),
                     reader.GetInt32(1),
                     GraphProjection.EdgeType(type),
                     reader.GetInt32(4) == 1 ? "internal" : "boundary",
-                    reader.IsDBNull(3) ? null : reader.GetString(3)));
+                    reason));
         }
 
         return (edges, storedTypes);

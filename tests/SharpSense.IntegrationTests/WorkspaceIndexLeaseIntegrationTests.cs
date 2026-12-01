@@ -107,7 +107,8 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             otherCatalog.Resolve(fixture.Selection.Definition.Id.ToString()),
             new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
         var rejected = await WaitForState(second, fixture.Selection, "failed", TestContext.Current.CancellationToken);
-        rejected.Diagnostics.Should().Contain(message => message.Contains("already being indexed or watched"));
+        rejected.Diagnostics.Should()
+            .Contain(message => message.Contains("already being indexed or watched", StringComparison.Ordinal));
         rejected.Revision.Should().Be(0);
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
             .Equal("docs/first.md");
@@ -163,7 +164,8 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             fixture.Selection,
             "failed",
             TestContext.Current.CancellationToken);
-        staleUi.Diagnostics.Should().Contain(message => message.Contains("changed after this command selected it"));
+        staleUi.Diagnostics.Should()
+            .Contain(message => message.Contains("changed after this command selected it", StringComparison.Ordinal));
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
             .Equal("docs/first.md");
     }

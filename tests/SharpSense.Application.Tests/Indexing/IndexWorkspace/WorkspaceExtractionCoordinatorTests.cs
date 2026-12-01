@@ -219,7 +219,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 if (worker.Calls == 1)
                 {
                     entered.Signal();
-                    entered.Wait(TimeSpan.FromSeconds(10))
+                    entered.Wait(TimeSpan.FromSeconds(10), CancellationToken.None)
                         .Should()
                         .BeTrue("Synchronous language work did not overlap.");
                 }
@@ -384,8 +384,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             _coordinator = new(
                 Workers,
                 _paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             _repository
                 .Setup(repository => repository.ReplaceWorkspace(
                     It.IsAny<ExtractedNodes>(),
@@ -413,8 +412,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 _paths,
                 Microsoft.Extensions.Options.Options.Create(Options),
                 _coordinator,
-                Mock.Of<GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<GraphStats.Abstractions.IIndexRunStore>());
 
         public Task<Result<IndexWorkspaceOutcome>> Run(CancellationToken ct, params WorkspaceFileChange[] changes)
             => Handler()

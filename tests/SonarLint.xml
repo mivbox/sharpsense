@@ -30,11 +30,29 @@
       </Parameters>
     </Rule>
     <Rule>
+      <Key>S134</Key>
+      <Parameters>
+        <Parameter>
+          <Key>maximumNestingLevel</Key>
+          <Value>3</Value>
+        </Parameter>
+      </Parameters>
+    </Rule>
+    <Rule>
       <Key>S138</Key>
       <Parameters>
         <Parameter>
           <Key>max</Key>
           <Value>80</Value>
+        </Parameter>
+      </Parameters>
+    </Rule>
+    <Rule>
+      <Key>S1200</Key>
+      <Parameters>
+        <Parameter>
+          <Key>max</Key>
+          <Value>35</Value>
         </Parameter>
       </Parameters>
     </Rule>

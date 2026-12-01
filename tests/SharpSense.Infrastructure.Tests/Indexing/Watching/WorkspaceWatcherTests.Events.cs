@@ -21,13 +21,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -82,13 +76,7 @@ public sealed partial class WorkspaceWatcherTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -128,13 +116,11 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 callbackCount++;
                 observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
@@ -177,13 +163,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -222,13 +202,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -264,13 +238,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -306,13 +274,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -348,13 +310,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -389,13 +345,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -432,13 +382,7 @@ public sealed partial class WorkspaceWatcherTests
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
+            CaptureAndCancel(observedBatch, cancellation),
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
@@ -461,4 +405,13 @@ public sealed partial class WorkspaceWatcherTests
         changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Modified);
         changes[0].NewPath.Should().Be("/repo/src/Feature.cs");
     }
+
+    private static Func<IReadOnlyList<WorkspaceFileChange>, CancellationToken, Task> CaptureAndCancel(
+        TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>> observedBatch,
+        CancellationTokenSource cancellation)
+        => async (changes, _) =>
+        {
+            observedBatch.TrySetResult(changes);
+            await cancellation.CancelAsync();
+        };
 }

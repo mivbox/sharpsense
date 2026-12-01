@@ -8,18 +8,16 @@ using SharpSense.Application.Shared.Diagnostics;
 using SharpSense.Cli.Shared;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 
 namespace SharpSense.Cli.Mcp;
 
 [McpServerToolType]
-[SuppressMessage("ReSharper", "InconsistentNaming")]
 internal sealed class SemanticSearchMcpTool(IQueryHandler<HybridSearchQuery, Result<HybridSearchResult>> searchHandler)
 {
-    [McpServerTool(ReadOnly = true),
+    [McpServerTool(Name = McpToolNames.SemanticSearch, ReadOnly = true),
      Description(
          "Find code implementing a behavior or concept when its symbol name or file location is unknown. Use for discovery during debugging, feature work, refactoring, and review. Returns source locations and node IDs for inspection. Use ordinary text search for exact strings and exhaustive occurrence checks.")]
-    public async Task<CallToolResult> semantic_search(
+    public async Task<CallToolResult> SemanticSearch(
         [Description(
             "A concise behavior, concept, or distinctive symbol to locate. Plain text only; FTS operators and column selectors are not supported.")]
         string query,

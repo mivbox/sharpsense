@@ -1,5 +1,4 @@
 using FluentResults;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SharpSense.Application.GraphStats.Abstractions;
 using SharpSense.Application.Indexing.Abstractions;
@@ -21,8 +20,7 @@ internal sealed class IndexWorkspaceCommandHandler(
     IIndexingWorkspacePaths workspacePaths,
     IOptions<WorkspaceExecutionOptions> executionOptions,
     WorkspaceExtractionCoordinator workspaceExtraction,
-    IIndexRunStore indexRunStore,
-    ILogger<IndexWorkspaceCommandHandler> logger)
+    IIndexRunStore indexRunStore)
     : ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>
 {
     private readonly WorkspaceExecutionOptions _options = executionOptions.Value;
@@ -58,8 +56,7 @@ internal sealed class IndexWorkspaceCommandHandler(
         await using var run = new IndexingRunDiagnostics(
             indexRunStore,
             command.ChangedFiles is null ? "full" : "incremental",
-            absoluteTargetPath,
-            logger);
+            absoluteTargetPath);
 
         try
         {

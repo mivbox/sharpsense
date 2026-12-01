@@ -65,7 +65,7 @@ public sealed class HttpEdgeExtractionPassTests
             new DiscoveredFile(Absolute("/repo/client.ts"), "client.ts"),
             TypeScriptParser.Parse("client.ts", source, TestContext.Current.CancellationToken));
         file.SyntaxTree.Diagnostics.Should().BeEmpty();
-        var context = new TypeScriptPassContext([file], TestContext.Current.CancellationToken);
+        var context = new TypeScriptPassContext([file], cancellationToken: TestContext.Current.CancellationToken);
         new CodeNodeExtractionPass().Execute(context);
         new HttpEdgeExtractionPass().Execute(context);
 
