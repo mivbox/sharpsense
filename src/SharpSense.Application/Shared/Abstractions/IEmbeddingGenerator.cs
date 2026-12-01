@@ -7,7 +7,7 @@ public interface IEmbeddingGenerator
     Task<TextEmbedding> Generate(string text)
         => Generate(text, CancellationToken.None);
 
-    Task<TextEmbedding> Generate(string text, CancellationToken ct = default);
+    Task<TextEmbedding> Generate(string text, CancellationToken ct);
 
     Task<IReadOnlyList<TextEmbedding>> GenerateBatch(
         IEnumerable<string> texts,
@@ -20,5 +20,5 @@ public interface IEmbeddingGenerator
     Task<IReadOnlyList<TextEmbedding>> GenerateBatch(
         IEnumerable<string> texts,
         IProgress<EmbeddingGenerationProgress>? progress,
-        CancellationToken ct = default);
+        CancellationToken ct);
 }

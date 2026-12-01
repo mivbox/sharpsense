@@ -64,11 +64,12 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
             .ToArrayAsync(ct);
         var nodes = directoryChildren
             .Concat(documentChildren)
-            .OrderBy(node => node.Kind == "folder"
-                ? 0
-                : node.Kind == "project"
-                    ? 1
-                    : 2)
+            .OrderBy(static node => node.Kind switch
+            {
+                "folder" => 0,
+                "project" => 1,
+                _ => 2
+            })
             .ThenBy(node => node.Label)
             .ThenBy(node => node.Path)
             .ToArray();

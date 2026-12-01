@@ -46,7 +46,7 @@ public sealed class WorkspaceIndexingCoordinatorTests
                 () => "updated"))).Should()
             .ThrowExactly<WorkspaceBusyException>();
         var stopped = await coordinator.Stop(first.Definition.Id, TestContext.Current.CancellationToken);
-        stopped!.State.Should().Be("stopped");
+        stopped.State.Should().Be("stopped");
         stopped.CompletedAt.Should().NotBeNull();
         coordinator.GetStatus(second.Definition.Id).State.Should().Be("watching");
         coordinator.UpdateWhileIdle(first.Definition.Id, () => "updated").Should().Be("updated");

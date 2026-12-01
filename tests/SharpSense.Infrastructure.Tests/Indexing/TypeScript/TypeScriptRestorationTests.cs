@@ -30,9 +30,10 @@ public sealed class TypeScriptRestorationTests
             .Should()
             .Be("Loads customer data.");
         before.CodeNodes.Should().OnlyContain(node => node.BodyHash != null && node.BodyHash.Length == 64);
-        fs.File.WriteAllText(
+        await fs.File.WriteAllTextAsync(
             Absolute("/repo/a.ts"),
-            "/** Loads customer data. */\nexport function load() { return 3; }");
+            "/** Loads customer data. */\nexport function load() { return 3; }",
+            _ct);
         var after = Value(
             await extractor.Extract(
                 new ExtractionContext(
@@ -217,7 +218,7 @@ public sealed class TypeScriptRestorationTests
             ("shared/api.ts", "export function shared() { return 1; }"));
         var initial = Value(await extractor.Extract(new(Absolute("/repo/app/tsconfig.json"), null), _ct));
         initial.CodeNodes.Should().HaveCount(2);
-        fs.File.WriteAllText(Absolute("/repo/shared/api.ts"), "export function shared() { return 2; }");
+        await fs.File.WriteAllTextAsync(Absolute("/repo/shared/api.ts"), "export function shared() { return 2; }", _ct);
         var changed = Value(
             await extractor.Extract(
                 new ExtractionContext(
@@ -248,7 +249,7 @@ public sealed class TypeScriptRestorationTests
         Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct))
             .CodeNodes.Should()
             .ContainSingle();
-        fs.File.WriteAllText(Absolute("/repo/app.ts"), "export function app( {");
+        await fs.File.WriteAllTextAsync(Absolute("/repo/app.ts"), "export function app( {", _ct);
         var failed = await extractor.Extract(
             new ExtractionContext(
                 Absolute("/repo/tsconfig.json"),
@@ -295,11 +296,13 @@ public sealed class TypeScriptRestorationTests
             .Contain(edge => edge.CallerId == "code:ts:api.ts:load" && edge.EdgeType == EdgeType.HttpRequest);
         before.Edges.Should()
             .Contain(edge => edge.CallerId == "code:ts:api.ts:Client.get" && edge.EdgeType == EdgeType.HttpRequest);
-        fs.File.WriteAllText(
+        var currentApiSource = await fs.File.ReadAllTextAsync(Absolute("/repo/api.ts"), _ct);
+        await fs.File.WriteAllTextAsync(
             Absolute("/repo/api.ts"),
-            fs.File.ReadAllText(Absolute("/repo/api.ts"))
+            currentApiSource
                 .Replace("'/load'", "'/new-load'")
-                .Replace("'/get'", "'/new-get'"));
+                .Replace("'/get'", "'/new-get'"),
+            _ct);
         var after = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
         foreach (var name in new[] { "load", "Client.get" })
         {
@@ -370,12 +373,13 @@ public sealed class TypeScriptRestorationTests
             .Should()
             .Be("code:ts:api.ts:Client");
 
-        fs.File.WriteAllText(
+        await fs.File.WriteAllTextAsync(
             Absolute("/repo/api.ts"),
             source.Replace(
                 $"'/{url}'",
                 "'/changed'",
-                StringComparison.Ordinal));
+                StringComparison.Ordinal),
+            _ct);
         var after = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
 
         after.CodeNodes

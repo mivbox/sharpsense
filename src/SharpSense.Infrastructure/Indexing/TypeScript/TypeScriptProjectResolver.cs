@@ -26,11 +26,11 @@ internal sealed class TypeScriptProjectResolver(
         var projectIdByFilePath = new Dictionary<string, string>(StringComparer.Ordinal);
         var manifestPaths = new HashSet<string>(FileSystemPaths.Comparer);
 
-        foreach (var parsedFile in parsedFiles)
+        foreach (var discoveredFile in parsedFiles.Select(static parsedFile => parsedFile.DiscoveredFile))
         {
             ct.ThrowIfCancellationRequested();
 
-            var manifestPath = FindNearestManifestPath(parsedFile.DiscoveredFile.AbsolutePath);
+            var manifestPath = FindNearestManifestPath(discoveredFile.AbsolutePath);
             if (manifestPath is null)
             {
                 continue;
@@ -43,7 +43,7 @@ internal sealed class TypeScriptProjectResolver(
                 manifestPaths.Add(manifestPath);
             }
 
-            projectIdByFilePath[parsedFile.DiscoveredFile.RelativeFilePath] = project.Id;
+            projectIdByFilePath[discoveredFile.RelativeFilePath] = project.Id;
         }
 
         var projects = projectsByManifestPath.Values

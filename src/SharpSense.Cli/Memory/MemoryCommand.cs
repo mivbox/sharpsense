@@ -65,42 +65,41 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
 
         public override ValidationResult Validate()
         {
-            if (!string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(Action, "remove", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(Action, "list", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase))
+            var actionValidation = ValidateActionArguments();
+            if (!actionValidation.Successful)
             {
-                return ValidationResult.Error("Action must be one of: add, remove, list, get.");
+                return actionValidation;
             }
 
-            if (string.Equals(Action, "add", StringComparison.OrdinalIgnoreCase) &&
-                (NodeId is null || string.IsNullOrWhiteSpace(Content)))
+            var intentValidation = ValidateIntentOptions();
+            if (!intentValidation.Successful)
             {
-                return ValidationResult.Error("`add` requires --node-id and --content.");
+                return intentValidation;
             }
 
-            if (string.Equals(Action, "remove", StringComparison.OrdinalIgnoreCase) && MemoryId is null)
-            {
-                return ValidationResult.Error("`remove` requires --memory-id.");
-            }
+            return base.Validate();
+        }
 
-            if (string.Equals(Action, "list", StringComparison.OrdinalIgnoreCase) && Limit < 1)
+        private ValidationResult ValidateActionArguments()
+            => Action.ToLowerInvariant() switch
             {
-                return ValidationResult.Error("--limit must be greater than zero.");
-            }
+                "add" when NodeId is null || string.IsNullOrWhiteSpace(Content)
+                    => ValidationResult.Error("`add` requires --node-id and --content."),
+                "remove" when MemoryId is null
+                    => ValidationResult.Error("`remove` requires --memory-id."),
+                "list" when Limit < 1
+                    => ValidationResult.Error("--limit must be greater than zero."),
+                "list" when Offset < 0
+                    => ValidationResult.Error("--offset must not be negative."),
+                "get" when MemoryId is null && (MemoryIds is null || MemoryIds.Length == 0)
+                    => ValidationResult.Error("`get` requires --memory-id or --memory-ids."),
+                "add" or "remove" or "list" or "get"
+                    => ValidationResult.Success(),
+                _ => ValidationResult.Error("Action must be one of: add, remove, list, get.")
+            };
 
-            if (string.Equals(Action, "list", StringComparison.OrdinalIgnoreCase) && Offset < 0)
-            {
-                return ValidationResult.Error("--offset must not be negative.");
-            }
-
-            if (string.Equals(Action, "get", StringComparison.OrdinalIgnoreCase) &&
-                MemoryId is null &&
-                (MemoryIds is null || MemoryIds.Length == 0))
-            {
-                return ValidationResult.Error("`get` requires --memory-id or --memory-ids.");
-            }
-
+        private ValidationResult ValidateIntentOptions()
+        {
             if (!string.IsNullOrWhiteSpace(IntentRaw) && !TryParseIntent(IntentRaw, out _))
             {
                 return ValidationResult.Error(
@@ -113,7 +112,7 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
                     "--intent-filter values must be one of: Convention, Invariant, Todo, Warning, Decision.");
             }
 
-            return base.Validate();
+            return ValidationResult.Success();
         }
 
         private static bool TryParseIntent(string raw, out Domain.KnowledgeGraph.Enums.MemoryIntent intent)
@@ -280,7 +279,7 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
             return 1;
         }
 
-        var memories = memoriesResult.Value!;
+        var memories = memoriesResult.Value;
         var builder = new StringBuilder()
             .Append("node_id: ")
             .Append(settings.NodeId.Value)
@@ -335,7 +334,7 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
                 return 1;
             }
 
-            WriteLine(context, TokenObjectNotation.SerializeMemories(batchResult.Value!));
+            WriteLine(context, TokenObjectNotation.SerializeMemories(batchResult.Value));
 
             return 0;
         }
@@ -352,7 +351,7 @@ internal sealed class MemoryCommand : AbstractAsyncCommand<MemoryCommand.Setting
             return 1;
         }
 
-        WriteLine(context, TokenObjectNotation.SerializeMemory(result.Value!));
+        WriteLine(context, TokenObjectNotation.SerializeMemory(result.Value));
 
         return 0;
     }

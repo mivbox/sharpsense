@@ -78,14 +78,16 @@ internal static class WorkspaceIndexingSession
                             changed.Errors.Select(static error => error.Message)));
                 }
 
+                var message = (changed.IsSuccess, ready) switch
+                {
+                    (true, true) => "Watching workspace sources for changes.",
+                    (true, false) => "Reconciling changes received during indexing.",
+                    (false, _) => "Update failed. Watching for the next change."
+                };
                 update(
                     new WorkspaceIndexingUpdate(
                         ready ? "watching" : "indexing",
-                        changed.IsSuccess
-                            ? ready
-                                ? "Watching workspace sources for changes."
-                                : "Reconciling changes received during indexing."
-                            : "Update failed. Watching for the next change.",
+                        message,
                         Diagnostics: changed.IsSuccess
                             ? null
                             : [.. changed.Errors.Select(static error => error.Message)]));

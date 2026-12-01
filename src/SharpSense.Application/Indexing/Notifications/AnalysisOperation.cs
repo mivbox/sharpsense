@@ -13,7 +13,7 @@ internal sealed class AnalysisOperation
     private readonly IAnalysisNotifier _notifier;
     private readonly AnalysisOperationKind _kind;
     private readonly Guid _id = Guid.NewGuid();
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly HashSet<AnalysisSource> _activeSources = [];
     private long _sequence;
     private bool _finished;

@@ -1,6 +1,5 @@
 using SharpSense.Cli.Shared;
 using SharpSense.Infrastructure.Storage;
-using Spectre.Console;
 using Spectre.Console.Cli;
 using System.Text;
 using System.Text.Json;
@@ -77,13 +76,13 @@ internal static class WorkspaceOutput
             return;
         }
 
-        foreach (var selection in selections)
+        foreach (var definition in selections.Select(static selection => selection.Definition))
         {
-            var marker = selection.Definition.Id == defaultWorkspaceId ? " (default)" : string.Empty;
+            var marker = definition.Id == defaultWorkspaceId ? " (default)" : string.Empty;
             CommandOutput.Write(
                 context,
-                $"{selection.Definition.Name} ({selection.Definition.Id}){marker}{Environment.NewLine}" +
-                $"  {selection.Definition.WorkspaceRoot} — {selection.Definition.Sources.Length} source(s){Environment.NewLine}");
+                $"{definition.Name} ({definition.Id}){marker}{Environment.NewLine}" +
+                $"  {definition.WorkspaceRoot} — {definition.Sources.Length} source(s){Environment.NewLine}");
         }
     }
 

@@ -26,30 +26,37 @@ internal static class IndexRunSerialization
         var run = JsonSerializer.Deserialize<IndexRunSummary>(json, _jsonOptions) ??
             throw new JsonException("Stored index history is empty.");
 
-        if (run.Outcome is not ("succeeded" or "failed" or "cancelled") ||
-            run.Kind is not ("full" or "incremental") ||
-            string.IsNullOrWhiteSpace(run.Scope) ||
-            run.CompletedAt < run.StartedAt ||
-            !double.IsFinite(run.DurationMs) ||
-            run.DurationMs < 0 ||
-            (run.Phases?.Any(phase
-                    => phase is null ||
-                    phase.Name is null ||
-                    !double.IsFinite(phase.DurationMs) ||
-                    phase.DurationMs < 0) ??
-                false) ||
-            (run.Diagnostics?.Any(diagnostic
-                    => diagnostic is null ||
-                    diagnostic.Code is null ||
-                    diagnostic.Severity is null ||
-                    diagnostic.Message is null) ??
-                false))
+        if (!HasValidCoreFields(run) || !HasValidPhases(run.Phases) || !HasValidDiagnostics(run.Diagnostics))
         {
             throw new JsonException("Stored index history has invalid fields.");
         }
 
         return Bound(run);
     }
+
+    private static bool HasValidCoreFields(IndexRunSummary run)
+        => run.Outcome is "succeeded" or "failed" or "cancelled" &&
+            run.Kind is "full" or "incremental" &&
+            !string.IsNullOrWhiteSpace(run.Scope) &&
+            run.CompletedAt >= run.StartedAt &&
+            double.IsFinite(run.DurationMs) &&
+            run.DurationMs >= 0;
+
+    private static bool HasValidPhases(IReadOnlyList<IndexPhaseTiming>? phases)
+        => phases is null ||
+            phases.All(static phase =>
+                phase is not null &&
+                phase.Name is not null &&
+                double.IsFinite(phase.DurationMs) &&
+                phase.DurationMs >= 0);
+
+    private static bool HasValidDiagnostics(IReadOnlyList<IndexDiagnostic>? diagnostics)
+        => diagnostics is null ||
+            diagnostics.All(static diagnostic =>
+                diagnostic is not null &&
+                diagnostic.Code is not null &&
+                diagnostic.Severity is not null &&
+                diagnostic.Message is not null);
 
     private static IndexRunSummary Bound(IndexRunSummary run)
         => run with
@@ -62,6 +69,14 @@ internal static class IndexRunSerialization
             Diagnostics = BoundDiagnostics(run.Diagnostics ?? [])
         };
 
+    private static int DiagnosticSortOrder(IndexDiagnostic diagnostic)
+        => diagnostic switch
+        {
+            { Severity: "error" } => 0,
+            { Code: "index-cancelled" } => 1,
+            _ => 2
+        };
+
     private static string Limit(string value, int length)
         => value.Length <= length ? value : value[..(length - 1)] + "…";
 
@@ -69,7 +84,7 @@ internal static class IndexRunSerialization
     {
         var retainedCount = diagnostics.Count > 20 ? 19 : 20;
         var bounded = diagnostics
-            .OrderBy(diagnostic => diagnostic.Severity == "error" ? 0 : diagnostic.Code == "index-cancelled" ? 1 : 2)
+            .OrderBy(static diagnostic => DiagnosticSortOrder(diagnostic))
             .Take(retainedCount)
             .Select(diagnostic => diagnostic with
             {

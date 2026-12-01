@@ -342,7 +342,7 @@ public sealed class WorkspaceCatalogTests
         created.Definition.Sources
             .Select(source => source.Path)
             .Should()
-            .Equal(["tsconfig.json", "docs/**/*.md", "docs/readme.md"]);
+            .Equal("tsconfig.json", "docs/**/*.md", "docs/readme.md");
         var updated = catalog.Update(
             created.Definition.Id.ToString(),
             "renamed",
@@ -496,7 +496,7 @@ public sealed class WorkspaceCatalogTests
     public void WhenDefaultSelections_ThenAreIsolatedBySharpSenseHome()
     {
         var (fileSystem, catalog) = CreateCatalog();
-        var first = catalog.Create("first", "/repo", []);
+        catalog.Create("first", "/repo", []);
         catalog.Use("first");
         var other = new WorkspaceCatalog(fileSystem, "/different-home");
 

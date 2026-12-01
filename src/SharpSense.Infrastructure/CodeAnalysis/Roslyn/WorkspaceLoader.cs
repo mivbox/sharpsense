@@ -14,7 +14,7 @@ using System.Runtime.CompilerServices;
 
 namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 
-internal sealed class WorkspaceLoader : IWorkspaceLoader
+internal sealed partial class WorkspaceLoader : IWorkspaceLoader
 {
     private static readonly ILogger _logger = Log.ForContext<WorkspaceLoader>();
 
@@ -47,7 +47,7 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
 
     public async Task<Result<WorkspaceLoadResult>> Load(
         string targetPath,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
@@ -201,80 +201,6 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
         return readResults.ToArray();
     }
 
-    private Solution? ApplyFileMutations(
-        WorkspaceSession session,
-        Solution currentSolution,
-        IReadOnlyList<WorkspaceFileChange> changedFiles,
-        (WorkspaceFileChange File, string Path, SourceText? Text)[] readResults)
-    {
-        var updatedSolution = currentSolution;
-
-        foreach (var change in changedFiles.Where(static f => f.ActionType is WorkspaceFileChangeAction.Deleted))
-        {
-            if (string.IsNullOrWhiteSpace(change.OldPath))
-            {
-                return null;
-            }
-
-            var pathToRemove = _fileSystem.Path.GetFullPath(change.OldPath);
-            if (!session.DocumentIndex.Remove(pathToRemove, out var documentIds) || documentIds.Count == 0)
-            {
-                return null;
-            }
-
-            updatedSolution = documentIds.Aggregate(updatedSolution, (current, id) => current.RemoveDocument(id));
-        }
-
-        foreach (var result in readResults)
-        {
-            if (result.Text is null)
-            {
-                return null;
-            }
-
-            if (result.File.ActionType is WorkspaceFileChangeAction.Modified)
-            {
-                if (!session.DocumentIndex.TryGetValue(result.Path, out var documentIds) || documentIds.Count == 0)
-                {
-                    return null;
-                }
-
-                foreach (var id in documentIds)
-                {
-                    updatedSolution = updatedSolution.WithDocumentText(
-                        id,
-                        result.Text,
-                        PreservationMode.PreserveIdentity);
-                }
-            }
-            else if (result.File.ActionType is WorkspaceFileChangeAction.Added)
-            {
-                var projectId = FindOwningProjectId(updatedSolution, result.Path);
-                if (projectId is null)
-                {
-                    return null;
-                }
-
-                var documentId = DocumentId.CreateNewId(projectId);
-                updatedSolution = updatedSolution.AddDocument(
-                    documentId,
-                    _fileSystem.Path.GetFileName(result.Path),
-                    result.Text,
-                    filePath: result.Path);
-
-                if (!session.DocumentIndex.TryGetValue(result.Path, out var ids))
-                {
-                    ids = [];
-                    session.DocumentIndex[result.Path] = ids;
-                }
-
-                ids.Add(documentId);
-            }
-        }
-
-        return updatedSolution;
-    }
-
     private async Task<Result<WorkspaceLoadResult>> ReloadAndReturn(
         string normalizedTargetPath,
         WorkspaceSession activeWorkspace,
@@ -371,12 +297,10 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
                 diagnostics.Enqueue(warning.Format("warning"));
             }
 
-            foreach (var diagnostic in workspaceDiagnostics)
+            foreach (var diagnostic in workspaceDiagnostics.Where(diagnostic
+                         => !buildDiagnostics.IsConfirmedWarning(diagnostic)))
             {
-                if (!buildDiagnostics.IsConfirmedWarning(diagnostic))
-                {
-                    RouteWorkspaceDiagnostic(diagnostic, diagnostics, criticalDiagnostics);
-                }
+                RouteWorkspaceDiagnostic(diagnostic, diagnostics, criticalDiagnostics);
             }
 
             return workspace;

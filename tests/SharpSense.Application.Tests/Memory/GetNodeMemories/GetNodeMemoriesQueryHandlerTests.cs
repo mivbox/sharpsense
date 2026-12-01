@@ -5,6 +5,7 @@ using SharpSense.Application.Memory.GetNodeMemories;
 using SharpSense.Application.Memory.GetNodeMemories.Models;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Domain.KnowledgeGraph.Nodes;
+using System.Globalization;
 
 namespace SharpSense.Application.Tests.Memory.GetNodeMemories;
 
@@ -22,7 +23,7 @@ public sealed class GetNodeMemoriesQueryHandlerTests
             "content-hash",
             ["security"],
             MemoryIntent.Invariant,
-            DateTimeOffset.Parse("2026-05-14T00:00:00+00:00"),
+            DateTimeOffset.Parse("2026-05-14T00:00:00+00:00", CultureInfo.InvariantCulture),
             false);
         var memoryRepository = new Mock<IMemoryRepository>(MockBehavior.Strict);
         memoryRepository

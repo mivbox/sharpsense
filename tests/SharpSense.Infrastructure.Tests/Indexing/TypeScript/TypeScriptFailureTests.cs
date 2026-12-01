@@ -84,7 +84,7 @@ public sealed class TypeScriptFailureTests
         error.Message.Should().Contain(expectedMessage);
         pass.Verify(candidate => candidate.Execute(It.IsAny<TypeScriptPassContext>()), Times.Never);
 
-        files.File.WriteAllText(configPath, "{}");
+        await files.File.WriteAllTextAsync(configPath, "{}", TestContext.Current.CancellationToken);
 
         var recovered = await extractor.Extract(new(configPath, null), TestContext.Current.CancellationToken);
 
@@ -151,7 +151,7 @@ public sealed class TypeScriptFailureTests
     public async Task WhenDiscoveryCancelsWithAnotherToken_ThenPreservesCancellation()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var exception = new OperationCanceledException(cancellation.Token);
         var pass = new Mock<ITypeScriptExtractionPass>(MockBehavior.Strict);
         var extractor = CreateExtractor(CreateFiles(), pass.Object, FailingDiscovery(exception));
@@ -168,7 +168,7 @@ public sealed class TypeScriptFailureTests
     public async Task WhenAlreadyCancelledAndTargetIsMissing_ThenPreservesCancellation()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var pass = new Mock<ITypeScriptExtractionPass>(MockBehavior.Strict);
         var extractor = CreateExtractor(CreateFiles(), pass.Object);
 

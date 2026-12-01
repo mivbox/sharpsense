@@ -74,15 +74,15 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
             {
                 filters.AddCallToolFilter(next => async (request, ct) =>
                 {
-                    if (request.Params?.Name is nameof(SharpSenseMcpTools.semantic_search) or
+                    if (request.Params?.Name is nameof(SemanticSearchMcpTool.semantic_search) or
                         nameof(SharpSenseMcpTools.context) or
-                        nameof(SharpSenseMcpTools.trace_node) or
+                        nameof(TraceNodeMcpTool.trace_node) or
                         nameof(SharpSenseMcpTools.get_inheritors) or
                         nameof(SharpSenseMcpTools.attach_memory) or
                         nameof(SharpSenseMcpTools.delete_memory) or
                         nameof(SharpSenseMcpTools.get_memory) or
                         nameof(SharpSenseMcpTools.get_memories) or
-                        nameof(SharpSenseMcpTools.list_memories))
+                        nameof(ListMemoriesMcpTool.list_memories))
                     {
                         await request.Services!.GetRequiredService<IWorkspaceDatabaseInitializer>()
                             .Initialize(ct);
@@ -103,6 +103,9 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
                 });
             })
             .WithTools<SharpSenseMcpTools>(_toolSerializerOptions)
+            .WithTools<SemanticSearchMcpTool>(_toolSerializerOptions)
+            .WithTools<TraceNodeMcpTool>(_toolSerializerOptions)
+            .WithTools<ListMemoriesMcpTool>(_toolSerializerOptions)
             .WithResources<SharpSenseMcpResources>()
             .WithPrompts<SharpSenseMcpPrompts>(_toolSerializerOptions);
     }

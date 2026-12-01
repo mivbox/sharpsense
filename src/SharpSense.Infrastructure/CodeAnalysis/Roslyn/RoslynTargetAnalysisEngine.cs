@@ -10,16 +10,13 @@ namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 
 internal sealed class RoslynTargetAnalysisEngine : ITargetAnalysisEngine
 {
-    private readonly NodeExtractor _nodeExtractor;
     private readonly EdgeExtractor _edgeExtractor;
     private readonly IFileSystem _fileSystem;
 
     public RoslynTargetAnalysisEngine(
-        NodeExtractor nodeExtractor,
         EdgeExtractor edgeExtractor,
         IFileSystem fileSystem)
     {
-        _nodeExtractor = nodeExtractor ?? throw new ArgumentNullException(nameof(nodeExtractor));
         _edgeExtractor = edgeExtractor ?? throw new ArgumentNullException(nameof(edgeExtractor));
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
     }
@@ -51,7 +48,7 @@ internal sealed class RoslynTargetAnalysisEngine : ITargetAnalysisEngine
             var (projects, projectIds) = BuildProjectNodes(
                 orderedProjects,
                 repositoryWorkspace);
-            var nodeExtraction = await _nodeExtractor.Extract(
+            var nodeExtraction = await NodeExtractor.Extract(
                 orderedProjects,
                 repositoryWorkspace,
                 projectIds,

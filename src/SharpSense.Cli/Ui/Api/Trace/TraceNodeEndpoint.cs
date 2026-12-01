@@ -40,11 +40,16 @@ internal static class TraceNodeEndpoint
                 "A positive nodeId, caller/callee direction, and maxDepth between 1 and 10 are required.");
         }
 
-        var includedEdgeTypes = request.IncludedEdgeTypes is { Length: > 0 }
-            ? request.IncludedEdgeTypes
-            : request.IncludeStructural
-                ? KnowledgeGraphEdgeTypes.All
-                : null;
+        EdgeType[]? includedEdgeTypes = null;
+        if (request.IncludedEdgeTypes is { Length: > 0 })
+        {
+            includedEdgeTypes = request.IncludedEdgeTypes;
+        }
+        else if (request.IncludeStructural)
+        {
+            includedEdgeTypes = KnowledgeGraphEdgeTypes.All;
+        }
+
         var result = await handler.Handle(
             new GetTraceGraphQuery(
                 request.NodeId,

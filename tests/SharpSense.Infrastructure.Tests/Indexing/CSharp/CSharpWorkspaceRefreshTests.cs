@@ -64,7 +64,7 @@ public sealed class CSharpWorkspaceRefreshTests
                 });
             var embeddings = new Mock<IEmbeddingGenerator>(MockBehavior.Strict).Object;
             using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
-            var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+            var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
             var resolver = new CSharpWorkspaceTargetResolver(workspace, fileSystem);
             var extractor = new CSharpLanguageExtractor(loader, engine, workspace, resolver);
             await using var database = new InMemoryContextFactory<SharpSenseDbContext>(
@@ -87,7 +87,7 @@ public sealed class CSharpWorkspaceRefreshTests
             var update = new UpdateWorkspaceFilesCommandHandler(
                 index,
                 Mock.Of<IWorkspaceChangeFilter>(filter
-                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
 
             var initial = await index.Handle(new IndexWorkspaceCommand(), ct);
             initial.IsSuccess.Should().BeTrue(Errors(initial));

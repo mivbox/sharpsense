@@ -221,9 +221,10 @@ public sealed class AnalyzeCommandWatchRoutingTests
         public Task<Result<IndexWorkspaceOutcome>> Handle(IndexWorkspaceCommand command, CancellationToken ct)
         {
             Calls++;
+            var shouldFail = Calls == 1 ? initialFailure : recoveryFailure;
 
             return Task.FromResult(
-                (Calls == 1 ? initialFailure : recoveryFailure)
+                shouldFail
                     ? Result.Fail<IndexWorkspaceOutcome>("[fixture] failed")
                     : Result.Ok(new IndexWorkspaceOutcome(0, 0, 0, 0)));
         }

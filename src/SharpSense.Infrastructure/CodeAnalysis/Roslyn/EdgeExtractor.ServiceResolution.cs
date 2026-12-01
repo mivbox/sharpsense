@@ -147,20 +147,8 @@ internal sealed partial class EdgeExtractor
             return false;
         }
 
-        if (IsKnownReceiverInterface(typeSymbol, receiverKind))
-        {
-            return true;
-        }
-
-        foreach (var interfaceSymbol in typeSymbol.AllInterfaces)
-        {
-            if (IsKnownReceiverInterface(interfaceSymbol, receiverKind))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return IsKnownReceiverInterface(typeSymbol, receiverKind) ||
+            typeSymbol.AllInterfaces.Any(interfaceSymbol => IsKnownReceiverInterface(interfaceSymbol, receiverKind));
     }
 
     private static bool IsKnownReceiverInterface(
@@ -270,17 +258,11 @@ internal sealed partial class EdgeExtractor
             yield break;
         }
 
-        foreach (var argument in invocation.ArgumentList.Arguments)
+        foreach (var expression in invocation.ArgumentList.Arguments
+                     .Select(static argument => argument.Expression)
+                     .Where(static expression => expression is not TypeOfExpressionSyntax))
         {
-            if (argument.Expression is TypeOfExpressionSyntax)
-            {
-                continue;
-            }
-
-            if (semanticModel.GetTypeInfo(argument.Expression).Type is
-                {
-                    TypeKind: not TypeKind.TypeParameter
-                } targetType)
+            if (semanticModel.GetTypeInfo(expression).Type is { TypeKind: not TypeKind.TypeParameter } targetType)
             {
                 yield return targetType;
             }

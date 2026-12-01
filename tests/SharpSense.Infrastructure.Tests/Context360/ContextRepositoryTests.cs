@@ -25,7 +25,7 @@ public sealed class ContextRepositoryTests
         var result = await repository.GetNodeContext(KnowledgeGraphFixture.TargetNodeId, 10, null, ct);
 
         result.Should().NotBeNull();
-        result!.TargetNode.Name.Should().Be(KnowledgeGraphFixture.TargetDisplayName);
+        result.TargetNode.Name.Should().Be(KnowledgeGraphFixture.TargetDisplayName);
         result.Callers
             .Select(static node => node.Name)
             .Should()
@@ -73,7 +73,7 @@ public sealed class ContextRepositoryTests
         var result = await repository.GetNodeContext(KnowledgeGraphFixture.MessageProviderTypeNodeId, 10, null, ct);
 
         result.Should().NotBeNull();
-        result!.Callers.Should().BeEmpty();
+        result.Callers.Should().BeEmpty();
         result.Implementers.Should().BeEmpty();
         result.Callees.Should().BeEmpty();
         result.Inherits.Should().BeEmpty();
@@ -103,7 +103,7 @@ public sealed class ContextRepositoryTests
         var result = await repository.GetNodeContext(101, 10, null, ct);
 
         result.Should().NotBeNull();
-        result!.Callers.Should().BeEmpty();
+        result.Callers.Should().BeEmpty();
         result.Implementers.Should().BeEmpty();
         result.Callees.Should().BeEmpty();
         result.Inherits.Should().BeEmpty();
@@ -133,7 +133,7 @@ public sealed class ContextRepositoryTests
             ct);
 
         result.Should().NotBeNull();
-        result!.Callers.Select(static node => node.Name).Should().Equal("MessageConsumer.Render");
+        result.Callers.Select(static node => node.Name).Should().Equal("MessageConsumer.Render");
         result.Callers[0].RelativeFilePath.Should().NotBeNullOrWhiteSpace();
         result.Callers[0].StartLine.Should().BeGreaterThan(0);
         result.Parents.Select(static node => node.Name).Should().Equal("MessageProvider");

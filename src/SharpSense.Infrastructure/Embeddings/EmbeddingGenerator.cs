@@ -49,7 +49,7 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
             LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    public async Task<TextEmbedding> Generate(string text, CancellationToken ct = default)
+    public async Task<TextEmbedding> Generate(string text, CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
@@ -62,7 +62,7 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
     public async Task<IReadOnlyList<TextEmbedding>> GenerateBatch(
         IEnumerable<string> texts,
         IProgress<EmbeddingGenerationProgress>? progress,
-        CancellationToken ct = default)
+        CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(texts);

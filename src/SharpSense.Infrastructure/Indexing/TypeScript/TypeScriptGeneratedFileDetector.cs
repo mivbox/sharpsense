@@ -17,73 +17,72 @@ internal static class TypeScriptGeneratedFileDetector
         ArgumentException.ThrowIfNullOrWhiteSpace(relativeFilePath);
         ArgumentNullException.ThrowIfNull(sourceText);
 
-        foreach (var suffix in _generatedFileSuffixes)
-        {
-            if (relativeFilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return HasGeneratedHeaderComment(sourceText);
+        return _generatedFileSuffixes.Any(suffix
+                => relativeFilePath.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) ||
+            HasGeneratedHeaderComment(sourceText);
     }
 
     private static bool HasGeneratedHeaderComment(string sourceText)
     {
         var span = sourceText.AsSpan();
-        var index = 0;
-        if (span.Length > 0 && span[0] == '\uFEFF')
+        var index = span.Length > 0 && span[0] == '\uFEFF' ? 1 : 0;
+
+        while (TryReadLeadingComment(span, ref index, out var commentBody))
         {
-            index = 1;
+            if (ContainsMarker(commentBody))
+            {
+                return true;
+            }
         }
 
-        while (index < span.Length)
+        return false;
+    }
+
+    private static bool TryReadLeadingComment(
+        ReadOnlySpan<char> span,
+        ref int index,
+        out ReadOnlySpan<char> commentBody)
+    {
+        while (index < span.Length && char.IsWhiteSpace(span[index]))
         {
-            while (index < span.Length && char.IsWhiteSpace(span[index]))
-            {
-                index++;
-            }
+            index++;
+        }
 
-            if (index >= span.Length)
-            {
-                return false;
-            }
+        if (index + 1 >= span.Length || span[index] != '/')
+        {
+            commentBody = default;
 
-            if (index + 1 < span.Length && span[index] == '/' && span[index + 1] == '/')
-            {
-                var lineStart = index + 2;
-                var lineEnd = lineStart;
-                while (lineEnd < span.Length && span[lineEnd] is not '\n' and not '\r')
-                {
-                    lineEnd++;
-                }
-
-                if (ContainsMarker(span[lineStart..lineEnd]))
-                {
-                    return true;
-                }
-
-                index = lineEnd;
-                continue;
-            }
-
-            if (index + 1 < span.Length && span[index] == '/' && span[index + 1] == '*')
-            {
-                var blockStart = index + 2;
-                var closingOffset = span[blockStart..].IndexOf("*/", StringComparison.Ordinal);
-                var blockEnd = closingOffset >= 0 ? blockStart + closingOffset : span.Length;
-                if (ContainsMarker(span[blockStart..blockEnd]))
-                {
-                    return true;
-                }
-
-                index = closingOffset >= 0 ? blockEnd + 2 : span.Length;
-                continue;
-            }
-
-            // Stop at the first non-comment code token so string literals in code never match.
             return false;
         }
+
+        if (span[index + 1] == '/')
+        {
+            var lineStart = index + 2;
+            var lineEnd = lineStart;
+            while (lineEnd < span.Length && span[lineEnd] is not '\n' and not '\r')
+            {
+                lineEnd++;
+            }
+
+            commentBody = span[lineStart..lineEnd];
+            index = lineEnd;
+
+            return true;
+        }
+
+        if (span[index + 1] == '*')
+        {
+            var blockStart = index + 2;
+            var closingOffset = span[blockStart..].IndexOf("*/", StringComparison.Ordinal);
+            var blockEnd = closingOffset >= 0 ? blockStart + closingOffset : span.Length;
+            commentBody = span[blockStart..blockEnd];
+            index = closingOffset >= 0 ? blockEnd + 2 : span.Length;
+
+            return true;
+        }
+
+        // Stop at the first non-comment code token so string literals in code never match.
+        commentBody = default;
 
         return false;
     }

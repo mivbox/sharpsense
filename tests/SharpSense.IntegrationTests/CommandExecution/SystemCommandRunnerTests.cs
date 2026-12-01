@@ -95,6 +95,7 @@ public sealed class SystemCommandRunnerTests(CommandProcessFixture fixture) : IC
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+                // Expected during cleanup cancellation.
             }
         }
     }
@@ -133,6 +134,7 @@ public sealed class SystemCommandRunnerTests(CommandProcessFixture fixture) : IC
             }
             catch (OperationCanceledException)
             {
+                // Expected when both commands are cancelled during teardown.
             }
         }
 

@@ -78,6 +78,7 @@ public sealed class WorkspaceIndexingEventsTests
         subscription.Dispose();
         while (subscription.Reader.TryRead(out _))
         {
+            // Drain buffered updates so reader completion becomes observable.
         }
 
         subscription.Reader.Completion.IsCompleted.Should().BeTrue();
@@ -165,7 +166,7 @@ public sealed class WorkspaceIndexingEventsTests
 
         var stopped = await coordinator.Stop(selection.Definition.Id, TestContext.Current.CancellationToken);
 
-        stopped!.State.Should().Be("stopped");
+        stopped.State.Should().Be("stopped");
         stopped.Revision.Should().Be(0);
         stopped.Analysis.Should().NotBeNull();
         stopped.Analysis.OperationId.Should().Be(operationId);

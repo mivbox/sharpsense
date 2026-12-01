@@ -101,14 +101,14 @@ internal sealed class WorkspaceAnalysisRunner(
             {
                 await watcher.Watch(
                     root,
-                    ApplyBatch,
+                    (changes, token) => ApplyWatchBatch(services, presentation, changes, ready, token),
                     ct,
                     initialize: async token =>
                     {
                         subscribed = true;
                         if (recovering)
                         {
-                            await Recover(token);
+                            await RecoverWatchIndex(services, presentation, token);
                         }
                         else
                         {
@@ -141,61 +141,64 @@ internal sealed class WorkspaceAnalysisRunner(
                 presentation.SetState("Restarting watch mode after a file system error...");
             }
         }
+    }
 
-        return;
-
-        async Task ApplyBatch(IReadOnlyList<WorkspaceFileChange> changes, CancellationToken token)
+    private static async Task ApplyWatchBatch(
+        IServiceProvider services,
+        SpectreAnalysisNotifier presentation,
+        IReadOnlyList<WorkspaceFileChange> changes,
+        bool ready,
+        CancellationToken token)
+    {
+        try
         {
-            try
+            presentation.SetState($"Updating {changes.Count} changed file(s)...");
+            var handler = services
+                .GetRequiredService<
+                    ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
+            var result = await handler.Handle(
+                new UpdateWorkspaceFilesCommand(changes, Notifier: presentation),
+                token);
+            token.ThrowIfCancellationRequested();
+            if (result.IsFailed)
             {
-                presentation.SetState($"Updating {changes.Count} changed file(s)...");
-                var handler = services
-                    .GetRequiredService<
-                        ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
-                var result = await handler.Handle(
-                    new UpdateWorkspaceFilesCommand(
-                        changes,
-                        Notifier: presentation),
-                    token);
-                token.ThrowIfCancellationRequested();
-                if (result.IsFailed)
-                {
-                    throw new InvalidOperationException(
-                        string.Join(
-                            "; ",
-                            result.Errors.Select(error => error.Message)));
-                }
+                throw new InvalidOperationException(
+                    string.Join(
+                        "; ",
+                        result.Errors.Select(error => error.Message)));
+            }
 
-                presentation.SetState(
-                    !ready
-                        ? "Reconciling changes received during indexing..."
-                        : result.Value.IndexCommitted
-                            ? "Workspace update saved. Watching for changes."
-                            : "No indexed sources changed. Watching for changes.");
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            var stateMessage = (ready, result.Value.IndexCommitted) switch
             {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                Log.ForContext<WorkspaceAnalysisRunner>()
-                    .Warning(ex, "Incremental watch update failed.");
-                await Recover(token);
-                presentation.SetState(
-                    ready
-                        ? "Watching workspace sources for changes. Press Ctrl+C to stop."
-                        : "Reconciling changes received during indexing...");
-            }
+                (false, _) => "Reconciling changes received during indexing...",
+                (true, true) => "Workspace update saved. Watching for changes.",
+                (true, false) => "No indexed sources changed. Watching for changes."
+            };
+            presentation.SetState(stateMessage);
         }
-
-        async Task Recover(CancellationToken token)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            presentation.SetState("Recovering: rebuilding the full index...");
-            await Index(services, presentation, token, recovering: true);
-            presentation.SetState("Watch mode recovery completed.");
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Log.ForContext<WorkspaceAnalysisRunner>()
+                .Warning(ex, "Incremental watch update failed.");
+            await RecoverWatchIndex(services, presentation, token);
+            presentation.SetState(
+                ready
+                    ? "Watching workspace sources for changes. Press Ctrl+C to stop."
+                    : "Reconciling changes received during indexing...");
         }
     }
 
-    private sealed class IndexingFailedException(string message) : Exception(message);
+    private static async Task RecoverWatchIndex(
+        IServiceProvider services,
+        SpectreAnalysisNotifier presentation,
+        CancellationToken token)
+    {
+        presentation.SetState("Recovering: rebuilding the full index...");
+        await Index(services, presentation, token, recovering: true);
+        presentation.SetState("Watch mode recovery completed.");
+    }
 }

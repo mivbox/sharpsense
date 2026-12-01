@@ -56,7 +56,7 @@ public sealed class TypeScriptGraphImprovementsTests
         result.IsSuccess.Should().BeTrue();
         result.Value.CodeNodes.Select(static node => node.CanonicalId)
             .Should()
-            .BeEquivalentTo(["code:ts:web/src/api.ts:loadApi", "code:ts:web/src/banner.ts:warningText"]);
+            .BeEquivalentTo("code:ts:web/src/api.ts:loadApi", "code:ts:web/src/banner.ts:warningText");
         result.Value.Edges.Should()
             .Contain(edge =>
                 edge.CallerId == "code:ts:web/src/api.ts:loadApi" &&

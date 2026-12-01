@@ -30,6 +30,12 @@ The shared props define this repository's backend build conventions. The TypeScr
 
 `.editorconfig`, built-in .NET SDK analyzers (`EnforceCodeStyleInBuild=true` with `TreatWarningsAsErrors=true`), and JetBrains ReSharper Global Tools (`jb`, pinned in `.config/dotnet-tools.json`) enforce these rules together. Generated files and timestamped EF migrations/snapshots are excluded declaratively via `generated_code = true`, `disable_formatter = true`, and `resharper_substitution_for_cleanup_profile = * => skip` so migration history is never rewritten.
 
+## Static Analysis
+
+- `SonarAnalyzer.CSharp` runs on all maintained production, testkit, and test projects (excluding the ported `SharpSense.TypeScript` library and standalone non-CPM fixtures). Root `SonarLint.xml` configures production and testkit thresholds (`S3776` cognitive complexity `15`/property `3`, `S1541` cyclomatic complexity `15`, `S104` max file lines `500`, `S138` max method lines `80`, `S107` max parameters `7`, `sonar.cs.analyzeGeneratedCode = false`); `tests/SonarLint.xml` applies the same thresholds to test projects with `S104` relaxed to `1000` lines.
+- `Philips.CodeAnalysis.DuplicateCodeAnalyzer` (`PH2071`, `dotnet_code_quality.PH2071.token_count = 100`) runs on maintained production and `SharpSense.Testkit` projects (excluding `SharpSense.TypeScript` and `*Tests`).
+- Both analyzer packages are attached in `Directory.Common.props` with `PrivateAssets="all"` so they never ship in the `SharpSense.Cli` tool package. All default-enabled Sonar rules, `S104`, `S107`, `S138`, `S1541`, `S3776`, and `PH2071` are enforced as errors in `.editorconfig` and CI (with timestamped EF Core migrations exempted declaratively in `.editorconfig`).
+
 ## Visibility and tests
 
 Public types are cross-assembly contracts, transport models, options, shared value/diagnostic APIs, or feature registration entry points. Application handlers, extractors, repositories, EF contexts/configuration, and workspace storage implementations are internal. Production assemblies do not use friend access; selected test assemblies and Moq can access internals through `InternalsVisibleTo`.

@@ -171,7 +171,7 @@ public sealed class GraphNodeConnectionsTests
         await ((Func<Task>)(() => repository.GetNodeConnections(next, ct))).Should()
             .ThrowExactlyAsync<GraphRevisionChangedException>();
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancelled.Cancel();
+        await cancelled.CancelAsync();
         await ((Func<Task>)(() => repository.GetNodeConnections(request, cancelled.Token))).Should()
             .ThrowAsync<OperationCanceledException>();
     }

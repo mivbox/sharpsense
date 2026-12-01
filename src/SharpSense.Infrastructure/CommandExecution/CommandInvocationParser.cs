@@ -19,30 +19,13 @@ internal static class CommandInvocationParser
         char? quote = null;
         var tokenStarted = false;
 
-        for (var index = 0; index < command.Length; index++)
+        var index = 0;
+        while (index < command.Length)
         {
             var currentCharacter = command[index];
             if (quote is not null)
             {
-                if (quote == '"' &&
-                    currentCharacter == '\\' &&
-                    index + 1 < command.Length &&
-                    command[index + 1] is '"' or '\\')
-                {
-                    current.Append(command[index + 1]);
-                    index++;
-                    tokenStarted = true;
-                    continue;
-                }
-
-                if (currentCharacter == quote)
-                {
-                    quote = null;
-                    continue;
-                }
-
-                current.Append(currentCharacter);
-                tokenStarted = true;
+                index = AdvanceQuotedCharacter(command, index, current, ref quote, ref tokenStarted);
                 continue;
             }
 
@@ -50,17 +33,18 @@ internal static class CommandInvocationParser
             {
                 quote = currentCharacter;
                 tokenStarted = true;
-                continue;
             }
-
-            if (char.IsWhiteSpace(currentCharacter))
+            else if (char.IsWhiteSpace(currentCharacter))
             {
-                FlushToken();
-                continue;
+                FlushToken(tokens, current, ref tokenStarted);
+            }
+            else
+            {
+                current.Append(currentCharacter);
+                tokenStarted = true;
             }
 
-            current.Append(currentCharacter);
-            tokenStarted = true;
+            index++;
         }
 
         if (quote is not null)
@@ -68,21 +52,57 @@ internal static class CommandInvocationParser
             return Result.Fail<ParsedCommand>("Command contains an unmatched quote.");
         }
 
-        FlushToken();
+        FlushToken(tokens, current, ref tokenStarted);
+
         return tokens.Count == 0
             ? Result.Fail<ParsedCommand>("Command must not be empty.")
             : Result.Ok(new ParsedCommand(tokens[0], [.. tokens.Skip(1)]));
+    }
 
-        void FlushToken()
+    private static int AdvanceQuotedCharacter(
+        string command,
+        int index,
+        StringBuilder current,
+        ref char? quote,
+        ref bool tokenStarted)
+    {
+        var currentCharacter = command[index];
+        if (quote == '"' &&
+            currentCharacter == '\\' &&
+            index + 1 < command.Length &&
+            command[index + 1] is '"' or '\\')
         {
-            if (!tokenStarted)
-            {
-                return;
-            }
+            current.Append(command[index + 1]);
+            tokenStarted = true;
 
-            tokens.Add(current.ToString());
-            current.Clear();
-            tokenStarted = false;
+            return index + 2;
         }
+
+        if (currentCharacter == quote)
+        {
+            quote = null;
+
+            return index + 1;
+        }
+
+        current.Append(currentCharacter);
+        tokenStarted = true;
+
+        return index + 1;
+    }
+
+    private static void FlushToken(
+        List<string> tokens,
+        StringBuilder current,
+        ref bool tokenStarted)
+    {
+        if (!tokenStarted)
+        {
+            return;
+        }
+
+        tokens.Add(current.ToString());
+        current.Clear();
+        tokenStarted = false;
     }
 }

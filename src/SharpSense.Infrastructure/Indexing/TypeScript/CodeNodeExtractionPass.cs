@@ -8,117 +8,153 @@ using System.Text;
 namespace SharpSense.Infrastructure.Indexing.TypeScript;
 
 /// <summary>Indexes exported declarations and members; export aliases reference their original declaration.</summary>
-internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
+internal sealed partial class CodeNodeExtractionPass : ITypeScriptExtractionPass
 {
     public void Execute(TypeScriptPassContext context)
     {
         foreach (var file in context.ParsedFiles)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            var path = file.DiscoveredFile.RelativeFilePath;
-            var exports = context.ExportsByFile[path] = new(StringComparer.Ordinal);
-            var declarations = new Dictionary<string, Declaration>(StringComparer.Ordinal);
-            var importedBindings = ReadImportedBindings(file.RootNode);
-            var statements = file.RootNode.Statements ?? [];
-            foreach (var declaration in ReadDeclarations(statements, file, context.CancellationToken))
+            ProcessFile(context, file);
+        }
+    }
+
+    private static void ProcessFile(TypeScriptPassContext context, TypeScriptParsedFile file)
+    {
+        var path = file.DiscoveredFile.RelativeFilePath;
+        var exports = context.ExportsByFile[path] = new(StringComparer.Ordinal);
+        var declarations = CollectDeclarations(file, context.CancellationToken);
+        var importedBindings = ReadImportedBindings(file.RootNode);
+        var statements = file.RootNode.Statements ?? [];
+
+        foreach (var statement in statements)
+        {
+            ProcessStatement(context, file, statement, declarations, importedBindings, exports);
+        }
+    }
+
+    private static Dictionary<string, Declaration> CollectDeclarations(
+        TypeScriptParsedFile file,
+        CancellationToken ct)
+    {
+        var declarations = new Dictionary<string, Declaration>(StringComparer.Ordinal);
+        foreach (var declaration in ReadDeclarations(file.RootNode.Statements ?? [], file, ct))
+        {
+            // TypeScript has separate type and value namespaces. The graph keeps one symbol
+            // identity, so a value declaration owns its body and outgoing calls.
+            if (!declarations.TryGetValue(declaration.Name, out var existing) ||
+                PreferDeclaration(declaration.Node, existing.Node))
             {
-                // TypeScript has separate type and value namespaces. The graph keeps one symbol
-                // identity, so a value declaration owns its body and outgoing calls.
-                if (!declarations.TryGetValue(declaration.Name, out var existing) ||
-                    PreferDeclaration(declaration.Node, existing.Node))
+                declarations[declaration.Name] = declaration;
+            }
+        }
+
+        return declarations;
+    }
+
+    private static void ProcessStatement(
+        TypeScriptPassContext context,
+        TypeScriptParsedFile file,
+        INode statement,
+        Dictionary<string, Declaration> declarations,
+        Dictionary<string, (string Source, string? ImportedName)> importedBindings,
+        Dictionary<string, string> exports)
+    {
+        var path = file.DiscoveredFile.RelativeFilePath;
+        if (statement is ExportDeclaration export)
+        {
+            if (TypeScriptSyntax.GetModuleSpecifier(export) is { } source)
+            {
+                AddReExports(context, path, export, source);
+            }
+            else if (export.ExportClause is NamedExports clause)
+            {
+                foreach (var specifier in clause.Elements)
                 {
-                    declarations[declaration.Name] = declaration;
+                    var local = TypeScriptSyntax.GetName(specifier.PropertyName ?? specifier.Name);
+                    var alias = TypeScriptSyntax.GetName(specifier.Name);
+                    AddNamedExport(context, file, local, alias, declarations, importedBindings, exports);
                 }
             }
 
-            foreach (var statement in statements)
+            return;
+        }
+
+        if (statement is ExportAssignment { IsExportEquals: false, Expression: { } value })
+        {
+            if (value is Identifier identifier)
             {
-                if (statement is ExportDeclaration export)
-                {
-                    if (TypeScriptSyntax.GetModuleSpecifier(export) is { } source)
-                    {
-                        AddReExports(context, path, export, source);
-                    }
-                    else if (export.ExportClause is NamedExports clause)
-                    {
-                        foreach (var specifier in clause.Elements)
-                        {
-                            var local = TypeScriptSyntax.GetName(specifier.PropertyName ?? specifier.Name);
-                            var alias = TypeScriptSyntax.GetName(specifier.Name);
-                            AddExport(local, alias);
-                        }
-                    }
-
-                    continue;
-                }
-
-                if (statement is ExportAssignment { IsExportEquals: false, Expression: { } value })
-                {
-                    if (value is Identifier identifier)
-                    {
-                        AddExport(identifier.Text, "default");
-                    }
-                    else if (IsFunction(value))
-                    {
-                        var defaultId = AddNode(
-                            context,
-                            file,
-                            value,
-                            "default",
-                            FunctionKind(file, "default", value, context.CancellationToken),
-                            statement,
-                            isTopLevel: true);
-                        exports["default"] = defaultId;
-                    }
-
-                    continue;
-                }
-
-                if (!statement.HasModifier(SyntaxKind.ExportKeyword))
-                {
-                    continue;
-                }
-
-                foreach (var declaration in ReadDeclarations([statement], file, context.CancellationToken))
-                {
-                    var selected = declarations.GetValueOrDefault(declaration.Name, declaration);
-                    var id = AddNode(
-                        context,
-                        file,
-                        selected.Node,
-                        selected.Name,
-                        selected.Kind,
+                AddNamedExport(context, file, identifier.Text, "default", declarations, importedBindings, exports);
+            }
+            else if (IsFunction(value))
+            {
+                exports["default"] = AddNode(
+                    context,
+                    file,
+                    new NodeDeclaration(
+                        value,
+                        "default",
+                        FunctionKind(file, "default", value, context.CancellationToken),
                         statement,
-                        isTopLevel: true);
-                    exports[statement.HasModifier(SyntaxKind.DefaultKeyword) ? "default" : selected.Name] = id;
-                    AddMembers(context, file, selected, id);
-                }
+                        IsTopLevel: true));
             }
 
-            void AddExport(string? local, string? alias)
-            {
-                if (local is null || alias is null)
-                {
-                    return;
-                }
+            return;
+        }
 
-                if (declarations.TryGetValue(local, out var declaration))
-                {
-                    exports[alias] = AddNode(
-                        context,
-                        file,
-                        declaration.Node,
-                        declaration.Name,
-                        declaration.Kind,
-                        declaration.Node,
-                        isTopLevel: true);
-                    AddMembers(context, file, declaration, exports[alias]);
-                }
-                else if (importedBindings.TryGetValue(local, out var imported))
-                {
-                    context.ReExports.Add(new(path, imported.Source, imported.ImportedName, alias));
-                }
-            }
+        if (!statement.HasModifier(SyntaxKind.ExportKeyword))
+        {
+            return;
+        }
+
+        foreach (var declaration in ReadDeclarations([statement], file, context.CancellationToken))
+        {
+            var selected = declarations.GetValueOrDefault(declaration.Name, declaration);
+            var id = AddNode(
+                context,
+                file,
+                new NodeDeclaration(
+                    selected.Node,
+                    selected.Name,
+                    selected.Kind,
+                    statement,
+                    IsTopLevel: true));
+            exports[statement.HasModifier(SyntaxKind.DefaultKeyword) ? "default" : selected.Name] = id;
+            AddMembers(context, file, selected, id);
+        }
+    }
+
+    private static void AddNamedExport(
+        TypeScriptPassContext context,
+        TypeScriptParsedFile file,
+        string? local,
+        string? alias,
+        Dictionary<string, Declaration> declarations,
+        Dictionary<string, (string Source, string? ImportedName)> importedBindings,
+        Dictionary<string, string> exports)
+    {
+        if (local is null || alias is null)
+        {
+            return;
+        }
+
+        if (declarations.TryGetValue(local, out var declaration))
+        {
+            exports[alias] = AddNode(
+                context,
+                file,
+                new NodeDeclaration(
+                    declaration.Node,
+                    declaration.Name,
+                    declaration.Kind,
+                    declaration.Node,
+                    IsTopLevel: true));
+            AddMembers(context, file, declaration, exports[alias]);
+        }
+        else if (importedBindings.TryGetValue(local, out var imported))
+        {
+            context.ReExports.Add(
+                new(file.DiscoveredFile.RelativeFilePath, imported.Source, imported.ImportedName, alias));
         }
     }
 
@@ -152,37 +188,55 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
             ct.ThrowIfCancellationRequested();
             if (node is VariableStatement statement)
             {
-                foreach (var variable in statement.DeclarationList.Declarations ?? [])
+                foreach (var variableDeclaration in ReadVariableDeclarations(statement, file, ct))
                 {
-                    if (variable.Name is not Identifier { Text: { } name })
-                    {
-                        continue;
-                    }
-
-                    yield return new(
-                        name,
-                        variable,
-                        variable.Initializer is { } value && IsFunction(value)
-                            ? FunctionKind(file, name, value, ct)
-                            : NodeType.Field);
+                    yield return variableDeclaration;
                 }
 
                 continue;
             }
 
-            var declarationName = TypeScriptSyntax.GetName((node as IHasNameProperty)?.Name) ?? "default";
-            var kind = node switch
+            if (TryCreateDeclaration(node, file, ct) is { } declaration)
             {
-                FunctionDeclaration => FunctionKind(file, declarationName, node, ct),
-                ClassDeclaration or ClassExpression or EnumDeclaration => NodeType.Class,
-                InterfaceDeclaration or TypeAliasDeclaration => NodeType.Interface,
-                _ => (NodeType?)null
-            };
-            if (kind is not null)
-            {
-                yield return new(declarationName, node, kind.Value);
+                yield return declaration;
             }
         }
+    }
+
+    private static IEnumerable<Declaration> ReadVariableDeclarations(
+        VariableStatement statement,
+        TypeScriptParsedFile file,
+        CancellationToken ct)
+    {
+        foreach (var variable in statement.DeclarationList.Declarations ?? [])
+        {
+            if (variable.Name is not Identifier { Text: { } name })
+            {
+                continue;
+            }
+
+            var kind = variable.Initializer is { } value && IsFunction(value)
+                ? FunctionKind(file, name, value, ct)
+                : NodeType.Field;
+            yield return new(name, variable, kind);
+        }
+    }
+
+    private static Declaration? TryCreateDeclaration(
+        INode node,
+        TypeScriptParsedFile file,
+        CancellationToken ct)
+    {
+        var declarationName = TypeScriptSyntax.GetName((node as IHasNameProperty)?.Name) ?? "default";
+        var kind = node switch
+        {
+            FunctionDeclaration => FunctionKind(file, declarationName, node, ct),
+            ClassDeclaration or ClassExpression or EnumDeclaration => NodeType.Class,
+            InterfaceDeclaration or TypeAliasDeclaration => NodeType.Interface,
+            _ => (NodeType?)null
+        };
+
+        return kind is null ? null : new Declaration(declarationName, node, kind.Value);
     }
 
     private static void AddMembers(
@@ -191,49 +245,23 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         Declaration declaration,
         string parentId)
     {
-        IEnumerable<INode> members = declaration.Node switch
-        {
-            IClassLikeDeclaration { Members: { } values } => values,
-            InterfaceDeclaration { Members: { } values } => values,
-            EnumDeclaration { Members: { } values } => values,
-            _ => []
-        };
-        foreach (var member in members)
+        foreach (var member in GetDeclarationMembers(declaration.Node))
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            var name = TypeScriptSyntax.GetName((member as IHasNameProperty)?.Name);
-            if (member is ConstructorDeclaration)
-            {
-                name = "constructor";
-            }
-
-            var kind = member switch
-            {
-                MethodDeclaration or MethodSignature or ConstructorDeclaration => NodeType.Method,
-                PropertyDeclaration or PropertySignature or GetAccessorDeclaration or SetAccessorDeclaration => NodeType
-                    .Property,
-                EnumMember { Initializer: not null } => NodeType.Field,
-                _ => (NodeType?)null
-            };
-            if (name is null || kind is null)
+            if (TryDescribeMember(member) is not { } descriptor)
             {
                 continue;
             }
 
-            var accessor = member.Kind switch
-            {
-                SyntaxKind.GetAccessor => "get",
-                SyntaxKind.SetAccessor => "set",
-                _ => null
-            };
-            var memberKind = (member.HasModifier(SyntaxKind.StaticKeyword), accessor) switch
-            {
-                (true, not null) => $"static:{accessor}",
-                (true, null) => "static",
-                (false, not null) => accessor,
-                _ => null
-            };
-            var id = AddNode(context, file, member, $"{declaration.Name}.{name}", kind.Value, member, memberKind);
+            var id = AddNode(
+                context,
+                file,
+                new NodeDeclaration(
+                    member,
+                    $"{declaration.Name}.{descriptor.Name}",
+                    descriptor.Kind,
+                    member,
+                    descriptor.MemberKind));
             if (context.ParentEdges.Add((parentId, id)))
             {
                 context.Edges.Add(new(parentId, id, EdgeType.ParentOf));
@@ -241,16 +269,68 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         }
     }
 
+    private static IEnumerable<INode> GetDeclarationMembers(INode declarationNode)
+        => declarationNode switch
+        {
+            IClassLikeDeclaration { Members: { } values } => values,
+            InterfaceDeclaration { Members: { } values } => values,
+            EnumDeclaration { Members: { } values } => values,
+            _ => []
+        };
+
+    private static (string Name, NodeType Kind, string? MemberKind)? TryDescribeMember(INode member)
+    {
+        var name = member is ConstructorDeclaration
+            ? "constructor"
+            : TypeScriptSyntax.GetName((member as IHasNameProperty)?.Name);
+        var kind = ClassifyMemberKind(member);
+        if (name is null || kind is null)
+        {
+            return null;
+        }
+
+        return (name, kind.Value, ResolveMemberModifier(member));
+    }
+
+    private static NodeType? ClassifyMemberKind(INode member)
+        => member switch
+        {
+            MethodDeclaration or MethodSignature or ConstructorDeclaration => NodeType.Method,
+            PropertyDeclaration or PropertySignature or GetAccessorDeclaration or SetAccessorDeclaration => NodeType
+                .Property,
+            EnumMember { Initializer: not null } => NodeType.Field,
+            _ => null
+        };
+
+    private static string? ResolveMemberModifier(INode member)
+    {
+        var accessor = member.Kind switch
+        {
+            SyntaxKind.GetAccessor => "get",
+            SyntaxKind.SetAccessor => "set",
+            _ => null
+        };
+
+        return (member.HasModifier(SyntaxKind.StaticKeyword), accessor) switch
+        {
+            (true, not null) => $"static:{accessor}",
+            (true, null) => "static",
+            (false, not null) => accessor,
+            _ => null
+        };
+    }
+
     private static string AddNode(
         TypeScriptPassContext context,
         TypeScriptParsedFile file,
-        INode node,
-        string name,
-        NodeType kind,
-        INode documentationNode,
-        string? memberKind = null,
-        bool isTopLevel = false)
+        NodeDeclaration declaration)
     {
+        var node = declaration.Node;
+        var name = declaration.Name;
+        var kind = declaration.Kind;
+        var documentationNode = declaration.DocumentationNode;
+        var memberKind = declaration.MemberKind;
+        var isTopLevel = declaration.IsTopLevel;
         var path = file.DiscoveredFile.RelativeFilePath;
         var projectId = context.ProjectIdByFilePath.GetValueOrDefault(path);
         var id = TypeScriptNodeIdentity.CreateCanonicalId(path, name) +
@@ -310,166 +390,6 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         return id;
     }
 
-    private static string? ExtractSignatureContext(INode node, TypeScriptSyntaxTree tree)
-    {
-        const int maxLength = 200;
-
-        var signatureNode = node is VariableDeclaration { Initializer: { } initializer }
-            ? initializer
-            : node;
-
-        if (signatureNode is ISignatureDeclaration { Parameters: { Count: > 0 } parameters })
-        {
-            var names = new List<string>();
-            foreach (var parameter in parameters)
-            {
-                CollectBindingNames(parameter.Name, names);
-            }
-
-            if (names.Count == 0)
-            {
-                return null;
-            }
-
-            var joined = $"({string.Join(", ", names.Distinct(StringComparer.Ordinal))})";
-
-            return joined.Length <= maxLength ? joined : joined[..maxLength];
-        }
-
-        var heritageClauses = signatureNode switch
-        {
-            IClassLikeDeclaration { HeritageClauses: { Count: > 0 } clauses } => clauses,
-            InterfaceDeclaration { HeritageClauses: { Count: > 0 } clauses } => clauses,
-            _ => null
-        };
-        if (heritageClauses is null)
-        {
-            return null;
-        }
-
-        var heritageParts = new List<string>();
-        foreach (var clause in heritageClauses)
-        {
-            var keyword = clause.Token == SyntaxKind.ImplementsKeyword ? "implements" : "extends";
-            var types = clause.Types
-                .Select(type => tree.GetText(type.Expression).Trim())
-                .Where(static text => !string.IsNullOrWhiteSpace(text))
-                .ToArray();
-            if (types.Length > 0)
-            {
-                heritageParts.Add($"{keyword} {string.Join(", ", types)}");
-            }
-        }
-
-        if (heritageParts.Count == 0)
-        {
-            return null;
-        }
-
-        var heritage = string.Join(" ", heritageParts);
-
-        return heritage.Length <= maxLength ? heritage : heritage[..maxLength];
-    }
-
-    private static void CollectBindingNames(IBindingName? bindingName, List<string> names)
-    {
-        switch (bindingName)
-        {
-            case Identifier { Text: { } text } when !string.IsNullOrWhiteSpace(text):
-                names.Add(text);
-                break;
-
-            case ObjectBindingPattern { Elements: { } elements }:
-                foreach (var element in elements.OfType<BindingElement>())
-                {
-                    if (TypeScriptSyntax.GetName(element.PropertyName) is { } propertyName)
-                    {
-                        names.Add(propertyName);
-                    }
-                    else
-                    {
-                        CollectBindingNames(element.Name, names);
-                    }
-                }
-
-                break;
-
-            case ArrayBindingPattern { Elements: { } elements }:
-                foreach (var element in elements.OfType<BindingElement>())
-                {
-                    CollectBindingNames(element.Name, names);
-                }
-
-                break;
-        }
-    }
-
-    private static string ReadDocumentation(TypeScriptParsedFile file, INode declaration)
-    {
-        var tree = file.SyntaxTree;
-        var line = tree.GetPosition(tree.GetStart(declaration)).Line - 1;
-        while (line > 0 && tree.GetLineText(line).IsWhiteSpace())
-        {
-            line--;
-        }
-
-        if (line == 0 || !tree.GetLineText(line).TrimEnd().EndsWith("*/", StringComparison.Ordinal))
-        {
-            return string.Empty;
-        }
-
-        var end = line;
-        while (line > 0 && !tree.GetLineText(line).Contains("/**", StringComparison.Ordinal))
-        {
-            line--;
-        }
-
-        if (line == 0)
-        {
-            return string.Empty;
-        }
-
-        var summary = new StringBuilder();
-        for (var current = line; current <= end; current++)
-        {
-            if (current > line)
-            {
-                summary.Append('\n');
-            }
-
-            summary.Append(tree.GetLineText(current).Trim().TrimStart('/').Trim("*/ "));
-        }
-
-        return summary.ToString().Trim();
-    }
-
-    private static void AddReExports(
-        TypeScriptPassContext context,
-        string path,
-        ExportDeclaration export,
-        string source)
-    {
-        if (export.ExportClause is NamedExports clause)
-        {
-            foreach (var binding in clause.Elements)
-            {
-                var name = TypeScriptSyntax.GetName(binding.PropertyName ?? binding.Name);
-                var alias = TypeScriptSyntax.GetName(binding.Name);
-                if (name is not null && alias is not null)
-                {
-                    context.ReExports.Add(new(path, source, name, alias));
-                }
-            }
-        }
-        else
-        {
-            var alias = export.ExportClause is NamespaceExport namespaceExport
-                ? TypeScriptSyntax.GetName(namespaceExport.Name)
-                : null;
-            context.ReExports.Add(new(path, source, null, alias));
-        }
-    }
-
     private static NodeType FunctionKind(
         TypeScriptParsedFile file,
         string name,
@@ -500,4 +420,12 @@ internal sealed class CodeNodeExtractionPass : ITypeScriptExtractionPass
         string Name,
         INode Node,
         NodeType Kind);
+
+    private readonly record struct NodeDeclaration(
+        INode Node,
+        string Name,
+        NodeType Kind,
+        INode DocumentationNode,
+        string? MemberKind = null,
+        bool IsTopLevel = false);
 }

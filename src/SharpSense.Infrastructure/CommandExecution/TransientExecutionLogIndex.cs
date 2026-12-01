@@ -98,10 +98,5 @@ internal sealed class TransientExecutionLogIndex(TransientExecutionLogDbContext 
     public ValueTask DisposeAsync()
         => dbContext.DisposeAsync();
 
-    private sealed class ExecutionLogLineRow
-    {
-        public int LineNumber { get; init; }
-
-        public string Text { get; init; } = string.Empty;
-    }
+    private sealed record ExecutionLogLineRow(int LineNumber, string Text);
 }

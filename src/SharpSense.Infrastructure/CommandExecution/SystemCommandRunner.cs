@@ -18,22 +18,7 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(onOutput);
 
-        if (string.IsNullOrWhiteSpace(request.Command))
-        {
-            return Result.Fail<CommandProcessResult>("Command must not be empty.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.WorkingDirectory))
-        {
-            return Result.Fail<CommandProcessResult>("Working directory must not be empty.");
-        }
-
-        if (request.MaxCapturedLines <= 0 || request.MaxCapturedBytes <= 0)
-        {
-            return Result.Fail<CommandProcessResult>("Output capture limits must be greater than zero.");
-        }
-
-        var parsedCommand = CommandInvocationParser.Parse(request.Command);
+        var parsedCommand = ValidateAndParseRequest(request);
         if (parsedCommand.IsFailed)
         {
             return Result.Fail<CommandProcessResult>(parsedCommand.Errors);
@@ -52,23 +37,64 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
             StartInfo = CreateStartInfo(parsedCommand.Value, request.WorkingDirectory, pipeName)
         };
 
+        var startResult = TryStartProcess(process, request.Command);
+        if (startResult.IsFailed)
+        {
+            return startResult;
+        }
+
+        return await CaptureSupervisedProcess(process, control, request, onOutput, ct);
+    }
+
+    private static Result<ParsedCommand> ValidateAndParseRequest(CommandProcessRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Command))
+        {
+            return Result.Fail<ParsedCommand>("Command must not be empty.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.WorkingDirectory))
+        {
+            return Result.Fail<ParsedCommand>("Working directory must not be empty.");
+        }
+
+        if (request.MaxCapturedLines <= 0 || request.MaxCapturedBytes <= 0)
+        {
+            return Result.Fail<ParsedCommand>("Output capture limits must be greater than zero.");
+        }
+
+        return CommandInvocationParser.Parse(request.Command);
+    }
+
+    private static Result<CommandProcessResult> TryStartProcess(Process process, string command)
+    {
         try
         {
             if (!process.Start())
             {
-                return Result.Fail<CommandProcessResult>($"Failed to start command '{request.Command}'.");
+                return Result.Fail<CommandProcessResult>($"Failed to start command '{command}'.");
             }
 
             process.StandardInput.Close();
+
+            return Result.Ok(new CommandProcessResult(0, 0, false));
         }
         catch (Exception ex) when (ex is InvalidOperationException or
                                        Win32Exception or
                                        FileNotFoundException or
                                        DirectoryNotFoundException)
         {
-            return Result.Fail<CommandProcessResult>($"Failed to start command '{request.Command}': {ex.Message}");
+            return Result.Fail<CommandProcessResult>($"Failed to start command '{command}': {ex.Message}");
         }
+    }
 
+    private static async Task<Result<CommandProcessResult>> CaptureSupervisedProcess(
+        Process process,
+        NamedPipeServerStream control,
+        CommandProcessRequest request,
+        Func<string, CancellationToken, Task> onOutput,
+        CancellationToken ct)
+    {
         using var executionCancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         using var cancellationRegistration = executionCancellation.Token.Register(control.Dispose);
         using var capture = new BoundedCommandOutput(request.MaxCapturedLines, request.MaxCapturedBytes, onOutput);
@@ -109,15 +135,16 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         {
             // EOF tells the supervisor to terminate its own group, including
             // descendants whose original parent has already exited.
-            control.Dispose();
+            await control.DisposeAsync();
             try
             {
-                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                await process.WaitForExitAsync(CancellationToken.None)
+                    .WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
             }
             catch (TimeoutException)
             {
                 TryKill(process);
-                await process.WaitForExitAsync();
+                await process.WaitForExitAsync(CancellationToken.None);
             }
         }
     }
@@ -204,6 +231,7 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {
+            // Best-effort cleanup: the process may have already exited or become inaccessible.
         }
     }
 

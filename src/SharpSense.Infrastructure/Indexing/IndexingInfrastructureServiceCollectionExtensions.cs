@@ -18,7 +18,6 @@ public static class IndexingInfrastructureServiceCollectionExtensions
 
         services.AddFileSystem();
         services.AddSingleton<IMsBuildWorkspaceFactory, MsBuildWorkspaceFactory>();
-        services.TryAddSingleton<NodeExtractor>();
         services.TryAddSingleton<EdgeExtractor>();
         services.TryAddScoped<IWorkspaceLoader, WorkspaceLoader>();
         services.TryAddSingleton<ITargetAnalysisEngine, RoslynTargetAnalysisEngine>();

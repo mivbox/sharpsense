@@ -326,6 +326,17 @@ dotnet_diagnostic.IDE0049.severity = warning
 dotnet_diagnostic.IDE0055.severity = warning
 dotnet_diagnostic.CS4014.severity = error
 
+# Philips.CodeAnalysis.DuplicateCodeAnalyzer (production and testkit projects)
+dotnet_code_quality.PH2071.token_count = 100
+dotnet_diagnostic.PH2071.severity = error
+
+# SonarAnalyzer.CSharp complexity & size rules (thresholds configured in SonarLint.xml)
+dotnet_diagnostic.S104.severity = error
+dotnet_diagnostic.S107.severity = error
+dotnet_diagnostic.S138.severity = error
+dotnet_diagnostic.S1541.severity = error
+dotnet_diagnostic.S3776.severity = error
+
 # Nullable Reference Types
 dotnet_diagnostic.CS8600.severity = error
 dotnet_diagnostic.CS8601.severity = error
@@ -620,6 +631,13 @@ insert_final_newline = true
 generated_code = true
 disable_formatter = true
 resharper_substitution_for_cleanup_profile = * => skip
+dotnet_analyzer_diagnostic.severity = none
+dotnet_diagnostic.PH2071.severity = none
+dotnet_diagnostic.S104.severity = none
+dotnet_diagnostic.S107.severity = none
+dotnet_diagnostic.S138.severity = none
+dotnet_diagnostic.S1541.severity = none
+dotnet_diagnostic.S3776.severity = none
 
 # Compiler, source-generator and designer filename conventions.
 [*.{g,g.i,generated,Generated,Designer,designer}.cs]

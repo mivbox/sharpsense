@@ -10,10 +10,10 @@ public sealed class CompilerCorpusTests
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Compatibility", "corpus.json")),
         new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
-    public static IEnumerable<object[]> Cases => _corpus.Cases.Select(test => new object[] { test.Id });
+    public static IEnumerable<object[]> CorpusCases => _corpus.Cases.Select(test => new object[] { test.Id });
 
     [Theory]
-    [MemberData(nameof(Cases))]
+    [MemberData(nameof(CorpusCases))]
     public void WhenParsingCompilerFixture_ThenMatchesOfficialSyntaxDiagnosticsAndStatementRanges(string id)
     {
         var expected = _corpus.Cases.Single(test => test.Id == id);

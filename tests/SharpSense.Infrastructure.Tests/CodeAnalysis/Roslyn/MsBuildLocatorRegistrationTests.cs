@@ -6,27 +6,45 @@ namespace SharpSense.Infrastructure.Tests.CodeAnalysis.Roslyn;
 
 public sealed class MsBuildLocatorRegistrationTests
 {
-    [Theory]
-    [InlineData(9, "Zulu", DiscoveryType.DotNetSdk, "/sdk/z", 8, "Alpha", DiscoveryType.DeveloperConsole, "/sdk/a")]
-    [InlineData(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/z", 8, "Zulu", DiscoveryType.DeveloperConsole, "/sdk/a")]
-    [InlineData(8, "Alpha", DiscoveryType.DeveloperConsole, "/sdk/z", 8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/a")]
-    [InlineData(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/a", 8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/b")]
-    public void WhenSelectingPreferredInstance_ThenAppliesEachTieBreakerInOrder(
-        int preferredVersion,
-        string preferredName,
-        DiscoveryType preferredDiscovery,
-        string preferredPath,
-        int otherVersion,
-        string otherName,
-        DiscoveryType otherDiscovery,
-        string otherPath)
+    public sealed record CandidateSpec(
+        int Version,
+        string Name,
+        DiscoveryType Discovery,
+        string Path)
     {
-        var preferred = new MsBuildInstanceCandidate(
-            preferredName,
-            preferredPath,
-            new Version(preferredVersion, 0),
-            preferredDiscovery);
-        var other = new MsBuildInstanceCandidate(otherName, otherPath, new Version(otherVersion, 0), otherDiscovery);
+        internal MsBuildInstanceCandidate ToCandidate()
+            => new(Name, Path, new Version(Version, 0), Discovery);
+    }
+
+    public static TheoryData<CandidateSpec, CandidateSpec> TieBreakerCases()
+        => new()
+        {
+            {
+                new CandidateSpec(9, "Zulu", DiscoveryType.DotNetSdk, "/sdk/z"),
+                new CandidateSpec(8, "Alpha", DiscoveryType.DeveloperConsole, "/sdk/a")
+            },
+            {
+                new CandidateSpec(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/z"),
+                new CandidateSpec(8, "Zulu", DiscoveryType.DeveloperConsole, "/sdk/a")
+            },
+            {
+                new CandidateSpec(8, "Alpha", DiscoveryType.DeveloperConsole, "/sdk/z"),
+                new CandidateSpec(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/a")
+            },
+            {
+                new CandidateSpec(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/a"),
+                new CandidateSpec(8, "Alpha", DiscoveryType.DotNetSdk, "/sdk/b")
+            }
+        };
+
+    [Theory]
+    [MemberData(nameof(TieBreakerCases))]
+    public void WhenSelectingPreferredInstance_ThenAppliesEachTieBreakerInOrder(
+        CandidateSpec preferredSpec,
+        CandidateSpec otherSpec)
+    {
+        var preferred = preferredSpec.ToCandidate();
+        var other = otherSpec.ToCandidate();
 
         var selected = MsBuildLocatorRegistration.SelectPreferredInstance([other, preferred]);
 

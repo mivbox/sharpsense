@@ -66,53 +66,66 @@ internal sealed class SpectreWorkspaceInteractions(
 
             if (action == "Discover sources")
             {
-                try
-                {
-                    var discovered = discovery.Discover(root, ct);
-                    if (discovered.Sources.Count == 0)
-                    {
-                        console.WriteLine("No sources discovered. Enter an explicit path or glob.");
-                        continue;
-                    }
-
-                    var sources = await console.PromptAsync(
-                        new MultiSelectionPrompt<WorkspaceSource>()
-                            .Title("Choose sources (space to select, enter to continue)")
-                            .NotRequired()
-                            .UseConverter(DescribeSource)
-                            .AddChoices(discovered.Sources),
-                        ct);
-                    selected.AddRange(
-                        sources
-                            .Select(source => source with { Path = Path.GetFullPath(source.Path, root) }));
-                }
-                catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
-                {
-                    ShowError(ex.Message);
-                    console.WriteLine("You can still enter explicit paths or globs.");
-                }
+                selected.AddRange(await PromptDiscoveredSources(root, ct));
             }
             else
             {
-                var kind = await console.PromptAsync(
-                    new SelectionPrompt<WorkspaceSourceKind>()
-                        .Title("Source language:")
-                        .AddChoices(Enum.GetValues<WorkspaceSourceKind>()),
-                    ct);
-                var label = kind switch
-                {
-                    WorkspaceSourceKind.CSharp => "Solution or project path (.sln, .slnx, .csproj):",
-                    WorkspaceSourceKind.TypeScript => "TypeScript project path (tsconfig.json or directory):",
-                    _ => "Markdown file, directory, or glob:"
-                };
-                var path = await console.PromptAsync(new TextPrompt<string>(label), ct);
-                selected.Add(new WorkspaceSource(kind, Path.GetFullPath(path, root)));
+                selected.Add(await PromptManualSource(root, ct));
             }
 
             selected = selected
                 .Distinct()
                 .ToList();
         }
+    }
+
+    private async Task<IEnumerable<WorkspaceSource>> PromptDiscoveredSources(string root, CancellationToken ct)
+    {
+        try
+        {
+            var discovered = discovery.Discover(root, ct);
+            if (discovered.Sources.Count == 0)
+            {
+                console.WriteLine("No sources discovered. Enter an explicit path or glob.");
+
+                return [];
+            }
+
+            var sources = await console.PromptAsync(
+                new MultiSelectionPrompt<WorkspaceSource>()
+                    .Title("Choose sources (space to select, enter to continue)")
+                    .NotRequired()
+                    .UseConverter(DescribeSource)
+                    .AddChoices(discovered.Sources),
+                ct);
+
+            return sources.Select(source => source with { Path = Path.GetFullPath(source.Path, root) });
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            ShowError(ex.Message);
+            console.WriteLine("You can still enter explicit paths or globs.");
+
+            return [];
+        }
+    }
+
+    private async Task<WorkspaceSource> PromptManualSource(string root, CancellationToken ct)
+    {
+        var kind = await console.PromptAsync(
+            new SelectionPrompt<WorkspaceSourceKind>()
+                .Title("Source language:")
+                .AddChoices(Enum.GetValues<WorkspaceSourceKind>()),
+            ct);
+        var label = kind switch
+        {
+            WorkspaceSourceKind.CSharp => "Solution or project path (.sln, .slnx, .csproj):",
+            WorkspaceSourceKind.TypeScript => "TypeScript project path (tsconfig.json or directory):",
+            _ => "Markdown file, directory, or glob:"
+        };
+        var path = await console.PromptAsync(new TextPrompt<string>(label), ct);
+
+        return new WorkspaceSource(kind, Path.GetFullPath(path, root));
     }
 
     public Task<bool> Confirm(string message, CancellationToken ct) =>

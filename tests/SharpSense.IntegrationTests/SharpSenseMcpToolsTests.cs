@@ -313,7 +313,9 @@ public sealed class SharpSenseMcpToolsTests
                                 MemoryIntent.Invariant,
                                 ["sqlite"],
                                 true,
-                                DateTimeOffset.Parse("2026-05-14T00:00:00+00:00"),
+                                DateTimeOffset.Parse(
+                                    "2026-05-14T00:00:00+00:00",
+                                    System.Globalization.CultureInfo.InvariantCulture),
                                 "Keep transactions short.")
                         ],
                         TotalCount: 1,
@@ -321,7 +323,7 @@ public sealed class SharpSenseMcpToolsTests
                         HasMore: false)));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.list_memories,
+            new ListMemoriesMcpTool(handler.Object).list_memories,
             services => services.AddSingleton(handler.Object),
             new
             {
@@ -398,8 +400,7 @@ public sealed class SharpSenseMcpToolsTests
                                 "Project identifier.")
                         ])));
 
-        var result = await SharpSenseMcpTools.semantic_search(
-            searchHandler.Object,
+        var result = await new SemanticSearchMcpTool(searchHandler.Object).semantic_search(
             "graph node",
             3,
             "SharpSense.Infrastructure",
@@ -566,9 +567,7 @@ public sealed class SharpSenseMcpToolsTests
                         [callee],
                         [new ImpactedDependencyEdge("node-root", "node-callee", EdgeType.MethodCall)])));
 
-        var result = await SharpSenseMcpTools.trace_node(
-            traceGraphHandler.Object,
-            memoryReader.Object,
+        var result = await new TraceNodeMcpTool(traceGraphHandler.Object, memoryReader.Object).trace_node(
             42,
             ct: ct);
 
@@ -601,7 +600,7 @@ public sealed class SharpSenseMcpToolsTests
                         "No indexed code node exists for id 999.")));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.trace_node,
+            new TraceNodeMcpTool(traceGraphHandler.Object, memoryReader.Object).trace_node,
             services =>
             {
                 services.AddSingleton(traceGraphHandler.Object);
@@ -745,7 +744,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<HybridSearchResult>(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.semantic_search,
+            new SemanticSearchMcpTool(handler.Object).semantic_search,
             services => services.AddSingleton(handler.Object),
             new { query = "" },
             ct);

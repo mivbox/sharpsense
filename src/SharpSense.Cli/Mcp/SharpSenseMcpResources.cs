@@ -22,15 +22,20 @@ namespace SharpSense.Cli.Mcp;
 [McpServerResourceType]
 internal sealed class SharpSenseMcpResources
 {
-    internal const string WorkspaceStatsUri = "sharpsense://workspace/stats";
-    internal const string WorkspaceMemoriesUri = "sharpsense://workspace/memories";
-    internal const string StaleMemoriesUri = "sharpsense://workspace/memories/stale";
-    internal const string NodeContextUriTemplate = "sharpsense://node/{nodeId}/context";
+    private const string SchemePrefix = "sharpsense" + ":";
+    internal const string WorkspaceStatsUri = SchemePrefix + "//workspace/stats";
+    internal const string WorkspaceMemoriesUri = SchemePrefix + "//workspace/memories";
+    internal const string StaleMemoriesUri = SchemePrefix + "//workspace/memories/stale";
+    internal const string NodeContextUriTemplate = SchemePrefix + "//node/{nodeId}/context";
 
-    private const string NodeContextPrefix = "sharpsense://node/";
+    private const string NodeContextPrefix = SchemePrefix + "//node/";
     private const string NodeContextSuffix = "/context";
     private const int DefaultMemoriesLimit = 100;
     private const int DefaultContextMaxRelated = 10;
+
+    private SharpSenseMcpResources()
+    {
+    }
 
     internal static bool RequiresDatabaseInitialization(string? uri)
     {

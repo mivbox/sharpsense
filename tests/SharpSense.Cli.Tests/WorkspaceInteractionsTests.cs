@@ -227,7 +227,10 @@ public sealed class WorkspaceInteractionsTests
         result.Exit.Should().Be(0);
         var renamed = fixture.Catalog.Resolve("new");
         renamed.Definition.Id.Should().Be(original.Definition.Id);
-        fixture.FileSystem.File.ReadAllText(renamed.Workspace.DatabasePath).Should().Be("preserved graph");
+        (await fixture.FileSystem.File.ReadAllTextAsync(
+                renamed.Workspace.DatabasePath,
+                TestContext.Current.CancellationToken)).Should()
+            .Be("preserved graph");
         fixture.Catalog.Create("taken", "/repo", []);
         (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "new", "taken")).Exit.Should()
             .Be(1);

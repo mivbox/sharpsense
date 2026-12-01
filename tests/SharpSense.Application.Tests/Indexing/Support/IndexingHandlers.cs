@@ -58,7 +58,7 @@ internal sealed class IndexingHandlers : IDisposable
         => new(
             Create(extractors, embeddingGenerator, repository, workspacePaths, options, runStore),
             Mock.Of<IWorkspaceChangeFilter>(filter
-                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
 
     public void Dispose()
     {

@@ -55,8 +55,14 @@ internal sealed class DoctorCommand : AbstractAsyncCommand<DoctorCommand.Setting
         var hasWarnings = checks.Concat(stats.Diagnostics)
             .Concat(stats.LastAttempt?.Diagnostics ?? [])
             .Any(diagnostic => diagnostic.Severity == "warning");
+        var status = (hasErrors, hasWarnings) switch
+        {
+            (true, _) => "attention-required",
+            (false, true) => "warning",
+            (false, false) => "ok"
+        };
         var report = new DoctorReport(
-            hasErrors ? "attention-required" : hasWarnings ? "warning" : "ok",
+            status,
             workspace.Definition.Name,
             workspace.Definition.Id,
             checks,

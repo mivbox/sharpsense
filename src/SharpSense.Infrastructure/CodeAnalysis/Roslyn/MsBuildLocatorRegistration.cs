@@ -4,7 +4,7 @@ namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 
 internal static class MsBuildLocatorRegistration
 {
-    private static readonly object _syncRoot = new();
+    private static readonly Lock _syncRoot = new();
     private static bool _initialized;
 
     public static void EnsureRegistered(Func<IEnumerable<VisualStudioInstance>>? instanceQuery = null)

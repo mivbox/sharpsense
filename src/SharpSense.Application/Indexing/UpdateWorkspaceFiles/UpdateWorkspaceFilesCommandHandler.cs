@@ -18,7 +18,7 @@ internal sealed class UpdateWorkspaceFilesCommandHandler(
     {
         ArgumentNullException.ThrowIfNull(command.ChangedFiles);
 
-        if (command.ChangedFiles.Count == 0 || workspaceChangeFilter.IsRelevant(command.ChangedFiles) == false)
+        if (command.ChangedFiles.Count == 0 || !workspaceChangeFilter.IsRelevant(command.ChangedFiles))
         {
             if (command.Notifier is not null)
             {

@@ -212,7 +212,7 @@ public sealed class GraphStatsTests
         var result = await fixture.Read(TestContext.Current.CancellationToken);
 
         result.LastAttempt!.Diagnostics.Should().HaveCount(20);
-        result.LastAttempt.Diagnostics!.First().Message.Should().Be("Embedding generation failed.");
+        result.LastAttempt.Diagnostics[0].Message.Should().Be("Embedding generation failed.");
     }
 
     [Fact]

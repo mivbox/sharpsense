@@ -49,22 +49,30 @@ internal sealed class BoundedCommandOutput(
                 }
 
                 hasContent = true;
-                // A UTF-8 prefix cannot contain more UTF-16 code units than bytes.
-                // Bound allocation before the newline, then apply the shared byte budget.
-                if (!Volatile.Read(ref _captureStopped) && line.Length < maxCapturedBytes)
-                {
-                    line.Append(character);
-                }
-                else
-                {
-                    lineTruncated = true;
-                }
+                AppendBoundedCharacter(line, character, ref lineTruncated);
             }
         }
 
         if (hasContent)
         {
             await CaptureLine(line, lineTruncated, ct);
+        }
+    }
+
+    private void AppendBoundedCharacter(
+        StringBuilder line,
+        char character,
+        ref bool lineTruncated)
+    {
+        // A UTF-8 prefix cannot contain more UTF-16 code units than bytes.
+        // Bound allocation before the newline, then apply the shared byte budget.
+        if (!Volatile.Read(ref _captureStopped) && line.Length < maxCapturedBytes)
+        {
+            line.Append(character);
+        }
+        else
+        {
+            lineTruncated = true;
         }
     }
 

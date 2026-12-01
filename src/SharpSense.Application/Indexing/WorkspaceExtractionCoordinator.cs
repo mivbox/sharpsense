@@ -59,8 +59,15 @@ internal sealed class WorkspaceExtractionCoordinator(
             context with { Progress = progress });
         var contributions = new ExtractedNodes[plan.Count];
         var results = new Result<ExtractedNodes>?[plan.Count];
-        ExceptionDispatchInfo? workerFailure = null;
         using var workers = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var state = new ExtractionRunState(
+            previous,
+            context.ChangedFiles,
+            progress,
+            analysis,
+            contributions,
+            results,
+            workers);
         var groups = plan
             .Select((step, index) => (Step: step, Index: index))
             .GroupBy(item => item.Step.Source.Kind);
@@ -77,80 +84,17 @@ internal sealed class WorkspaceExtractionCoordinator(
                     MaxDegreeOfParallelism = 3,
                     CancellationToken = workers.Token
                 },
-                async (group, token) =>
-                {
-                    try
-                    {
-                        foreach (var (step, index) in group)
-                        {
-                            token.ThrowIfCancellationRequested();
-                            var source = new AnalysisSource(step.Source.Kind, step.Source.Path);
-                            if (previous is not null &&
-                                CanReuse(
-                                    step,
-                                    previous.Contributions[index],
-                                    context.ChangedFiles!))
-                            {
-                                contributions[index] = previous.Contributions[index];
-                                progress?.Report(
-                                    new IndexingProgress(
-                                        $"Reusing {step.Source.Kind} source '{step.Source.Path}'...",
-                                        0,
-                                        1));
-                                analysis?.SourceCompleted(source, reused: true);
-                                continue;
-                            }
-
-                            analysis?.SourceStarted(source);
-                            var result = await step.Extractor.Extract(
-                                step.Context with
-                                {
-                                    Progress = analysis?.SourceProgress(
-                                        source,
-                                        step.Context.Progress) ??
-                                    step.Context.Progress
-                                },
-                                token);
-                            results[index] = result;
-                            if (result.IsFailed)
-                            {
-                                await workers.CancelAsync();
-
-                                return;
-                            }
-
-                            contributions[index] = Normalize(
-                                WorkspaceExtractionPlan.SelectEmittedProjects(
-                                    step,
-                                    result.Value,
-                                    paths));
-                            analysis?.SourceCompleted(source);
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        if (exception is not OperationCanceledException || !token.IsCancellationRequested)
-                        {
-                            Interlocked.CompareExchange(
-                                ref workerFailure,
-                                ExceptionDispatchInfo.Capture(exception),
-                                null);
-                        }
-
-                        await workers.CancelAsync();
-                        throw;
-                    }
-                });
+                (group, token) => ExtractLanguageGroup(group, state, token));
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested &&
-                                                 (workerFailure is not null ||
+                                                 (state.WorkerFailure is not null ||
                                                      results.Any(result => result?.IsFailed == true)))
         {
             // Another language failed and cancelled its siblings. Preserve its actual errors.
         }
 
         ct.ThrowIfCancellationRequested();
-        workerFailure?.Throw();
+        state.WorkerFailure?.Throw();
         var errors = results
             .Where(result => result?.IsFailed == true)
             .SelectMany(result => result!.Errors)
@@ -160,6 +104,75 @@ internal sealed class WorkspaceExtractionCoordinator(
             return Result.Fail(errors);
         }
 
+        TrackContributions(plan, results);
+        var merged = WorkspaceGraphMerger.Merge(contributions);
+
+        return merged.IsFailed
+            ? Result.Fail(merged.Errors)
+            : Result.Ok(new WorkspaceExtractionBatch(key, contributions, merged.Value));
+    }
+
+    private async ValueTask ExtractLanguageGroup(
+        IGrouping<WorkspaceSourceKind, (WorkspaceExtractionStep Step, int Index)> group,
+        ExtractionRunState state,
+        CancellationToken token)
+    {
+        try
+        {
+            foreach (var (step, index) in group)
+            {
+                token.ThrowIfCancellationRequested();
+                var source = new AnalysisSource(step.Source.Kind, step.Source.Path);
+                if (state.Previous is not null &&
+                    CanReuse(step, state.Previous.Contributions[index], state.ChangedFiles!))
+                {
+                    state.Contributions[index] = state.Previous.Contributions[index];
+                    state.Progress?.Report(
+                        new IndexingProgress(
+                            $"Reusing {step.Source.Kind} source '{step.Source.Path}'...",
+                            0,
+                            1));
+                    state.Analysis?.SourceCompleted(source, reused: true);
+                    continue;
+                }
+
+                state.Analysis?.SourceStarted(source);
+                var result = await step.Extractor.Extract(
+                    step.Context with
+                    {
+                        Progress = state.Analysis?.SourceProgress(source, step.Context.Progress) ??
+                        step.Context.Progress
+                    },
+                    token);
+                state.Results[index] = result;
+                if (result.IsFailed)
+                {
+                    await state.Workers.CancelAsync();
+
+                    return;
+                }
+
+                state.Contributions[index] = Normalize(
+                    WorkspaceExtractionPlan.SelectEmittedProjects(step, result.Value, paths));
+                state.Analysis?.SourceCompleted(source);
+            }
+        }
+        catch (Exception exception)
+        {
+            if (exception is not OperationCanceledException || !token.IsCancellationRequested)
+            {
+                state.TryRecordFailure(ExceptionDispatchInfo.Capture(exception));
+            }
+
+            await state.Workers.CancelAsync();
+            throw;
+        }
+    }
+
+    private void TrackContributions(
+        IReadOnlyList<WorkspaceExtractionStep> plan,
+        Result<ExtractedNodes>?[] results)
+    {
         // Keep shared change-filter dictionaries outside workers. Unfiltered semantic inputs
         // from referenced C# projects must still be tracked even when their declarations aren't selected.
         for (var index = 0; index < plan.Count; index++)
@@ -175,12 +188,6 @@ internal sealed class WorkspaceExtractionCoordinator(
                 changeFilter.TrackSource(plan[index].Source, result.Value);
             }
         }
-
-        var merged = WorkspaceGraphMerger.Merge(contributions);
-
-        return merged.IsFailed
-            ? Result.Fail(merged.Errors)
-            : Result.Ok(new WorkspaceExtractionBatch(key, contributions, merged.Value));
     }
 
     internal void Commit(WorkspaceExtractionBatch batch)
@@ -265,6 +272,37 @@ internal sealed class WorkspaceExtractionCoordinator(
 
     private sealed record CommittedContributions(string Key, IReadOnlyList<ExtractedNodes> Contributions);
 
+    private sealed class ExtractionRunState(
+        CommittedContributions? previous,
+        IReadOnlyList<WorkspaceFileChange>? changedFiles,
+        IProgress<IndexingProgress>? progress,
+        AnalysisOperation? analysis,
+        ExtractedNodes[] contributions,
+        Result<ExtractedNodes>?[] results,
+        CancellationTokenSource workers)
+    {
+        private ExceptionDispatchInfo? _workerFailure;
+
+        public CommittedContributions? Previous => previous;
+
+        public IReadOnlyList<WorkspaceFileChange>? ChangedFiles => changedFiles;
+
+        public IProgress<IndexingProgress>? Progress => progress;
+
+        public AnalysisOperation? Analysis => analysis;
+
+        public ExtractedNodes[] Contributions => contributions;
+
+        public Result<ExtractedNodes>?[] Results => results;
+
+        public CancellationTokenSource Workers => workers;
+
+        public ExceptionDispatchInfo? WorkerFailure => Volatile.Read(ref _workerFailure);
+
+        public void TryRecordFailure(ExceptionDispatchInfo failure)
+            => Interlocked.CompareExchange(ref _workerFailure, failure, null);
+    }
+
     private sealed class SessionLease(SemaphoreSlim gate) : IDisposable
     {
         public void Dispose() => gate.Release();
@@ -272,7 +310,7 @@ internal sealed class WorkspaceExtractionCoordinator(
 
     private sealed class SerialProgress(IProgress<IndexingProgress> progress) : IProgress<IndexingProgress>
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         public void Report(IndexingProgress value)
         {

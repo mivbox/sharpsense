@@ -47,7 +47,7 @@ public sealed class InMemoryContextFactoryTests
 
         await create.Should().ThrowAsync<OperationCanceledException>();
         created.Should().NotBeNull();
-        var useDisposedContext = () => created!.Database.CanConnectAsync(ct);
+        var useDisposedContext = () => created.Database.CanConnectAsync(ct);
         await useDisposedContext.Should().ThrowExactlyAsync<ObjectDisposedException>();
 
         await using var retry = await factory.GetContext(ct);

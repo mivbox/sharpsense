@@ -117,8 +117,8 @@ public sealed class TypeScriptWatchOrchestrationTests
             updatedPaths.Should().Contain("shared/v2/api.ts");
             updatedPaths.Should().NotContain("shared/v1/api.ts");
             updatedPaths.Contains("client/src/deleted.ts").Should().Be(extendedConfig);
-            initialTargets.Should().Equal(["code:ts:shared/v1/api.ts:load"]);
-            updatedTargets.Should().Equal(["code:ts:shared/v2/api.ts:load"]);
+            initialTargets.Should().Equal("code:ts:shared/v1/api.ts:load");
+            updatedTargets.Should().Equal("code:ts:shared/v2/api.ts:load");
             updatedPaths.Should().NotContain("Backend/Feature.cs");
             console.Output.Should().NotContain("Rebuilding the full index");
             File.Exists(databasePath).Should().BeTrue();
@@ -230,7 +230,7 @@ public sealed class TypeScriptWatchOrchestrationTests
             (await CreateApp().RunAsync(arguments, ct)).Should().Be(1);
 
             before.Should().NotBeNull();
-            before!.Nodes.Should().HaveCount(3);
+            before.Nodes.Should().HaveCount(3);
             before.Edges.Should().NotBeEmpty();
             var failed = await Snapshot();
             failed.Nodes.Should().Equal(before.Nodes);

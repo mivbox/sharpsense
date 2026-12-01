@@ -34,7 +34,7 @@ public sealed class RepositoryWorkspaceRegistrationTests
             .Definition.Sources
             .Select(source => source.Path)
             .Should()
-            .Equal(["README.md", "docs/**/*.md"]);
+            .Equal("README.md", "docs/**/*.md");
         provider.GetRequiredService<IRepositoryWorkspace>().Should().BeSameAs(selection.Workspace);
     }
 
@@ -79,7 +79,7 @@ public sealed class RepositoryWorkspaceRegistrationTests
         snapshot.Definition.Sources
             .Select(source => source.Path)
             .Should()
-            .Equal(["docs/**/*.md"]);
+            .Equal("docs/**/*.md");
         catalog.Resolve("product").Definition.Sources.Length.Should().Be(2);
     }
 }

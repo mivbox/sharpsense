@@ -23,15 +23,15 @@ internal sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
     public override async Task ConnectionOpenedAsync(
         DbConnection connection,
         ConnectionEndEventData eventData,
-        CancellationToken ct = default)
+        CancellationToken cancellationToken = default)
     {
         if (connection is SqliteConnection sqliteConnection)
         {
             LoadVectorExtension(sqliteConnection);
-            await ExecutePragmas(connection, ct);
+            await ExecutePragmas(connection, cancellationToken);
         }
 
-        await base.ConnectionOpenedAsync(connection, eventData, ct);
+        await base.ConnectionOpenedAsync(connection, eventData, cancellationToken);
     }
 
     private static void ExecutePragmas(DbConnection connection)
@@ -41,6 +41,23 @@ internal sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
             using var command = connection.CreateCommand();
             command.CommandText = _pragmaSql;
             command.ExecuteNonQuery();
+        }
+        catch (SqliteException ex) when (ex.SqliteErrorCode == 8) // SQLITE_READONLY
+        {
+            // EF Core frequently opens temporary read-only "probe" connections to check
+            // migration history. We safely ignore setting PRAGMAs on these probes.
+        }
+    }
+
+    private static async Task ExecutePragmas(
+        DbConnection connection,
+        CancellationToken ct)
+    {
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = _pragmaSql;
+            await command.ExecuteNonQueryAsync(ct);
         }
         catch (SqliteException ex) when (ex.SqliteErrorCode == 8) // SQLITE_READONLY
         {
@@ -63,23 +80,6 @@ internal sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
             throw new InvalidOperationException(
                 "Failed to load sqlite-vec extension into the SQLite connection.",
                 e);
-        }
-    }
-
-    private static async Task ExecutePragmas(
-        DbConnection connection,
-        CancellationToken ct)
-    {
-        try
-        {
-            await using var command = connection.CreateCommand();
-            command.CommandText = _pragmaSql;
-            await command.ExecuteNonQueryAsync(ct);
-        }
-        catch (SqliteException ex) when (ex.SqliteErrorCode == 8) // SQLITE_READONLY
-        {
-            // EF Core frequently opens temporary read-only "probe" connections to check
-            // migration history. We safely ignore setting PRAGMAs on these probes.
         }
     }
 }

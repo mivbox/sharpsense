@@ -123,7 +123,24 @@ internal static class PersistedGraphBuilder
                 ContentHash = project.ContentHash
             })
             .ToArray();
-        var codeNodes = normalizedCodeNodes
+        var codeNodes = BuildCodeNodeRecords(normalizedCodeNodes, graphNodeIdsByCanonicalId, documentsByRelativePath);
+        var dependencyEdges = BuildDependencyEdgeRecords(normalizedEdges, graphNodeIdsByCanonicalId);
+
+        return new PersistedGraph(
+            directories,
+            directoryClosures,
+            documents,
+            graphNodes,
+            projectNodes,
+            codeNodes,
+            dependencyEdges);
+    }
+
+    private static CodeNodeRecord[] BuildCodeNodeRecords(
+        IReadOnlyCollection<IndexedCodeNode> codeNodes,
+        IReadOnlyDictionary<string, int> graphNodeIdsByCanonicalId,
+        IReadOnlyDictionary<string, int> documentsByRelativePath)
+        => codeNodes
             .Select(codeNode => new CodeNodeRecord
             {
                 Id = graphNodeIdsByCanonicalId[codeNode.CanonicalId],
@@ -140,7 +157,11 @@ internal static class PersistedGraphBuilder
                 VectorEmbedding = codeNode.VectorEmbedding
             })
             .ToArray();
-        var dependencyEdges = normalizedEdges
+
+    private static DependencyEdgeRecord[] BuildDependencyEdgeRecords(
+        IReadOnlyCollection<IndexedDependency> edges,
+        IReadOnlyDictionary<string, int> graphNodeIdsByCanonicalId)
+        => edges
             .Where(edge =>
                 graphNodeIdsByCanonicalId.ContainsKey(edge.CallerId) &&
                 graphNodeIdsByCanonicalId.ContainsKey(edge.CalleeId))
@@ -156,16 +177,6 @@ internal static class PersistedGraphBuilder
             .ThenBy(static edge => edge.CalleeNodeId)
             .ThenBy(static edge => edge.EdgeType)
             .ToArray();
-
-        return new PersistedGraph(
-            directories,
-            directoryClosures,
-            documents,
-            graphNodes,
-            projectNodes,
-            codeNodes,
-            dependencyEdges);
-    }
 
     private static DocumentRecord[] BuildDocumentRecords(
         IReadOnlyCollection<IndexedProject> projects,

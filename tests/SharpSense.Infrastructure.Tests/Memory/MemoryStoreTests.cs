@@ -10,6 +10,7 @@ using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Persistence.Records;
 using SharpSense.Infrastructure.Tests.TestData;
 using SharpSense.Testkit;
+using System.Globalization;
 
 namespace SharpSense.Infrastructure.Tests.Memory;
 
@@ -77,7 +78,7 @@ public sealed class MemoryStoreTests
         {
             var actual = result[expected.Id];
             actual.Should().NotBeNull();
-            actual!.Content.Should().Be(expected.Content);
+            actual.Content.Should().Be(expected.Content);
             actual.TargetFullyQualifiedName.Should().Be($"SharpSense.Graph.Node{expected.TargetCodeNodeId:D4}");
         }
     }
@@ -224,7 +225,7 @@ public sealed class MemoryStoreTests
                     ContentHash = "h1",
                     TagsJson = "[\"sqlite\",\"perf\"]",
                     Intent = nameof(MemoryIntent.Invariant),
-                    CreatedAt = DateTimeOffset.Parse("2026-05-01T00:00:00+00:00")
+                    CreatedAt = DateTimeOffset.Parse("2026-05-01T00:00:00+00:00", CultureInfo.InvariantCulture)
                 },
                 new MemoryNodeRecord
                 {
@@ -235,7 +236,7 @@ public sealed class MemoryStoreTests
                     ContentHash = "h2",
                     TagsJson = "[\"sqlite\",\"perf\"]",
                     Intent = nameof(MemoryIntent.Invariant),
-                    CreatedAt = DateTimeOffset.Parse("2026-05-02T00:00:00+00:00")
+                    CreatedAt = DateTimeOffset.Parse("2026-05-02T00:00:00+00:00", CultureInfo.InvariantCulture)
                 },
                 new MemoryNodeRecord
                 {
@@ -246,7 +247,7 @@ public sealed class MemoryStoreTests
                     ContentHash = "h3",
                     TagsJson = "[\"sqlite\",\"perf\"]",
                     Intent = nameof(MemoryIntent.Warning),
-                    CreatedAt = DateTimeOffset.Parse("2026-05-03T00:00:00+00:00")
+                    CreatedAt = DateTimeOffset.Parse("2026-05-03T00:00:00+00:00", CultureInfo.InvariantCulture)
                 },
                 new MemoryNodeRecord
                 {
@@ -257,7 +258,7 @@ public sealed class MemoryStoreTests
                     ContentHash = "h4",
                     TagsJson = "[\"ui\"]",
                     Intent = nameof(MemoryIntent.Decision),
-                    CreatedAt = DateTimeOffset.Parse("2026-05-04T00:00:00+00:00")
+                    CreatedAt = DateTimeOffset.Parse("2026-05-04T00:00:00+00:00", CultureInfo.InvariantCulture)
                 });
 
             await seedContext.SaveChangesAsync(ct);

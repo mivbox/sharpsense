@@ -36,7 +36,7 @@ public sealed class ListMemoriesQueryHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Should().BeSameAs(expected);
         captured.Should().NotBeNull();
-        captured!.Intents.Should().Equal(MemoryIntent.Warning);
+        captured.Intents.Should().Equal(MemoryIntent.Warning);
         captured.Tags.Should().Equal("sqlite", "perf");
         captured.StaleOnly.Should().BeTrue();
         captured.SearchText.Should().Be("transaction");

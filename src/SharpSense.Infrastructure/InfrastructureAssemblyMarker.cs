@@ -1,3 +1,3 @@
 namespace SharpSense.Infrastructure;
 
-internal static class InfrastructureAssemblyMarker;
+internal interface InfrastructureAssemblyMarker;

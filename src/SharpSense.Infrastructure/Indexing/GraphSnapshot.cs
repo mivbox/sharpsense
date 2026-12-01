@@ -61,180 +61,102 @@ internal static class GraphSnapshot
     private static string? DescribeProjectDifference(
         IReadOnlyList<IndexedProject> currentProjects,
         IReadOnlyList<IndexedProject> updatedProjects)
-    {
-        if (currentProjects.Count != updatedProjects.Count)
-        {
-            return $"project count differs: persisted={currentProjects.Count}, updated={updatedProjects.Count}";
-        }
-
-        for (var index = 0; index < currentProjects.Count; index++)
-        {
-            var currentProject = currentProjects[index];
-            var updatedProject = updatedProjects[index];
-            if (!string.Equals(currentProject.Id, updatedProject.Id, StringComparison.Ordinal))
-            {
-                return $"project[{index}] id differs: persisted='{currentProject.Id}', updated='{updatedProject.Id}'";
-            }
-
-            if (!string.Equals(currentProject.Name, updatedProject.Name, StringComparison.Ordinal))
-            {
-                return
-                    $"project[{index}] name differs: persisted='{currentProject.Name}', updated='{updatedProject.Name}'";
-            }
-
-            if (!string.Equals(
-                    currentProject.RelativeFilePath,
-                    updatedProject.RelativeFilePath,
-                    StringComparison.Ordinal))
-            {
-                return
-                    $"project[{index}] relative path differs: persisted='{currentProject.RelativeFilePath}', updated='{updatedProject.RelativeFilePath}'";
-            }
-
-            if (!string.Equals(currentProject.ContentHash, updatedProject.ContentHash, StringComparison.Ordinal))
-            {
-                return
-                    $"project[{index}] content hash differs: persisted='{currentProject.ContentHash}', updated='{updatedProject.ContentHash}'";
-            }
-        }
-
-        return null;
-    }
+        => DescribeListDifference(
+            "project",
+            currentProjects,
+            updatedProjects,
+            static (
+                    index, current,
+                    updated)
+                => CompareText($"project[{index}] id", current.Id, updated.Id) ??
+                CompareText($"project[{index}] name", current.Name, updated.Name) ??
+                CompareText($"project[{index}] relative path", current.RelativeFilePath, updated.RelativeFilePath) ??
+                CompareText($"project[{index}] content hash", current.ContentHash, updated.ContentHash));
 
     private static string? DescribeCodeNodeDifference(
         IReadOnlyList<IndexedCodeNode> currentCodeNodes,
         IReadOnlyList<IndexedCodeNode> updatedCodeNodes)
-    {
-        if (currentCodeNodes.Count != updatedCodeNodes.Count)
-        {
-            return $"code node count differs: persisted={currentCodeNodes.Count}, updated={updatedCodeNodes.Count}";
-        }
-
-        for (var index = 0; index < currentCodeNodes.Count; index++)
-        {
-            var currentCodeNode = currentCodeNodes[index];
-            var updatedCodeNode = updatedCodeNodes[index];
-            if (!string.Equals(currentCodeNode.CanonicalId, updatedCodeNode.CanonicalId, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] canonical id differs: persisted='{currentCodeNode.CanonicalId}', updated='{updatedCodeNode.CanonicalId}'";
-            }
-
-            if (!string.Equals(currentCodeNode.ProjectId, updatedCodeNode.ProjectId, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] project id differs: persisted='{currentCodeNode.ProjectId}', updated='{updatedCodeNode.ProjectId}'";
-            }
-
-            if (!string.Equals(
-                    currentCodeNode.FullyQualifiedName,
-                    updatedCodeNode.FullyQualifiedName,
-                    StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] fully qualified name differs: persisted='{currentCodeNode.FullyQualifiedName}', updated='{updatedCodeNode.FullyQualifiedName}'";
-            }
-
-            if (!string.Equals(currentCodeNode.DisplayName, updatedCodeNode.DisplayName, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] display name differs: persisted='{currentCodeNode.DisplayName}', updated='{updatedCodeNode.DisplayName}'";
-            }
-
-            if (currentCodeNode.NodeType != updatedCodeNode.NodeType)
-            {
-                return
-                    $"code node[{index}] node type differs: persisted='{currentCodeNode.NodeType}', updated='{updatedCodeNode.NodeType}'";
-            }
-
-            if (!string.Equals(
-                    currentCodeNode.RelativeFilePath,
-                    updatedCodeNode.RelativeFilePath,
-                    StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] relative path differs: persisted='{currentCodeNode.RelativeFilePath}', updated='{updatedCodeNode.RelativeFilePath}'";
-            }
-
-            if (currentCodeNode.StartLine != updatedCodeNode.StartLine)
-            {
-                return
-                    $"code node[{index}] start line differs: persisted={currentCodeNode.StartLine}, updated={updatedCodeNode.StartLine}";
-            }
-
-            if (currentCodeNode.EndLine != updatedCodeNode.EndLine)
-            {
-                return
-                    $"code node[{index}] end line differs: persisted={currentCodeNode.EndLine}, updated={updatedCodeNode.EndLine}";
-            }
-
-            if (!string.Equals(currentCodeNode.Summary, updatedCodeNode.Summary, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] summary differs: persisted='{currentCodeNode.Summary}', updated='{updatedCodeNode.Summary}'";
-            }
-
-            if (!string.Equals(currentCodeNode.SearchText, updatedCodeNode.SearchText, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] search text differs: persisted='{currentCodeNode.SearchText}', updated='{updatedCodeNode.SearchText}'";
-            }
-
-            if (!string.Equals(currentCodeNode.BodyHash, updatedCodeNode.BodyHash, StringComparison.Ordinal))
-            {
-                return
-                    $"code node[{index}] body hash differs: persisted='{currentCodeNode.BodyHash}', updated='{updatedCodeNode.BodyHash}'";
-            }
-
-            if (!VectorsEqual(currentCodeNode.VectorEmbedding, updatedCodeNode.VectorEmbedding))
-            {
-                return $"code node[{index}] vector differs";
-            }
-        }
-
-        return null;
-    }
+        => DescribeListDifference(
+            "code node",
+            currentCodeNodes,
+            updatedCodeNodes,
+            static (
+                    index, current,
+                    updated)
+                => CompareText($"code node[{index}] canonical id", current.CanonicalId, updated.CanonicalId) ??
+                CompareText($"code node[{index}] project id", current.ProjectId, updated.ProjectId) ??
+                CompareText(
+                    $"code node[{index}] fully qualified name",
+                    current.FullyQualifiedName,
+                    updated.FullyQualifiedName) ??
+                CompareText($"code node[{index}] display name", current.DisplayName, updated.DisplayName) ??
+                CompareText(
+                    $"code node[{index}] node type",
+                    current.NodeType.ToString(),
+                    updated.NodeType.ToString()) ??
+                CompareText($"code node[{index}] relative path", current.RelativeFilePath, updated.RelativeFilePath) ??
+                CompareInt($"code node[{index}] start line", current.StartLine, updated.StartLine) ??
+                CompareInt($"code node[{index}] end line", current.EndLine, updated.EndLine) ??
+                CompareText($"code node[{index}] summary", current.Summary, updated.Summary) ??
+                CompareText($"code node[{index}] search text", current.SearchText, updated.SearchText) ??
+                CompareText($"code node[{index}] body hash", current.BodyHash, updated.BodyHash) ??
+                (VectorsEqual(current.VectorEmbedding, updated.VectorEmbedding)
+                    ? null
+                    : $"code node[{index}] vector differs"));
 
     private static string? DescribeEdgeDifference(
         IReadOnlyList<IndexedDependency> currentEdges,
         IReadOnlyList<IndexedDependency> updatedEdges)
+        => DescribeListDifference(
+            "dependency edge",
+            currentEdges,
+            updatedEdges,
+            static (
+                    index, current,
+                    updated)
+                => CompareText($"edge[{index}] caller", current.CallerId, updated.CallerId) ??
+                CompareText($"edge[{index}] callee", current.CalleeId, updated.CalleeId) ??
+                CompareText($"edge[{index}] type", current.EdgeType.ToString(), updated.EdgeType.ToString()) ??
+                CompareText($"edge[{index}] metadata", current.Metadata, updated.Metadata));
+
+    private static string? DescribeListDifference<T>(
+        string label,
+        IReadOnlyList<T> currentItems,
+        IReadOnlyList<T> updatedItems,
+        Func<int, T, T, string?> compareItem)
     {
-        if (currentEdges.Count != updatedEdges.Count)
+        if (currentItems.Count != updatedItems.Count)
         {
-            return $"dependency edge count differs: persisted={currentEdges.Count}, updated={updatedEdges.Count}";
+            return $"{label} count differs: persisted={currentItems.Count}, updated={updatedItems.Count}";
         }
 
-        for (var index = 0; index < currentEdges.Count; index++)
+        for (var index = 0; index < currentItems.Count; index++)
         {
-            var currentEdge = currentEdges[index];
-            var updatedEdge = updatedEdges[index];
-            if (!string.Equals(currentEdge.CallerId, updatedEdge.CallerId, StringComparison.Ordinal))
+            var difference = compareItem(index, currentItems[index], updatedItems[index]);
+            if (difference is not null)
             {
-                return
-                    $"edge[{index}] caller differs: persisted='{currentEdge.CallerId}', updated='{updatedEdge.CallerId}'";
-            }
-
-            if (!string.Equals(currentEdge.CalleeId, updatedEdge.CalleeId, StringComparison.Ordinal))
-            {
-                return
-                    $"edge[{index}] callee differs: persisted='{currentEdge.CalleeId}', updated='{updatedEdge.CalleeId}'";
-            }
-
-            if (currentEdge.EdgeType != updatedEdge.EdgeType)
-            {
-                return
-                    $"edge[{index}] type differs: persisted='{currentEdge.EdgeType}', updated='{updatedEdge.EdgeType}'";
-            }
-
-            if (!string.Equals(currentEdge.Metadata, updatedEdge.Metadata, StringComparison.Ordinal))
-            {
-                return
-                    $"edge[{index}] metadata differs: persisted='{currentEdge.Metadata}', updated='{updatedEdge.Metadata}'";
+                return difference;
             }
         }
 
         return null;
     }
+
+    private static string? CompareText(
+        string label,
+        string? current,
+        string? updated)
+        => string.Equals(current, updated, StringComparison.Ordinal)
+            ? null
+            : $"{label} differs: persisted='{current}', updated='{updated}'";
+
+    private static string? CompareInt(
+        string label,
+        int current,
+        int updated)
+        => current == updated
+            ? null
+            : $"{label} differs: persisted={current}, updated={updated}";
 
     private static bool VectorsEqual(
         float[]? currentVector,

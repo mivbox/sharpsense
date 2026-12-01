@@ -77,21 +77,19 @@ public sealed class McpHostIntegrationTests
             resources.Select(resource => resource.Uri)
                 .Should()
                 .BeEquivalentTo(
-                [
                     "sharpsense://workspace/stats",
                     "sharpsense://workspace/memories",
-                    "sharpsense://workspace/memories/stale"
-                ]);
+                    "sharpsense://workspace/memories/stale");
 
             var templates = await client.ListResourceTemplatesAsync(cancellationToken: ct);
             templates.Select(template => template.UriTemplate)
                 .Should()
-                .BeEquivalentTo(["sharpsense://node/{nodeId}/context"]);
+                .BeEquivalentTo("sharpsense://node/{nodeId}/context");
 
             var prompts = await client.ListPromptsAsync(cancellationToken: ct);
             prompts.Select(prompt => prompt.Name)
                 .Should()
-                .BeEquivalentTo(["explain_symbol", "impact_review", "memory_audit"]);
+                .BeEquivalentTo("explain_symbol", "impact_review", "memory_audit");
 
             var statsResource = await client.ReadResourceAsync("sharpsense://workspace/stats", cancellationToken: ct);
             var statsResourceText = statsResource.Contents.OfType<TextResourceContents>().Single().Text;

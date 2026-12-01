@@ -229,7 +229,7 @@ public sealed class PersistenceRegressionTests
                 ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
             });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
         await repository.ReplaceWorkspace(Map(initial), ct);
         await using var context = await factory.GetContext(ct);
