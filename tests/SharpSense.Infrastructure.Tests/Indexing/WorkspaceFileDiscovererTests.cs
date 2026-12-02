@@ -23,9 +23,14 @@ public sealed class WorkspaceFileDiscovererTests
             await File.WriteAllTextAsync(Path.Combine(external.FullName, "External.md"), "# External", ct);
             await File.WriteAllTextAsync(Path.Combine(root.FullName, ".gitignore"), ignored ? "vendor/\n" : "", ct);
             Directory.CreateSymbolicLink(Path.Combine(root.FullName, "vendor"), external.FullName);
-            File.CreateSymbolicLink(Path.Combine(root.FullName, "Linked.md"), Path.Combine(external.FullName, "External.md"));
+            File.CreateSymbolicLink(
+                Path.Combine(root.FullName, "Linked.md"),
+                Path.Combine(external.FullName, "External.md"));
             var fileSystem = new FileSystem();
-            var workspace = new RepositoryWorkspace(root.FullName, Path.Combine(directory.FullName, "unused.db"), fileSystem);
+            var workspace = new RepositoryWorkspace(
+                root.FullName,
+                Path.Combine(directory.FullName, "unused.db"),
+                fileSystem);
             var discoverer = new WorkspaceFileDiscoverer(workspace, fileSystem);
 
             var files = await discoverer.GetAllowedFiles(root.FullName, ["**/*.md"], ct);

@@ -3,7 +3,8 @@ using SharpSense.Application.CommandExecution.Abstractions;
 
 namespace SharpSense.Infrastructure.CommandExecution;
 
-internal sealed class TransientExecutionLogIndexFactory(IDbContextFactory<TransientExecutionLogDbContext> dbContextFactory)
+internal sealed class TransientExecutionLogIndexFactory(
+    IDbContextFactory<TransientExecutionLogDbContext> dbContextFactory)
     : IExecuteLogIndexFactory
 {
     public async Task<IExecuteLogIndex> Create(CancellationToken ct)

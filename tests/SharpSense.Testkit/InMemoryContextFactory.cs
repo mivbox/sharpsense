@@ -5,7 +5,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace SharpSense.Testkit;
 
-public sealed class InMemoryContextFactory<TContext> : IDisposable, IAsyncDisposable where TContext : DbContext
+public sealed class InMemoryContextFactory<TContext> : IDisposable, IAsyncDisposable
+    where TContext : DbContext
 {
     private readonly InMemoryContextFactoryOptions _options;
     private readonly Func<DbContextOptions<TContext>, TContext> _createContext;
@@ -19,8 +20,7 @@ public sealed class InMemoryContextFactory<TContext> : IDisposable, IAsyncDispos
         _options = options ?? new InMemoryContextFactoryOptions();
     }
 
-    public TContext GetContext(
-        Action<string>? writeLine = null)
+    public TContext GetContext(Action<string>? writeLine = null)
     {
         var context = CreateContext(writeLine);
         InitializeDatabase(context);
@@ -47,8 +47,7 @@ public sealed class InMemoryContextFactory<TContext> : IDisposable, IAsyncDispos
         }
     }
 
-    public IDbContextFactory<TContext> CreateDbContextFactory(
-        Action<string>? writeLine = null)
+    public IDbContextFactory<TContext> CreateDbContextFactory(Action<string>? writeLine = null)
         => new SharedInMemoryDbContextFactory(this, writeLine);
 
     public void ConfigureServices(

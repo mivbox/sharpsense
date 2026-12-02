@@ -21,7 +21,11 @@ public sealed class MsBuildLocatorRegistrationTests
         DiscoveryType otherDiscovery,
         string otherPath)
     {
-        var preferred = new MsBuildInstanceCandidate(preferredName, preferredPath, new Version(preferredVersion, 0), preferredDiscovery);
+        var preferred = new MsBuildInstanceCandidate(
+            preferredName,
+            preferredPath,
+            new Version(preferredVersion, 0),
+            preferredDiscovery);
         var other = new MsBuildInstanceCandidate(otherName, otherPath, new Version(otherVersion, 0), otherDiscovery);
 
         var selected = MsBuildLocatorRegistration.SelectPreferredInstance([other, preferred]);

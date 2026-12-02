@@ -1,10 +1,12 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class ModuleDeclaration(NodeArray<IModifierLike>? modifiers, IModuleName name, IModuleBody? body)
-
+public class ModuleDeclaration(
+    NodeArray<IModifierLike>? modifiers,
+    IModuleName name,
+    IModuleBody? body)
     : DeclarationStatement<IModuleName>(SyntaxKind.ModuleDeclaration, name),
-    IHasModifiers,
-    IGetRestChildren
+      IHasModifiers,
+      IGetRestChildren
 {
     public ModuleDeclaration(
         NodeArray<IModifierLike>? modifiers,

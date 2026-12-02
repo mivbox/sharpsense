@@ -33,17 +33,19 @@ internal class WorkspaceSourceSettings : CliSettings
     public WorkspaceSource[] GetSources(string baseDirectory)
         => CSharp
             .Select(path => new WorkspaceSource(WorkspaceSourceKind.CSharp, Path.GetFullPath(path, baseDirectory)))
-            .Concat(TypeScript
-                .Select(path => new WorkspaceSource(
-                    WorkspaceSourceKind.TypeScript,
-                    Path.GetFullPath(
-                        path,
-                        baseDirectory))))
-            .Concat(Markdown
-                .Select(path => new WorkspaceSource(
-                    WorkspaceSourceKind.Markdown,
-                    Path.GetFullPath(
-                        path,
-                        baseDirectory))))
+            .Concat(
+                TypeScript
+                    .Select(path => new WorkspaceSource(
+                        WorkspaceSourceKind.TypeScript,
+                        Path.GetFullPath(
+                            path,
+                            baseDirectory))))
+            .Concat(
+                Markdown
+                    .Select(path => new WorkspaceSource(
+                        WorkspaceSourceKind.Markdown,
+                        Path.GetFullPath(
+                            path,
+                            baseDirectory))))
             .ToArray();
 }

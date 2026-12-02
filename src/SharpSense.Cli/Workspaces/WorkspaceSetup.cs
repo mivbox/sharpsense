@@ -5,7 +5,10 @@ namespace SharpSense.Cli.Workspaces;
 
 internal sealed class WorkspaceSetup(IWorkspaceCatalog catalog, IWorkspaceInteractions interactions)
 {
-    public async Task<WorkspaceSelection?> SelectForAnalysis(string? selector, string root, CancellationToken ct)
+    public async Task<WorkspaceSelection?> SelectForAnalysis(
+        string? selector,
+        string root,
+        CancellationToken ct)
     {
         if (selector is not null || !interactions.IsInteractive || catalog.GetDefaultWorkspaceId() is not null)
         {

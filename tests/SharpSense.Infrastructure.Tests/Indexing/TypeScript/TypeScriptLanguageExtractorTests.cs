@@ -39,10 +39,7 @@ public sealed class TypeScriptLanguageExtractorTests
                 Absolute("/repo"),
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
-            .ReturnsAsync(
-                [
-                    new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx")
-                ]);
+            .ReturnsAsync([new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx")]);
         var extractor = new TypeScriptLanguageExtractor(
             new TypeScriptSourceDiscoverer(
                 repositoryWorkspace.Object,
@@ -86,10 +83,7 @@ public sealed class TypeScriptLanguageExtractorTests
                 Absolute("/repo"),
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
-            .ReturnsAsync(
-                [
-                    new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx")
-                ]);
+            .ReturnsAsync([new DiscoveredFile(Absolute("/repo/src/App.tsx"), "src/App.tsx")]);
         var progressUpdates = new List<IndexingProgress>();
         var extractor = new TypeScriptLanguageExtractor(
             new TypeScriptSourceDiscoverer(
@@ -148,10 +142,7 @@ public sealed class TypeScriptLanguageExtractorTests
                 repositoryRoot,
                 It.Is<IReadOnlyList<string>>(globs => globs.SequenceEqual(TypeScriptIndexingPathRules.IncludeGlobs)),
                 ct))
-            .ReturnsAsync(
-                [
-                    new DiscoveredFile(changedFilePath, "src/App.tsx")
-                ]);
+            .ReturnsAsync([new DiscoveredFile(changedFilePath, "src/App.tsx")]);
         var extractor = new TypeScriptLanguageExtractor(
             new TypeScriptSourceDiscoverer(
                 repositoryWorkspace.Object,
@@ -165,10 +156,7 @@ public sealed class TypeScriptLanguageExtractorTests
             new ExtractionContext(
                 targetPath,
                 Progress: null,
-                ChangedFiles:
-                [
-                    new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: changedFilePath)
-                ]),
+                ChangedFiles: [new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: changedFilePath)]),
             ct);
 
         result.Value.Diagnostics.Should().Equal("src/App.tsx");
@@ -200,7 +188,8 @@ public sealed class TypeScriptLanguageExtractorTests
     {
         public void Execute(TypeScriptPassContext context)
         {
-            context.Diagnostics.AddRange(context.ParsedFiles.Select(static file => file.DiscoveredFile.RelativeFilePath));
+            context.Diagnostics.AddRange(
+                context.ParsedFiles.Select(static file => file.DiscoveredFile.RelativeFilePath));
         }
     }
 

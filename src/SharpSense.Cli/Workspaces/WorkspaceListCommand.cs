@@ -16,7 +16,11 @@ internal sealed class WorkspaceListCommand : WorkspaceCatalogCommand<WorkspaceLi
         public bool Json { get; init; }
     }
 
-    protected override Task<int> Execute(CommandContext context, Settings settings, IHost host, CancellationToken ct)
+    protected override Task<int> Execute(
+        CommandContext context,
+        Settings settings,
+        IHost host,
+        CancellationToken ct)
     {
         var catalog = host.Services.GetRequiredService<IWorkspaceCatalog>();
         Guid? defaultWorkspaceId = null;
@@ -24,7 +28,9 @@ internal sealed class WorkspaceListCommand : WorkspaceCatalogCommand<WorkspaceLi
         {
             defaultWorkspaceId = catalog.GetDefaultWorkspaceId();
         }
-        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is InvalidOperationException or
+                                              IOException or
+                                              UnauthorizedAccessException)
         {
             Console.Error.WriteLine(
                 "Warning: Cannot read the saved default workspace. Run 'sharpsense workspace use <name-or-id>' to replace it.");

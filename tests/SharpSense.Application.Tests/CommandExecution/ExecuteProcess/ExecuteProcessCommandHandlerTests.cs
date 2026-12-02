@@ -40,7 +40,8 @@ public sealed class ExecuteProcessCommandHandlerTests
             .Setup(candidate => candidate.ReadRange(
                 new ExecutionLineRange(1, 6),
                 ct))
-            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>(
+            .ReturnsAsync(
+                Result.Ok<ExecutionLogLine[]>(
                 [
                     new ExecutionLogLine(1, "Starting build"),
                     new ExecutionLogLine(2, "Error: first failure"),
@@ -55,8 +56,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         processRunner
             .Setup(candidate => candidate.Execute(
                 It.Is<CommandProcessRequest>(request =>
-                    request.Command == "dotnet build SharpSense.sln" &&
-                    request.WorkingDirectory == "/repo"),
+                    request.Command == "dotnet build SharpSense.sln" && request.WorkingDirectory == "/repo"),
                 It.IsAny<Func<string, CancellationToken, Task>>(),
                 ct))
             .Returns(async (
@@ -83,10 +83,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         var handler = new ExecuteProcessCommandHandler(
             processRunner.Object,
             executeLogIndexFactory.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo"
-            }));
+            Options.Create(new WorkspaceExecutionOptions { RepositoryRoot = "/repo" }));
 
         var result = await handler.Handle(
             new ExecuteProcessCommand("dotnet build SharpSense.sln", "Error"),
@@ -100,13 +97,20 @@ public sealed class ExecuteProcessCommandHandlerTests
         result.Value.Blocks.Should().ContainSingle();
         result.Value.Blocks[0].StartLine.Should().Be(1);
         result.Value.Blocks[0].EndLine.Should().Be(6);
-        result.Value.Blocks[0].Text.Should().Be(
-            "1| Starting build" + Environment.NewLine +
-            "2| Error: first failure" + Environment.NewLine +
-            "3|   at Example.Build()" + Environment.NewLine +
-            "4| Retrying" + Environment.NewLine +
-            "5| Error: second failure" + Environment.NewLine +
-            "6| Build finished");
+        result.Value.Blocks[0]
+            .Text.Should()
+            .Be(
+                "1| Starting build" +
+                Environment.NewLine +
+                "2| Error: first failure" +
+                Environment.NewLine +
+                "3|   at Example.Build()" +
+                Environment.NewLine +
+                "4| Retrying" +
+                Environment.NewLine +
+                "5| Error: second failure" +
+                Environment.NewLine +
+                "6| Build finished");
     }
 
     [Fact]
@@ -144,10 +148,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         var handler = new ExecuteProcessCommandHandler(
             processRunner.Object,
             executeLogIndexFactory.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo"
-            }));
+            Options.Create(new WorkspaceExecutionOptions { RepositoryRoot = "/repo" }));
 
         var result = await handler.Handle(
             new ExecuteProcessCommand("dotnet build SharpSense.sln", null),
@@ -189,10 +190,7 @@ public sealed class ExecuteProcessCommandHandlerTests
             .Setup(candidate => candidate.ReadRange(
                 new ExecutionLineRange(1, 1),
                 ct))
-            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>(
-                [
-                    new ExecutionLogLine(1, line)
-                ]));
+            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>([new ExecutionLogLine(1, line)]));
         executeLogIndex
             .Setup(candidate => candidate.DisposeAsync())
             .Returns(ValueTask.CompletedTask);
@@ -214,10 +212,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         var handler = new ExecuteProcessCommandHandler(
             processRunner.Object,
             executeLogIndexFactory.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo"
-            }));
+            Options.Create(new WorkspaceExecutionOptions { RepositoryRoot = "/repo" }));
 
         var result = await handler.Handle(
             new ExecuteProcessCommand("dotnet build SharpSense.sln", line, MaxCharacters: 12),
@@ -254,10 +249,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         var handler = new ExecuteProcessCommandHandler(
             processRunner.Object,
             executeLogIndexFactory.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo"
-            }));
+            Options.Create(new WorkspaceExecutionOptions { RepositoryRoot = "/repo" }));
 
         var result = await handler.Handle(
             new ExecuteProcessCommand("missing-command", "Error"),
@@ -292,11 +284,9 @@ public sealed class ExecuteProcessCommandHandlerTests
             .Setup(candidate => candidate.ReadRange(
                 new ExecutionLineRange(1, 2),
                 ct))
-            .ReturnsAsync(Result.Ok<ExecutionLogLine[]>(
-                [
-                    new ExecutionLogLine(1, "Starting build"),
-                    new ExecutionLogLine(2, "Error: first failure")
-                ]));
+            .ReturnsAsync(
+                Result.Ok<ExecutionLogLine[]>(
+                    [new ExecutionLogLine(1, "Starting build"), new ExecutionLogLine(2, "Error: first failure")]));
         executeLogIndex
             .Setup(candidate => candidate.DisposeAsync())
             .Returns(ValueTask.CompletedTask);
@@ -321,10 +311,7 @@ public sealed class ExecuteProcessCommandHandlerTests
         var handler = new ExecuteProcessCommandHandler(
             processRunner.Object,
             executeLogIndexFactory.Object,
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                RepositoryRoot = "/repo"
-            }));
+            Options.Create(new WorkspaceExecutionOptions { RepositoryRoot = "/repo" }));
 
         var result = await handler.Handle(
             new ExecuteProcessCommand("dotnet build SharpSense.sln", "Error", MaxCapturedLines: 2),
@@ -334,11 +321,10 @@ public sealed class ExecuteProcessCommandHandlerTests
         result.Value.TotalLines.Should().Be(4);
         result.Value.Truncated.Should().BeTrue();
         result.Value.Blocks.Should().ContainSingle();
-        result.Value.Blocks[0].Text.Should().Be(
-            "1| Starting build" + Environment.NewLine +
-            "2| Error: first failure");
+        result.Value.Blocks[0].Text.Should().Be("1| Starting build" + Environment.NewLine + "2| Error: first failure");
         result.Value.Summary.Should().Contain("Output capture was capped at 2 indexed line(s) or 1048576 UTF-8 bytes.");
     }
+
     [Theory]
     [InlineData(null)]
     [InlineData("missing")]
@@ -375,7 +361,8 @@ public sealed class ExecuteProcessCommandHandlerTests
 
         runner
             .Setup(candidate => candidate.Execute(
-                It.Is<CommandProcessRequest>(request => request.MaxCapturedBytes == 8 && request.MaxCapturedLines == 5000),
+                It.Is<CommandProcessRequest>(request
+                    => request.MaxCapturedBytes == 8 && request.MaxCapturedLines == 5000),
                 It.IsAny<Func<string, CancellationToken, Task>>(),
                 ct))
             .Returns(async (

@@ -24,11 +24,12 @@ public sealed class GraphStatsTests
         services.AddSingleton(fixture.Workspace);
         services.AddGraphStats();
         services.AddGraphStatsInfrastructure();
-        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true
-        });
+        await using var provider = services.BuildServiceProvider(
+            new ServiceProviderOptions
+            {
+                ValidateOnBuild = true,
+                ValidateScopes = true
+            });
 
         var result = await provider.GetRequiredService<IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot>>()
             .Handle(new(), TestContext.Current.CancellationToken);
@@ -56,6 +57,7 @@ public sealed class GraphStatsTests
                 $"UPDATE Documents SET Extension = {extension} WHERE Id = 2;",
                 ct);
         }
+
         var success = Run("succeeded", 1);
         await fixture.Store.Record(success, ct);
 
@@ -70,16 +72,15 @@ public sealed class GraphStatsTests
         result.EdgeCount.Should().Be(1);
         result.MemoryCount.Should().Be(1);
         result.EmbeddedNodeCount.Should().Be(1);
-        result.Languages.Should().BeEquivalentTo(new[]
-        {
-            new LanguageStats("C#", 1, 1, 1),
-            new LanguageStats(language, 1, 1, 0),
-            new LanguageStats("Other", 1, 0, 0)
-        });
-        result.EdgeTypes.Should().BeEquivalentTo(new[]
-        {
-            new EdgeTypeStats("Import", 1)
-        });
+        result.Languages.Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new LanguageStats("C#", 1, 1, 1),
+                    new LanguageStats(language, 1, 1, 0),
+                    new LanguageStats("Other", 1, 0, 0)
+                });
+        result.EdgeTypes.Should().BeEquivalentTo(new[] { new EdgeTypeStats("Import", 1) });
         result.LastSuccessfulIndex!.CompletedAt.Should().Be(success.CompletedAt);
         result.LastAttempt!.Outcome.Should().Be("succeeded");
         result.Diagnostics.Should().BeEmpty();
@@ -140,9 +141,10 @@ public sealed class GraphStatsTests
 
         await using var context = fixture.CreateDbContext();
         (await context.IndexRunState
-            .Select(state => state.GraphRevision)
-            .SingleAsync(ct))
-            .Should().Be("graph-commit-revision");
+                .Select(state => state.GraphRevision)
+                .SingleAsync(ct))
+            .Should()
+            .Be("graph-commit-revision");
     }
 
     [Fact]
@@ -172,14 +174,16 @@ public sealed class GraphStatsTests
         var result = await fixture.Read(ct);
 
         result.LastAttempt!.Diagnostics.Should().HaveCount(20);
-        result.LastAttempt.Diagnostics.Should().OnlyContain(diagnostic => diagnostic.Message.Length <= 1024 &&
-            (diagnostic.FilePath == null || diagnostic.FilePath.Length <= 512));
+        result.LastAttempt.Diagnostics.Should()
+            .OnlyContain(diagnostic => diagnostic.Message.Length <= 1024 &&
+                (diagnostic.FilePath == null || diagnostic.FilePath.Length <= 512));
         result.LastAttempt.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Code == "diagnostics-truncated");
         result.LastAttempt.Phases.Should().HaveCount(16);
         result.LastAttempt.Scope.Should().HaveLength(512);
         await using var db = fixture.CreateDbContext();
         (await db.IndexRunState.SingleAsync(ct)).LastAttemptJson!
-            .Length.Should().BeLessThan(IndexRunSerialization.MaximumJsonLength);
+            .Length.Should()
+            .BeLessThan(IndexRunSerialization.MaximumJsonLength);
     }
 
     [Fact]
@@ -195,11 +199,12 @@ public sealed class GraphStatsTests
         await fixture.Store.Record(
             Run("failed", 1) with
             {
-                Diagnostics = warnings.Append(new IndexDiagnostic(
-                    "index-failed",
-                    "error",
-                    "Embedding generation failed.",
-                    Suggestion: "Check the model assets and retry."))
+                Diagnostics = warnings.Append(
+                        new IndexDiagnostic(
+                            "index-failed",
+                            "error",
+                            "Embedding generation failed.",
+                            Suggestion: "Check the model assets and retry."))
                     .ToArray()
             },
             TestContext.Current.CancellationToken);
@@ -223,7 +228,9 @@ public sealed class GraphStatsTests
         var result = await fixture.Read(ct);
 
         result.DatabaseState.Should().Be("incompatible");
-        result.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Message.Contains("DocumentHierarchy") && diagnostic.Suggestion!.Contains("authored memories"));
+        result.Diagnostics.Should()
+            .ContainSingle(diagnostic => diagnostic.Message.Contains("DocumentHierarchy") &&
+                diagnostic.Suggestion!.Contains("authored memories"));
         (await File.ReadAllBytesAsync(fixture.Workspace.DatabasePath, ct)).Should().Equal(before);
         await using var db = fixture.CreateDbContext();
         (await db.MemoryNodes.SingleAsync(ct)).Content.Should().Be("Authored invariant");
@@ -273,7 +280,8 @@ public sealed class GraphStatsTests
 
     [Theory]
     [InlineData("{")]
-    [InlineData("{\"startedAt\":\"2026-09-24T00:00:00Z\",\"completedAt\":\"2026-09-24T00:00:01Z\",\"durationMs\":1000,\"outcome\":\"failed\",\"kind\":\"full\",\"scope\":\"SharpSense.sln\",\"diagnostics\":[null]}")]
+    [InlineData(
+        "{\"startedAt\":\"2026-09-24T00:00:00Z\",\"completedAt\":\"2026-09-24T00:00:01Z\",\"durationMs\":1000,\"outcome\":\"failed\",\"kind\":\"full\",\"scope\":\"SharpSense.sln\",\"diagnostics\":[null]}")]
     public async Task WhenInvalidHistory_ThenReturnsGraphCountsAndWarning(string json)
     {
         var ct = TestContext.Current.CancellationToken;
@@ -348,9 +356,11 @@ public sealed class GraphStatsTests
         }
 
         public SharpSenseDbContext CreateDbContext()
-            => new(new DbContextOptionsBuilder<SharpSenseDbContext>()
-                .UseSqlite($"Data Source={Workspace.DatabasePath};Pooling=False")
-                .AddInterceptors(new SqlitePragmaInterceptor()).Options);
+            => new(
+                new DbContextOptionsBuilder<SharpSenseDbContext>()
+                    .UseSqlite($"Data Source={Workspace.DatabasePath};Pooling=False")
+                    .AddInterceptors(new SqlitePragmaInterceptor())
+                    .Options);
 
         public async Task Initialize(CancellationToken ct, string? migration = null)
         {

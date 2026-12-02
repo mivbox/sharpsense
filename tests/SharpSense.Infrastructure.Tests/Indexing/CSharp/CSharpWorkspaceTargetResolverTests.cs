@@ -14,11 +14,12 @@ public sealed class CSharpWorkspaceTargetResolverTests
     [InlineData("src/App.CSPROJ")]
     public void WhenTargetIsCSharpWorkspace_ThenResolvesRepositoryRelativePath(string target)
     {
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/.git/HEAD"] = new("ref: refs/heads/main"),
-            ["/repo/" + target] = new("")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                ["/repo/.git/HEAD"] = new("ref: refs/heads/main"),
+                ["/repo/" + target] = new("")
+            });
         var workspace = new RepositoryWorkspace("/repo", "/test-storage/index.db", fileSystem);
         var resolver = new CSharpWorkspaceTargetResolver(workspace, fileSystem);
 

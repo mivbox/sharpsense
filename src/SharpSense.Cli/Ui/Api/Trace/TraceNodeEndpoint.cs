@@ -36,7 +36,8 @@ internal static class TraceNodeEndpoint
         };
         if (direction is null)
         {
-            return UiProblemResults.Invalid("A positive nodeId, caller/callee direction, and maxDepth between 1 and 10 are required.");
+            return UiProblemResults.Invalid(
+                "A positive nodeId, caller/callee direction, and maxDepth between 1 and 10 are required.");
         }
 
         var includedEdgeTypes = request.IncludedEdgeTypes is { Length: > 0 }
@@ -58,11 +59,12 @@ internal static class TraceNodeEndpoint
 
         var graph = result.Value;
 
-        return Results.Ok(new TraceResponse(
-            graph.Root,
-            graph.Direction == TraceDirection.Caller ? "caller" : "callee",
-            graph.Nodes,
-            graph.Dependencies,
-            graph.Truncated));
+        return Results.Ok(
+            new TraceResponse(
+                graph.Root,
+                graph.Direction == TraceDirection.Caller ? "caller" : "callee",
+                graph.Nodes,
+                graph.Dependencies,
+                graph.Truncated));
     }
 }

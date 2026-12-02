@@ -13,7 +13,9 @@ public sealed class McpHostIntegrationTests
     [Theory]
     [InlineData(false, "missing")]
     [InlineData(true, "incompatible")]
-    public async Task WhenDatabaseNeedsAttention_ThenMcpStartsAndReportsDiagnosticsWithoutChangingIt(bool incompatible, string expectedState)
+    public async Task WhenDatabaseNeedsAttention_ThenMcpStartsAndReportsDiagnosticsWithoutChangingIt(
+        bool incompatible,
+        string expectedState)
     {
         var directory = Directory.CreateTempSubdirectory("sharpsense-mcp-host-");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -29,26 +31,29 @@ public sealed class McpHostIntegrationTests
             byte[]? original = null;
             if (incompatible)
             {
-                await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
-                {
-                    DataSource = databasePath,
-                    Pooling = false
-                }.ToString());
+                await using var connection = new SqliteConnection(
+                    new SqliteConnectionStringBuilder
+                    {
+                        DataSource = databasePath,
+                        Pooling = false
+                    }.ToString());
                 await connection.OpenAsync(ct);
                 await using var command = connection.CreateCommand();
-                command.CommandText = "CREATE TABLE AuthoredNotes (Content TEXT); INSERT INTO AuthoredNotes VALUES ('Keep this note');";
+                command.CommandText =
+                    "CREATE TABLE AuthoredNotes (Content TEXT); INSERT INTO AuthoredNotes VALUES ('Keep this note');";
                 await command.ExecuteNonQueryAsync(ct);
                 await connection.CloseAsync();
                 original = await File.ReadAllBytesAsync(databasePath, ct);
             }
 
-            var transport = new StdioClientTransport(new StdioClientTransportOptions
-            {
-                Command = "dotnet",
-                Arguments = [typeof(Cli.Program).Assembly.Location, "mcp", "--workspace", "fixture"],
-                WorkingDirectory = directory.FullName,
-                EnvironmentVariables = new Dictionary<string, string?> { ["SHARPSENSE_HOME"] = home }
-            });
+            var transport = new StdioClientTransport(
+                new StdioClientTransportOptions
+                {
+                    Command = "dotnet",
+                    Arguments = [typeof(Cli.Program).Assembly.Location, "mcp", "--workspace", "fixture"],
+                    WorkingDirectory = directory.FullName,
+                    EnvironmentVariables = new Dictionary<string, string?> { ["SHARPSENSE_HOME"] = home }
+                });
             await using var client = await McpClient.CreateAsync(transport, cancellationToken: ct);
 
             var unknownCall = async () => await client.CallToolAsync("unknown_tool", cancellationToken: ct);
@@ -69,7 +74,9 @@ public sealed class McpHostIntegrationTests
             stats.RootElement.GetProperty("databaseState").GetString().Should().Be(expectedState);
 
             var resources = await client.ListResourcesAsync(cancellationToken: ct);
-            resources.Select(resource => resource.Uri).Should().BeEquivalentTo(
+            resources.Select(resource => resource.Uri)
+                .Should()
+                .BeEquivalentTo(
                 [
                     "sharpsense://workspace/stats",
                     "sharpsense://workspace/memories",
@@ -77,28 +84,26 @@ public sealed class McpHostIntegrationTests
                 ]);
 
             var templates = await client.ListResourceTemplatesAsync(cancellationToken: ct);
-            templates.Select(template => template.UriTemplate).Should().BeEquivalentTo(
-                [
-                    "sharpsense://node/{nodeId}/context"
-                ]);
+            templates.Select(template => template.UriTemplate)
+                .Should()
+                .BeEquivalentTo(["sharpsense://node/{nodeId}/context"]);
 
             var prompts = await client.ListPromptsAsync(cancellationToken: ct);
-            prompts.Select(prompt => prompt.Name).Should().BeEquivalentTo(
-                [
-                    "explain_symbol",
-                    "impact_review",
-                    "memory_audit"
-                ]);
+            prompts.Select(prompt => prompt.Name)
+                .Should()
+                .BeEquivalentTo(["explain_symbol", "impact_review", "memory_audit"]);
 
             var statsResource = await client.ReadResourceAsync("sharpsense://workspace/stats", cancellationToken: ct);
             var statsResourceText = statsResource.Contents.OfType<TextResourceContents>().Single().Text;
             using var resourceStats = JsonDocument.Parse(statsResourceText);
             resourceStats.RootElement.GetProperty("databaseState").GetString().Should().Be(expectedState);
 
-            var unknownResource = async () => await client.ReadResourceAsync("sharpsense://workspace/unknown", cancellationToken: ct);
+            var unknownResource = async ()
+                => await client.ReadResourceAsync("sharpsense://workspace/unknown", cancellationToken: ct);
             await unknownResource.Should().ThrowAsync<ModelContextProtocol.McpException>();
 
-            var invalidNodeResource = async () => await client.ReadResourceAsync("sharpsense://node/0/context", cancellationToken: ct);
+            var invalidNodeResource = async ()
+                => await client.ReadResourceAsync("sharpsense://node/0/context", cancellationToken: ct);
             await invalidNodeResource.Should().ThrowAsync<ModelContextProtocol.McpException>();
 
             var promptResult = await client.GetPromptAsync(
@@ -110,8 +115,11 @@ public sealed class McpHostIntegrationTests
                 },
                 cancellationToken: ct);
             promptResult.Messages.Should().ContainSingle();
-            promptResult.Messages[0].Content.Should().BeOfType<TextContentBlock>()
-                .Which.Text.Should().Contain("WorkspaceCatalog.Create")
+            promptResult.Messages[0]
+                .Content.Should()
+                .BeOfType<TextContentBlock>()
+                .Which.Text.Should()
+                .Contain("WorkspaceCatalog.Create")
                 .And.Contain("Add optional validation parameter");
 
             if (original is not null)
@@ -122,16 +130,28 @@ public sealed class McpHostIntegrationTests
             {
                 File.Exists(databasePath).Should().BeFalse();
 
-                var memoriesResource = await client.ReadResourceAsync("sharpsense://workspace/memories", cancellationToken: ct);
-                memoriesResource.Contents.OfType<TextResourceContents>().Should().ContainSingle()
-                    .Which.Text.Should().Be("memories: 0 of 0 (stale: 0, has_more: false)");
+                var memoriesResource = await client.ReadResourceAsync(
+                    "sharpsense://workspace/memories",
+                    cancellationToken: ct);
+                memoriesResource.Contents.OfType<TextResourceContents>()
+                    .Should()
+                    .ContainSingle()
+                    .Which.Text.Should()
+                    .Be("memories: 0 of 0 (stale: 0, has_more: false)");
                 File.Exists(databasePath).Should().BeTrue();
 
-                var staleMemoriesResource = await client.ReadResourceAsync("sharpsense://workspace/memories/stale", cancellationToken: ct);
-                staleMemoriesResource.Contents.OfType<TextResourceContents>().Should().ContainSingle()
-                    .Which.Text.Should().Be("memories: 0 of 0 (stale: 0, has_more: false)");
+                var staleMemoriesResource = await client.ReadResourceAsync(
+                    "sharpsense://workspace/memories/stale",
+                    cancellationToken: ct);
+                staleMemoriesResource.Contents.OfType<TextResourceContents>()
+                    .Should()
+                    .ContainSingle()
+                    .Which.Text.Should()
+                    .Be("memories: 0 of 0 (stale: 0, has_more: false)");
 
-                var missingNodeResource = async () => await client.ReadResourceAsync("sharpsense://node/999/context", cancellationToken: ct);
+                var missingNodeResource = async () => await client.ReadResourceAsync(
+                    "sharpsense://node/999/context",
+                    cancellationToken: ct);
                 await missingNodeResource.Should().ThrowAsync<ModelContextProtocol.McpException>();
 
                 var search = await client.CallToolAsync(
@@ -154,10 +174,12 @@ public sealed class McpHostIntegrationTests
                 "list_memories"
             ];
             tools.Where(tool => readTools.Contains(tool.Name))
-                .Should().HaveCount(readTools.Length)
+                .Should()
+                .HaveCount(readTools.Length)
                 .And.AllSatisfy(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint.Should().BeTrue(tool.Name));
             tools.Where(tool => !readTools.Contains(tool.Name))
-                .Should().AllSatisfy(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint.Should().NotBe(true, tool.Name));
+                .Should()
+                .AllSatisfy(tool => tool.ProtocolTool.Annotations?.ReadOnlyHint.Should().NotBe(true, tool.Name));
         }
         finally
         {

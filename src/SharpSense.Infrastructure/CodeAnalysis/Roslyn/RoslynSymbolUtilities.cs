@@ -14,30 +14,29 @@ internal static class RoslynSymbolUtilities
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         memberOptions: SymbolDisplayMemberOptions.IncludeContainingType |
-                       SymbolDisplayMemberOptions.IncludeParameters |
-                       SymbolDisplayMemberOptions.IncludeExplicitInterface,
-        parameterOptions: SymbolDisplayParameterOptions.IncludeType |
-                          SymbolDisplayParameterOptions.IncludeParamsRefOut,
+        SymbolDisplayMemberOptions.IncludeParameters |
+        SymbolDisplayMemberOptions.IncludeExplicitInterface,
+        parameterOptions: SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeParamsRefOut,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes |
-                              SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
+        SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
     private static readonly SymbolDisplayFormat _displayNameFormat = new(
         globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Omitted,
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypes,
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
         memberOptions: SymbolDisplayMemberOptions.IncludeContainingType |
-                       SymbolDisplayMemberOptions.IncludeParameters |
-                       SymbolDisplayMemberOptions.IncludeExplicitInterface,
-        parameterOptions: SymbolDisplayParameterOptions.IncludeType |
-                          SymbolDisplayParameterOptions.IncludeParamsRefOut,
+        SymbolDisplayMemberOptions.IncludeParameters |
+        SymbolDisplayMemberOptions.IncludeExplicitInterface,
+        parameterOptions: SymbolDisplayParameterOptions.IncludeType | SymbolDisplayParameterOptions.IncludeParamsRefOut,
         miscellaneousOptions: SymbolDisplayMiscellaneousOptions.UseSpecialTypes |
-                              SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
+        SymbolDisplayMiscellaneousOptions.EscapeKeywordIdentifiers);
 
     public static ISymbol Canonicalize(ISymbol symbol)
     {
         return symbol switch
         {
-            IMethodSymbol methodSymbol => methodSymbol.ReducedFrom?.OriginalDefinition ?? methodSymbol.OriginalDefinition,
+            IMethodSymbol methodSymbol => methodSymbol.ReducedFrom?.OriginalDefinition ??
+                methodSymbol.OriginalDefinition,
             INamedTypeSymbol namedTypeSymbol => namedTypeSymbol.OriginalDefinition,
             _ => symbol
         };
@@ -45,8 +44,7 @@ internal static class RoslynSymbolUtilities
 
     public static string GetLookupKey(ISymbol symbol)
     {
-        return symbol.GetDocumentationCommentId()
-            ?? GetFullyQualifiedName(symbol);
+        return symbol.GetDocumentationCommentId() ?? GetFullyQualifiedName(symbol);
     }
 
     public static string GetFullyQualifiedName(ISymbol symbol)
@@ -85,9 +83,9 @@ internal static class RoslynSymbolUtilities
         var remarks = ExtractDocumentationElementText(documentationComment, "remarks");
 
         return string.Join(
-            _searchTextSeparator,
-            new[] { summary, remarks }
-                .Where(static text => !string.IsNullOrWhiteSpace(text)))
+                _searchTextSeparator,
+                new[] { summary, remarks }
+                    .Where(static text => !string.IsNullOrWhiteSpace(text)))
             .Trim();
     }
 

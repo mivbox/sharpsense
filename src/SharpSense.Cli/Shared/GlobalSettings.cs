@@ -16,6 +16,6 @@ internal abstract class GlobalSettings : CliSettings
 
     public override ValidationResult Validate() =>
         Workspace is not null && string.IsNullOrWhiteSpace(Workspace)
-        ? ValidationResult.Error("--workspace must contain a workspace name or ID.")
-        : ValidationResult.Success();
+            ? ValidationResult.Error("--workspace must contain a workspace name or ID.")
+            : ValidationResult.Success();
 }

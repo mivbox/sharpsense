@@ -17,17 +17,20 @@ namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 internal sealed class WorkspaceLoader : IWorkspaceLoader
 {
     private static readonly ILogger _logger = Log.ForContext<WorkspaceLoader>();
-    private static readonly ResiliencePipeline<SourceText> _documentReadPipeline = new ResiliencePipelineBuilder<SourceText>()
-        .AddRetry(new RetryStrategyOptions<SourceText>
-        {
-            ShouldHandle = new PredicateBuilder<SourceText>()
-                .Handle<IOException>()
-                .Handle<UnauthorizedAccessException>(),
-            MaxRetryAttempts = 5,
-            Delay = TimeSpan.FromMilliseconds(25),
-            BackoffType = DelayBackoffType.Exponential
-        })
-        .Build();
+
+    private static readonly ResiliencePipeline<SourceText> _documentReadPipeline =
+        new ResiliencePipelineBuilder<SourceText>()
+            .AddRetry(
+                new RetryStrategyOptions<SourceText>
+                {
+                    ShouldHandle = new PredicateBuilder<SourceText>()
+                        .Handle<IOException>()
+                        .Handle<UnauthorizedAccessException>(),
+                    MaxRetryAttempts = 5,
+                    Delay = TimeSpan.FromMilliseconds(25),
+                    BackoffType = DelayBackoffType.Exponential
+                })
+            .Build();
 
     private readonly IMsBuildWorkspaceFactory _workspaceFactory;
     private readonly IFileSystem _fileSystem;
@@ -189,11 +192,11 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
             mutations,
             parallelOptions,
             async (file, token) =>
-        {
-            var path = _fileSystem.Path.GetFullPath(file.GetCurrentPath()!);
-            var text = await ReadDocumentText(path, normalizedTargetPath, token);
-            readResults.Add((File: file, Path: path, Text: text));
-        });
+            {
+                var path = _fileSystem.Path.GetFullPath(file.GetCurrentPath()!);
+                var text = await ReadDocumentText(path, normalizedTargetPath, token);
+                readResults.Add((File: file, Path: path, Text: text));
+            });
 
         return readResults.ToArray();
     }
@@ -264,6 +267,7 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
                     ids = [];
                     session.DocumentIndex[result.Path] = ids;
                 }
+
                 ids.Add(documentId);
             }
         }
@@ -345,8 +349,7 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
         {
             buildLog = new MsBuildDiagnosticLog();
             var workspaceDiagnostics = new ConcurrentQueue<WorkspaceDiagnostic>();
-            workspace.RegisterWorkspaceFailedHandler(
-                args => workspaceDiagnostics.Enqueue(args.Diagnostic));
+            workspace.RegisterWorkspaceFailedHandler(args => workspaceDiagnostics.Enqueue(args.Diagnostic));
 
             if (IsSolutionTargetPath(absoluteTargetPath))
             {
@@ -362,10 +365,12 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
             {
                 criticalDiagnostics.Add(new ServiceError(ServiceErrorCode.ThirdPartyError, error.Format("error")));
             }
+
             foreach (var warning in buildDiagnostics.Warnings)
             {
                 diagnostics.Enqueue(warning.Format("warning"));
             }
+
             foreach (var diagnostic in workspaceDiagnostics)
             {
                 if (!buildDiagnostics.IsConfirmedWarning(diagnostic))
@@ -410,8 +415,7 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
     {
         if (diagnostic.Kind == WorkspaceDiagnosticKind.Failure)
         {
-            criticalDiagnostics.Add(
-                new ServiceError(ServiceErrorCode.ThirdPartyError, diagnostic.ToString()));
+            criticalDiagnostics.Add(new ServiceError(ServiceErrorCode.ThirdPartyError, diagnostic.ToString()));
 
             return;
         }
@@ -469,13 +473,13 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
 
     private bool IsSolutionTargetPath(string absoluteTargetPath)
         => string.Equals(
-            _fileSystem.Path.GetExtension(absoluteTargetPath),
-            ".sln",
-            StringComparison.OrdinalIgnoreCase) ||
-           string.Equals(
-               _fileSystem.Path.GetExtension(absoluteTargetPath),
-               ".slnx",
-               StringComparison.OrdinalIgnoreCase);
+                _fileSystem.Path.GetExtension(absoluteTargetPath),
+                ".sln",
+                StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(
+                _fileSystem.Path.GetExtension(absoluteTargetPath),
+                ".slnx",
+                StringComparison.OrdinalIgnoreCase);
 
     private static async Task<Result<WorkspaceLoadResult>> CreateLoadResult(
         WorkspaceSession workspaceSession,

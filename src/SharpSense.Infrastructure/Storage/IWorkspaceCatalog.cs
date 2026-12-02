@@ -6,8 +6,11 @@ namespace SharpSense.Infrastructure.Storage;
 public interface IWorkspaceCatalog
 {
     Guid? GetDefaultWorkspaceId();
+
     WorkspaceSelection Use(string nameOrId);
+
     IDisposable AcquireIndexLease(WorkspaceSelection selection);
+
     IReadOnlyList<WorkspaceSelection> List();
 
     /// <summary>Resolves an explicit selector or the saved CLI default. Never infers a workspace from a directory.</summary>
@@ -17,10 +20,22 @@ public interface IWorkspaceCatalog
     WorkspaceSelection ResolveFromDirectory(string workingDirectory);
 
     WorkspaceSelection ResolveById(Guid id);
-    WorkspaceSelection Create(string name, string workspaceRoot, IEnumerable<WorkspaceSource> sources);
+
+    WorkspaceSelection Create(
+        string name,
+        string workspaceRoot,
+        IEnumerable<WorkspaceSource> sources);
+
     WorkspaceSelection AddSources(string nameOrId, IEnumerable<WorkspaceSource> sources);
+
     WorkspaceSelection Rename(string nameOrId, string name);
-    WorkspaceSelection Update(string nameOrId, string name, IEnumerable<WorkspaceSource> sources);
+
+    WorkspaceSelection Update(
+        string nameOrId,
+        string name,
+        IEnumerable<WorkspaceSource> sources);
+
     WorkspaceSourceRemoval RemoveSources(string nameOrId, IEnumerable<WorkspaceSource> sources);
+
     WorkspaceSelection Merge(string name, IEnumerable<string> workspaceNames);
 }

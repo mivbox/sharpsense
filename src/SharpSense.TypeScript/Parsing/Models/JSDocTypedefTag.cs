@@ -2,10 +2,10 @@ namespace SharpSense.TypeScript.Parsing.Models;
 
 public class JSDocTypedefTag()
     : Node(SyntaxKind.JSDocTypedefTag),
-    IJSDocTag,
-    IHasNameProperty,
-    IGetRestChildren,
-    IDeclarationWithTypeParameters
+      IJSDocTag,
+      IHasNameProperty,
+      IGetRestChildren,
+      IDeclarationWithTypeParameters
 {
     public INode? FullName { get; internal set; } // JSDocNamespaceDeclaration | Identifier
 

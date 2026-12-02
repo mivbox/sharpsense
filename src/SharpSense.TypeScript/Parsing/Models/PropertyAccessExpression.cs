@@ -1,11 +1,10 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class PropertyAccessExpression(IExpression expression, Identifier name)
-
     : NamedDeclaration<Identifier>(SyntaxKind.PropertyAccessExpression, name),
-    IMemberExpression,
-    IJsxTagNameExpression,
-    IGetRestChildren
+      IMemberExpression,
+      IJsxTagNameExpression,
+      IGetRestChildren
 {
     public IExpression Expression { get; } = expression;
 

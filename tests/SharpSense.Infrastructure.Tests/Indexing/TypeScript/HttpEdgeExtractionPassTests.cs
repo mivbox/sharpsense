@@ -59,7 +59,8 @@ public sealed class HttpEdgeExtractionPassTests
 
     private static IReadOnlyList<IndexedDependency> Extract(string expression)
     {
-        var source = $"export async function request(options, verb, method, headers, url, suffix) {{ return {expression}; }}";
+        var source =
+            $"export async function request(options, verb, method, headers, url, suffix) {{ return {expression}; }}";
         var file = new TypeScriptParsedFile(
             new DiscoveredFile(Absolute("/repo/client.ts"), "client.ts"),
             TypeScriptParser.Parse("client.ts", source, TestContext.Current.CancellationToken));

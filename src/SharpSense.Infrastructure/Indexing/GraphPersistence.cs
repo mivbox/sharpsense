@@ -18,9 +18,9 @@ internal static class GraphPersistence
 
         return context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-            INSERT INTO IndexRunState (Id, GraphRevision) VALUES (1, {revision})
-            ON CONFLICT (Id) DO UPDATE SET GraphRevision = excluded.GraphRevision;
-            """,
+             INSERT INTO IndexRunState (Id, GraphRevision) VALUES (1, {revision})
+             ON CONFLICT (Id) DO UPDATE SET GraphRevision = excluded.GraphRevision;
+             """,
             ct);
     }
 
@@ -29,33 +29,31 @@ internal static class GraphPersistence
         CancellationToken ct)
     {
         var projects = await CodeNodeNavigationQueries.ProjectProjectNodes(
-            context,
-            context.ProjectNodes
-                .AsNoTracking()
-                .OrderBy(static projectNode => projectNode.Name)
-                .ThenBy(static projectNode => projectNode.Id))
-            .Select(
-                static projectNode => new IndexedProject(
-                    projectNode.Id,
-                    projectNode.Name,
-                    projectNode.RelativeFilePath,
-                    projectNode.ContentHash))
+                context,
+                context.ProjectNodes
+                    .AsNoTracking()
+                    .OrderBy(static projectNode => projectNode.Name)
+                    .ThenBy(static projectNode => projectNode.Id))
+            .Select(static projectNode => new IndexedProject(
+                projectNode.Id,
+                projectNode.Name,
+                projectNode.RelativeFilePath,
+                projectNode.ContentHash))
             .ToArrayAsync(ct);
         var codeNodes = await LoadPersistedCodeNodes(context, ct);
         var edges = (await CodeNodeNavigationQueries.ProjectDependencyEdges(
-            context,
-            context.DependencyEdges
-                .AsNoTracking()
-                .OrderBy(static edge => edge.CallerNodeId)
-                .ThenBy(static edge => edge.CalleeNodeId)
-                .ThenBy(static edge => edge.EdgeType))
-            .Select(
-                static edge => new IndexedDependency(
+                    context,
+                    context.DependencyEdges
+                        .AsNoTracking()
+                        .OrderBy(static edge => edge.CallerNodeId)
+                        .ThenBy(static edge => edge.CalleeNodeId)
+                        .ThenBy(static edge => edge.EdgeType))
+                .Select(static edge => new IndexedDependency(
                     edge.CallerId,
                     edge.CalleeId,
                     edge.EdgeType,
                     edge.Metadata))
-            .ToArrayAsync(ct))
+                .ToArrayAsync(ct))
             .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
             .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
             .ThenBy(static edge => edge.EdgeType)
@@ -74,20 +72,19 @@ internal static class GraphPersistence
             .ThenBy(static codeNode => codeNode.Id);
 
         return await CodeNodeNavigationQueries.ProjectCodeNodes(context, codeNodeQuery)
-            .Select(
-                static codeNode => new IndexedCodeNode(
-                    codeNode.CanonicalId,
-                    codeNode.ProjectId,
-                    codeNode.FullyQualifiedName,
-                    codeNode.DisplayName,
-                    codeNode.NodeType,
-                    codeNode.RelativeFilePath,
-                    codeNode.StartLine,
-                    codeNode.EndLine,
-                    codeNode.Summary,
-                    codeNode.SearchText,
-                    codeNode.BodyHash,
-                    codeNode.VectorEmbedding))
+            .Select(static codeNode => new IndexedCodeNode(
+                codeNode.CanonicalId,
+                codeNode.ProjectId,
+                codeNode.FullyQualifiedName,
+                codeNode.DisplayName,
+                codeNode.NodeType,
+                codeNode.RelativeFilePath,
+                codeNode.StartLine,
+                codeNode.EndLine,
+                codeNode.Summary,
+                codeNode.SearchText,
+                codeNode.BodyHash,
+                codeNode.VectorEmbedding))
             .ToArrayAsync(ct);
     }
 
@@ -176,6 +173,7 @@ internal static class GraphPersistence
         {
             await context.DirectoryClosures.AddRangeAsync(graph.DirectoryClosures, ct);
         }
+
         UpsertDocuments(context, graph.Documents, identityMaps);
         UpsertGraphNodes(context, graph.GraphNodes, identityMaps);
         UpsertCodeNodes(context, graph.CodeNodes, persistedCodeNodeIds);

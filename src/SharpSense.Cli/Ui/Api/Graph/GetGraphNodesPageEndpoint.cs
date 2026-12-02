@@ -28,11 +28,12 @@ internal static class GetGraphNodesPageEndpoint
         bool? includeTotal,
         IQueryHandler<GetGraphNodesPageQuery, GraphNodesPage> handler,
         CancellationToken ct) => await handler.Handle(
-            new GetGraphNodesPageQuery(new GraphPageRequest(
+        new GetGraphNodesPageQuery(
+            new GraphPageRequest(
                 directoryIds ?? [],
                 pageSize ?? 2_000,
                 cursor,
                 revision,
                 includeTotal ?? false)),
-            ct);
+        ct);
 }

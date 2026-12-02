@@ -74,15 +74,15 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
             {
                 filters.AddCallToolFilter(next => async (request, ct) =>
                 {
-                    if (request.Params?.Name is nameof(SharpSenseMcpTools.semantic_search)
-                        or nameof(SharpSenseMcpTools.context)
-                        or nameof(SharpSenseMcpTools.trace_node)
-                        or nameof(SharpSenseMcpTools.get_inheritors)
-                        or nameof(SharpSenseMcpTools.attach_memory)
-                        or nameof(SharpSenseMcpTools.delete_memory)
-                        or nameof(SharpSenseMcpTools.get_memory)
-                        or nameof(SharpSenseMcpTools.get_memories)
-                        or nameof(SharpSenseMcpTools.list_memories))
+                    if (request.Params?.Name is nameof(SharpSenseMcpTools.semantic_search) or
+                        nameof(SharpSenseMcpTools.context) or
+                        nameof(SharpSenseMcpTools.trace_node) or
+                        nameof(SharpSenseMcpTools.get_inheritors) or
+                        nameof(SharpSenseMcpTools.attach_memory) or
+                        nameof(SharpSenseMcpTools.delete_memory) or
+                        nameof(SharpSenseMcpTools.get_memory) or
+                        nameof(SharpSenseMcpTools.get_memories) or
+                        nameof(SharpSenseMcpTools.list_memories))
                     {
                         await request.Services!.GetRequiredService<IWorkspaceDatabaseInitializer>()
                             .Initialize(ct);

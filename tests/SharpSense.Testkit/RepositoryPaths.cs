@@ -6,7 +6,9 @@ public static class RepositoryPaths
     {
         get
         {
-            for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+                 directory is not null;
+                 directory = directory.Parent)
             {
                 if (File.Exists(Path.Combine(directory.FullName, "SharpSense.sln")))
                 {

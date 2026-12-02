@@ -188,6 +188,7 @@ internal enum OperatorPrecedence
 
     Highest = Primary,
     Lowest = Comma,
+
     // -1 is lower than all other precedences. Returning it will cause binary expression
     // parsing to stop.
     Invalid = -1,

@@ -61,7 +61,10 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
 
             process.StandardInput.Close();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception ex) when (ex is InvalidOperationException or
+                                       Win32Exception or
+                                       FileNotFoundException or
+                                       DirectoryNotFoundException)
         {
             return Result.Fail<CommandProcessResult>($"Failed to start command '{request.Command}': {ex.Message}");
         }
@@ -99,7 +102,8 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         {
             var captureException = GetCaptureException(standardOutputTask, standardErrorTask) ?? ex;
 
-            return Result.Fail<CommandProcessResult>($"Failed while capturing command output: {captureException.Message}");
+            return Result.Fail<CommandProcessResult>(
+                $"Failed while capturing command output: {captureException.Message}");
         }
         finally
         {
@@ -132,8 +136,8 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
 
         return line is null
             ? throw new InvalidOperationException("Command supervisor exited without a result.")
-            : JsonSerializer.Deserialize<CommandProcessCompletion>(line)
-              ?? throw new InvalidOperationException("Command supervisor returned an invalid result.");
+            : JsonSerializer.Deserialize<CommandProcessCompletion>(line) ??
+            throw new InvalidOperationException("Command supervisor returned an invalid result.");
     }
 
     private ProcessStartInfo CreateStartInfo(
@@ -155,6 +159,7 @@ internal sealed class SystemCommandRunner(CommandProcessHost host) : ICommandPro
         {
             startInfo.ArgumentList.Add(argument);
         }
+
         startInfo.ArgumentList.Add(CommandProcessSupervisor.Argument);
         startInfo.ArgumentList.Add(pipeName);
         startInfo.ArgumentList.Add(workingDirectory);

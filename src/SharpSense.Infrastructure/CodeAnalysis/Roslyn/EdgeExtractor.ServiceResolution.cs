@@ -71,9 +71,9 @@ internal sealed partial class EdgeExtractor
     }
 
     private static bool IsStaticPartialFactoryMethod(IMethodSymbol methodSymbol)
-        => methodSymbol.IsStatic
-           && !methodSymbol.ReturnsVoid
-           && (methodSymbol.IsPartialDefinition || methodSymbol.PartialDefinitionPart is not null);
+        => methodSymbol.IsStatic &&
+            !methodSymbol.ReturnsVoid &&
+            (methodSymbol.IsPartialDefinition || methodSymbol.PartialDefinitionPart is not null);
 
     private static bool TryGetInvocationReceiverExpression(
         InvocationExpressionSyntax invocation,
@@ -84,10 +84,12 @@ internal sealed partial class EdgeExtractor
             case MemberAccessExpressionSyntax memberAccessExpression:
                 receiverExpression = memberAccessExpression.Expression;
                 return true;
+
             case MemberBindingExpressionSyntax
                 when invocation.Parent is ConditionalAccessExpressionSyntax conditionalAccessExpression:
                 receiverExpression = conditionalAccessExpression.Expression;
                 return true;
+
             default:
                 receiverExpression = null!;
                 return false;
@@ -187,11 +189,10 @@ internal sealed partial class EdgeExtractor
         return typeSymbol is INamedTypeSymbol namedTypeSymbol &&
             string.Equals(namedTypeSymbol.Name, interfaceName, StringComparison.Ordinal) &&
             (string.Equals(
-                namedTypeSymbol.ContainingNamespace.ToDisplayString(),
-                interfaceNamespace,
-                StringComparison.Ordinal) ||
-                (namedTypeSymbol.TypeKind == TypeKind.Error &&
-                    namedTypeSymbol.ContainingNamespace.IsGlobalNamespace));
+                    namedTypeSymbol.ContainingNamespace.ToDisplayString(),
+                    interfaceNamespace,
+                    StringComparison.Ordinal) ||
+                (namedTypeSymbol.TypeKind == TypeKind.Error && namedTypeSymbol.ContainingNamespace.IsGlobalNamespace));
     }
 
     private static ITypeSymbol? GetFactoryReturnType(ITypeSymbol returnType)
@@ -228,7 +229,9 @@ internal sealed partial class EdgeExtractor
             }
 
             if (semanticModel.GetTypeInfo(typeOfExpression.Type).Type is
-                { TypeKind: not TypeKind.TypeParameter } targetType)
+                {
+                    TypeKind: not TypeKind.TypeParameter
+                } targetType)
             {
                 yield return targetType;
             }
@@ -275,7 +278,9 @@ internal sealed partial class EdgeExtractor
             }
 
             if (semanticModel.GetTypeInfo(argument.Expression).Type is
-                { TypeKind: not TypeKind.TypeParameter } targetType)
+                {
+                    TypeKind: not TypeKind.TypeParameter
+                } targetType)
             {
                 yield return targetType;
             }
@@ -288,17 +293,18 @@ internal sealed partial class EdgeExtractor
     {
         switch (invocationExpression)
         {
-            case MemberAccessExpressionSyntax
-            { Name: GenericNameSyntax memberGenericName }:
+            case MemberAccessExpressionSyntax { Name: GenericNameSyntax memberGenericName }:
                 genericName = memberGenericName;
                 return true;
-            case MemberBindingExpressionSyntax
-            { Name: GenericNameSyntax memberGenericName }:
+
+            case MemberBindingExpressionSyntax { Name: GenericNameSyntax memberGenericName }:
                 genericName = memberGenericName;
                 return true;
+
             case GenericNameSyntax directGenericName:
                 genericName = directGenericName;
                 return true;
+
             default:
                 genericName = null!;
                 return false;
@@ -310,8 +316,7 @@ internal sealed partial class EdgeExtractor
         return typeSymbol switch
         {
             { TypeKind: TypeKind.Interface } => EdgeType.MethodCall,
-            INamedTypeSymbol
-            { IsAbstract: true } => EdgeType.MethodCall,
+            INamedTypeSymbol { IsAbstract: true } => EdgeType.MethodCall,
             _ => EdgeType.Instantiates
         };
     }

@@ -29,18 +29,17 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
             .Where(directory => directory.ParentId == parentDirectory.Id)
             .OrderBy(directory => directory.Name)
             .ThenBy(directory => directory.Path)
-            .Select(
-                directory => new WorkspaceTreeNode(
-                    directory.Id,
-                    directory.ParentId,
-                    ToWorkspacePath(directory.Path),
-                    directory.Name,
-                    "folder",
-                    context.Directories.Any(child => child.ParentId == directory.Id) ||
-                    context.Documents.Any(document => document.DirectoryId == directory.Id),
-                    context.Directories.Count(child => child.ParentId == directory.Id) +
-                    context.Documents.Count(document => document.DirectoryId == directory.Id),
-                    true))
+            .Select(directory => new WorkspaceTreeNode(
+                directory.Id,
+                directory.ParentId,
+                ToWorkspacePath(directory.Path),
+                directory.Name,
+                "folder",
+                context.Directories.Any(child => child.ParentId == directory.Id) ||
+                context.Documents.Any(document => document.DirectoryId == directory.Id),
+                context.Directories.Count(child => child.ParentId == directory.Id) +
+                context.Documents.Count(document => document.DirectoryId == directory.Id),
+                true))
             .ToArrayAsync(ct);
         var documentChildren = await (
                 from document in context.Documents.AsNoTracking()
@@ -51,7 +50,8 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
                         .Select(project => project.Name)
                         .FirstOrDefault()
                     : null
-                orderby document.Kind == DocumentKind.ProjectFile ? 0 : 1, projectName ?? document.FileName, document.RelativePath
+                orderby document.Kind == DocumentKind.ProjectFile ? 0 : 1, projectName ?? document.FileName, document
+                    .RelativePath
                 select new WorkspaceTreeNode(
                     document.Id,
                     parentDirectory.Id,
@@ -64,10 +64,9 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
             .ToArrayAsync(ct);
         var nodes = directoryChildren
             .Concat(documentChildren)
-            .OrderBy(
-                node => node.Kind == "folder"
-                    ? 0
-                    : node.Kind == "project"
+            .OrderBy(node => node.Kind == "folder"
+                ? 0
+                : node.Kind == "project"
                     ? 1
                     : 2)
             .ThenBy(node => node.Label)

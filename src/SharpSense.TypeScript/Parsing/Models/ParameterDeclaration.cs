@@ -7,12 +7,11 @@ public class ParameterDeclaration(
     QuestionToken? questionToken,
     ITypeNode? type,
     IExpression? initializer)
-
     : NamedDeclaration<IBindingName>(SyntaxKind.Parameter, name),
-    IVariableLikeDeclaration,
-    IHasModifiers,
-    IHasDecorators,
-    IGetRestChildren
+      IVariableLikeDeclaration,
+      IHasModifiers,
+      IHasDecorators,
+      IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

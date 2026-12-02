@@ -1,6 +1,9 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class TaggedTemplateExpression(IExpression tag, NodeArray<ITypeNode>? typeArguments, INode template)
+public class TaggedTemplateExpression(
+    IExpression tag,
+    NodeArray<ITypeNode>? typeArguments,
+    INode template)
     : MemberExpressionBase(SyntaxKind.TaggedTemplateExpression), IGetRestChildren
 {
     public IExpression Tag { get; internal set; } = tag; //LeftHandSideExpression

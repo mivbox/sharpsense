@@ -5,7 +5,8 @@ namespace SharpSense.Application.Indexing;
 /// </summary>
 public sealed record WorkspaceSource(WorkspaceSourceKind Kind, string Path)
 {
-    public WorkspaceSource() : this(default, string.Empty)
+    public WorkspaceSource()
+        : this(default, string.Empty)
     {
     }
 }

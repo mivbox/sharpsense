@@ -41,21 +41,24 @@ public sealed class SharpSenseMcpToolsTests
     public async Task WhenCtxExecuteSucceeds_ThenItFormatsReducedExecutionOutput()
     {
         var ct = TestContext.Current.CancellationToken;
-        var handler = new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
+        var handler =
+            new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
         handler
             .Setup(candidate => candidate.Handle(
                 new ExecuteProcessCommand("dotnet build SharpSense.sln", "Build succeeded"),
                 ct))
-            .ReturnsAsync(Result.Ok(new CommandExecutionResult(
-                "dotnet build SharpSense.sln",
-                "/repo",
-                "Build succeeded",
-                0,
-                1,
-                1,
-                false,
-                "Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s).",
-                [new CommandExecutionBlock(1, 1, "1| Build succeeded in 13.7s")])));
+            .ReturnsAsync(
+                Result.Ok(
+                    new CommandExecutionResult(
+                        "dotnet build SharpSense.sln",
+                        "/repo",
+                        "Build succeeded",
+                        0,
+                        1,
+                        1,
+                        false,
+                        "Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s).",
+                        [new CommandExecutionBlock(1, 1, "1| Build succeeded in 13.7s")])));
 
         var result = await InvokeTool(
             SharpSenseMcpTools.ctx_execute,
@@ -68,29 +71,48 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Be(
-            "command: dotnet build SharpSense.sln" + Environment.NewLine +
-            "status: success" + Environment.NewLine +
-            "exit_code: 0" + Environment.NewLine +
-            "working_directory: /repo" + Environment.NewLine +
-            "query: Build succeeded" + Environment.NewLine +
-            "metrics:" + Environment.NewLine +
-            "  captured_lines: 1" + Environment.NewLine +
-            "  matched_lines: 1" + Environment.NewLine +
-            "  block_count: 1" + Environment.NewLine +
-            "  truncated: false" + Environment.NewLine +
-            "summary: Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s)." + Environment.NewLine +
-            "output:" + Environment.NewLine +
-            "  - span: 1-1" + Environment.NewLine +
-            "    text: |" + Environment.NewLine +
-            "      1| Build succeeded in 13.7s");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be(
+                "command: dotnet build SharpSense.sln" +
+                Environment.NewLine +
+                "status: success" +
+                Environment.NewLine +
+                "exit_code: 0" +
+                Environment.NewLine +
+                "working_directory: /repo" +
+                Environment.NewLine +
+                "query: Build succeeded" +
+                Environment.NewLine +
+                "metrics:" +
+                Environment.NewLine +
+                "  captured_lines: 1" +
+                Environment.NewLine +
+                "  matched_lines: 1" +
+                Environment.NewLine +
+                "  block_count: 1" +
+                Environment.NewLine +
+                "  truncated: false" +
+                Environment.NewLine +
+                "summary: Returned 1 merged block(s) from 1 matched line(s) across 1 captured line(s)." +
+                Environment.NewLine +
+                "output:" +
+                Environment.NewLine +
+                "  - span: 1-1" +
+                Environment.NewLine +
+                "    text: |" +
+                Environment.NewLine +
+                "      1| Build succeeded in 13.7s");
     }
 
     [Fact]
     public async Task WhenCtxExecuteFails_ThenItFormatsExecutionErrorOutput()
     {
         var ct = TestContext.Current.CancellationToken;
-        var handler = new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
+        var handler =
+            new Mock<ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>>>(MockBehavior.Strict);
         handler
             .Setup(candidate => candidate.Handle(new ExecuteProcessCommand("missing-command", "Error"), ct))
             .ReturnsAsync(Result.Fail<CommandExecutionResult>("Failed to start command 'missing-command'."));
@@ -106,10 +128,16 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         result.IsError.Should().BeTrue();
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Be(
-            "command: missing-command" + Environment.NewLine +
-            "status: error" + Environment.NewLine +
-            "error_message: Failed to start command 'missing-command'.");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be(
+                "command: missing-command" +
+                Environment.NewLine +
+                "status: error" +
+                Environment.NewLine +
+                "error_message: Failed to start command 'missing-command'.");
     }
 
     [Fact]
@@ -123,54 +151,59 @@ public sealed class SharpSenseMcpToolsTests
                 It.Is<GetNodeContextQuery>(query => query.NodeId == 42 && query.MaxRelated == 10),
                 ct))
             .ReturnsAsync(
-                Result.Ok(new Context360Result(
-                    new Context360Node(
-                        42,
-                        "PaymentProcessor.ProcessPayment(string, int)",
-                        NodeType.Method,
-                        "src/Fixture.App/PaymentProcessor.cs",
-                        12,
-                        30),
-                    [
-                        new Context360RelatedNode(7, "HttpEndpoint.Handle")
-                    ],
-                    [
-                        new Context360RelatedNode(8, "PaymentProcessorBase")
-                    ],
-                    [
-                        new Context360RelatedNode(9, "ReceiptWriter.WriteReceipt")
-                    ],
-                    [
-                        new Context360RelatedNode(10, "IPaymentProcessor")
-                    ],
-                    [
-                        new Context360RelatedNode(11, "PaymentProcessor")
-                    ],
-                    [])));
+                Result.Ok(
+                    new Context360Result(
+                        new Context360Node(
+                            42,
+                            "PaymentProcessor.ProcessPayment(string, int)",
+                            NodeType.Method,
+                            "src/Fixture.App/PaymentProcessor.cs",
+                            12,
+                            30),
+                        [new Context360RelatedNode(7, "HttpEndpoint.Handle")],
+                        [new Context360RelatedNode(8, "PaymentProcessorBase")],
+                        [new Context360RelatedNode(9, "ReceiptWriter.WriteReceipt")],
+                        [new Context360RelatedNode(10, "IPaymentProcessor")],
+                        [new Context360RelatedNode(11, "PaymentProcessor")],
+                        [])));
 
         var result = await InvokeContextTool(handler.Object, memoryHandler.Object, 42, EdgeCategory.Structural, ct);
 
         result.IsError.Should().NotBe(true);
         result.Content.Should().ContainSingle();
         var text = result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text;
-        text.Should().Be(
-            "node:" + Environment.NewLine +
-            "  id: 42" + Environment.NewLine +
-            "  name: PaymentProcessor.ProcessPayment(string, int)" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/PaymentProcessor.cs:12-30" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: [HttpEndpoint.Handle (Id:7)]" + Environment.NewLine +
-            "  implementers: [PaymentProcessorBase (Id:8)]" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            "  callees: [ReceiptWriter.WriteReceipt (Id:9)]" + Environment.NewLine +
-            "  inherits: [IPaymentProcessor (Id:10)]" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: [PaymentProcessor (Id:11)]" + Environment.NewLine +
-            "  children: []");
+        text.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                "  id: 42" +
+                Environment.NewLine +
+                "  name: PaymentProcessor.ProcessPayment(string, int)" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/PaymentProcessor.cs:12-30" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: [HttpEndpoint.Handle (Id:7)]" +
+                Environment.NewLine +
+                "  implementers: [PaymentProcessorBase (Id:8)]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                "  callees: [ReceiptWriter.WriteReceipt (Id:9)]" +
+                Environment.NewLine +
+                "  inherits: [IPaymentProcessor (Id:10)]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: [PaymentProcessor (Id:11)]" +
+                Environment.NewLine +
+                "  children: []");
         handler.Verify(
             candidate => candidate.Handle(
                 It.Is<GetNodeContextQuery>(query => query.NodeId == 42 && query.MaxRelated == 10),
@@ -217,16 +250,18 @@ public sealed class SharpSenseMcpToolsTests
                     tags,
                     Domain.KnowledgeGraph.Enums.MemoryIntent.Convention),
                 ct))
-            .ReturnsAsync(Result.Ok(new MemoryNode(
-                memoryId,
-                "Sample",
-                "hash",
-                "Security review",
-                "content-hash",
-                ["security"],
-                MemoryIntent.Convention,
-                DateTimeOffset.UtcNow,
-                false)));
+            .ReturnsAsync(
+                Result.Ok(
+                    new MemoryNode(
+                        memoryId,
+                        "Sample",
+                        "hash",
+                        "Security review",
+                        "content-hash",
+                        ["security"],
+                        MemoryIntent.Convention,
+                        DateTimeOffset.UtcNow,
+                        false)));
 
         var result = await SharpSenseMcpTools.attach_memory(
             handler.Object,
@@ -239,7 +274,9 @@ public sealed class SharpSenseMcpToolsTests
         result.IsError.Should().NotBe(true);
         var text = result.Content
             .OfType<TextContentBlock>()
-            .Should().ContainSingle().Which.Text;
+            .Should()
+            .ContainSingle()
+            .Which.Text;
         text.Should().Be($"attached memory {memoryId} to node 42 (intent=Convention, stale=false)");
         handler.Verify(
             candidate => candidate.Handle(
@@ -264,22 +301,24 @@ public sealed class SharpSenseMcpToolsTests
                     query.Intents != null &&
                     query.Intents.SequenceEqual(new[] { MemoryIntent.Invariant })),
                 ct))
-            .ReturnsAsync(Result.Ok(new ListMemoriesResult(
-                [
-                    new MemoryNodeSummary(
-                        memoryId,
-                        42,
-                        "Fixture.App.Store.Save",
-                        "src/Store.cs",
-                        MemoryIntent.Invariant,
-                        ["sqlite"],
-                        true,
-                        DateTimeOffset.Parse("2026-05-14T00:00:00+00:00"),
-                        "Keep transactions short.")
-                ],
-                TotalCount: 1,
-                StaleCount: 1,
-                HasMore: false)));
+            .ReturnsAsync(
+                Result.Ok(
+                    new ListMemoriesResult(
+                        [
+                            new MemoryNodeSummary(
+                                memoryId,
+                                42,
+                                "Fixture.App.Store.Save",
+                                "src/Store.cs",
+                                MemoryIntent.Invariant,
+                                ["sqlite"],
+                                true,
+                                DateTimeOffset.Parse("2026-05-14T00:00:00+00:00"),
+                                "Keep transactions short.")
+                        ],
+                        TotalCount: 1,
+                        StaleCount: 1,
+                        HasMore: false)));
 
         var result = await InvokeTool(
             SharpSenseMcpTools.list_memories,
@@ -295,7 +334,11 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Contain(memoryId.ToString());
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Contain(memoryId.ToString());
     }
 
     [Fact]
@@ -316,43 +359,44 @@ public sealed class SharpSenseMcpToolsTests
                     query.TagFilters.SequenceEqual(new[] { "graph" })),
                 ct))
             .ReturnsAsync(
-                Result.Ok(new HybridSearchResult(
-                    "graph node",
-                    [
-                        new HybridSearchHit(
-                            553,
-                            "node-dependency-graph-to-external",
-                            "project-app",
-                            "Fixture.DependencyGraphMapper.ToExternalGraphNode(ProjectNode, GraphNode)",
-                            "ToExternalGraphNode(ProjectNode, GraphNode)",
-                            NodeType.Method,
-                            "src/SharpSense.Infrastructure/DependencyGraph/DependencyGraphMapper.cs",
-                            20,
-                            21,
-                            "Maps a project node."),
-                        new HybridSearchHit(
-                            556,
-                            "node-dependency-graph-to-graph",
-                            "project-app",
-                            "Fixture.DependencyGraphMapper.ToGraphNode(GraphNode)",
-                            "ToGraphNode(GraphNode)",
-                            NodeType.Method,
-                            "src/SharpSense.Infrastructure/DependencyGraph/DependencyGraphMapper.cs",
-                            32,
-                            47,
-                            "Maps a graph node."),
-                        new HybridSearchHit(
-                            373,
-                            "node-project-id",
-                            "project-app",
-                            "Fixture.ProjectNode.Id",
-                            "Id",
-                            NodeType.Property,
-                            "src/SharpSense.Domain/KnowledgeGraph/Nodes/ProjectNode.cs",
-                            5,
-                            5,
-                            "Project identifier.")
-                    ])));
+                Result.Ok(
+                    new HybridSearchResult(
+                        "graph node",
+                        [
+                            new HybridSearchHit(
+                                553,
+                                "node-dependency-graph-to-external",
+                                "project-app",
+                                "Fixture.DependencyGraphMapper.ToExternalGraphNode(ProjectNode, GraphNode)",
+                                "ToExternalGraphNode(ProjectNode, GraphNode)",
+                                NodeType.Method,
+                                "src/SharpSense.Infrastructure/DependencyGraph/DependencyGraphMapper.cs",
+                                20,
+                                21,
+                                "Maps a project node."),
+                            new HybridSearchHit(
+                                556,
+                                "node-dependency-graph-to-graph",
+                                "project-app",
+                                "Fixture.DependencyGraphMapper.ToGraphNode(GraphNode)",
+                                "ToGraphNode(GraphNode)",
+                                NodeType.Method,
+                                "src/SharpSense.Infrastructure/DependencyGraph/DependencyGraphMapper.cs",
+                                32,
+                                47,
+                                "Maps a graph node."),
+                            new HybridSearchHit(
+                                373,
+                                "node-project-id",
+                                "project-app",
+                                "Fixture.ProjectNode.Id",
+                                "Id",
+                                NodeType.Property,
+                                "src/SharpSense.Domain/KnowledgeGraph/Nodes/ProjectNode.cs",
+                                5,
+                                5,
+                                "Project identifier.")
+                        ])));
 
         var result = await SharpSenseMcpTools.semantic_search(
             searchHandler.Object,
@@ -365,15 +409,25 @@ public sealed class SharpSenseMcpToolsTests
             ct: ct);
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Be(
-            "src/SharpSense.Infrastructure/DependencyGraph/:" + Environment.NewLine +
-            "  DependencyGraphMapper.cs:" + Environment.NewLine +
-            "    - [M] `553` ToExternalGraphNode L20-21" + Environment.NewLine +
-            "    - [M] `556` ToGraphNode L32-47" + Environment.NewLine +
-            Environment.NewLine +
-            "src/SharpSense.Domain/KnowledgeGraph/Nodes/:" + Environment.NewLine +
-            "  ProjectNode.cs:" + Environment.NewLine +
-            "    - [P] `373` Id L5");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be(
+                "src/SharpSense.Infrastructure/DependencyGraph/:" +
+                Environment.NewLine +
+                "  DependencyGraphMapper.cs:" +
+                Environment.NewLine +
+                "    - [M] `553` ToExternalGraphNode L20-21" +
+                Environment.NewLine +
+                "    - [M] `556` ToGraphNode L32-47" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "src/SharpSense.Domain/KnowledgeGraph/Nodes/:" +
+                Environment.NewLine +
+                "  ProjectNode.cs:" +
+                Environment.NewLine +
+                "    - [P] `373` Id L5");
     }
 
     [Fact]
@@ -384,36 +438,47 @@ public sealed class SharpSenseMcpToolsTests
         var traceNavigator = new Mock<ITraceNavigator>(MockBehavior.Strict);
         traceNavigator
             .Setup(candidate => candidate.GetRootNode("42", ct))
-            .ReturnsAsync(new CodeNodeResult(42, "node-base", "project-app", "Fixture.App.Base", "Base", NodeType.Interface, "src/Base.cs", 1, 5, ""));
+            .ReturnsAsync(
+                new CodeNodeResult(
+                    42,
+                    "node-base",
+                    "project-app",
+                    "Fixture.App.Base",
+                    "Base",
+                    NodeType.Interface,
+                    "src/Base.cs",
+                    1,
+                    5,
+                    ""));
         inheritorsHandler
             .Setup(candidate => candidate.Handle(
                 new GetInheritorsQuery(42),
                 ct))
             .ReturnsAsync(
-                [
-                    new CodeNodeResult(
-                        7,
-                        "node-derived-alpha",
-                        "project-app",
-                        "Fixture.App.DerivedAlpha",
-                        "DerivedAlpha",
-                        NodeType.Class,
-                        "src/Fixture.App/DerivedAlpha.cs",
-                        3,
-                        16,
-                        "Derived alpha."),
-                    new CodeNodeResult(
-                        8,
-                        "node-derived-beta",
-                        "project-app",
-                        "Fixture.App.DerivedBeta",
-                        "DerivedBeta",
-                        NodeType.Class,
-                        "src/Fixture.App/DerivedBeta.cs",
-                        3,
-                        17,
-                        "Derived beta.")
-                ]);
+            [
+                new CodeNodeResult(
+                    7,
+                    "node-derived-alpha",
+                    "project-app",
+                    "Fixture.App.DerivedAlpha",
+                    "DerivedAlpha",
+                    NodeType.Class,
+                    "src/Fixture.App/DerivedAlpha.cs",
+                    3,
+                    16,
+                    "Derived alpha."),
+                new CodeNodeResult(
+                    8,
+                    "node-derived-beta",
+                    "project-app",
+                    "Fixture.App.DerivedBeta",
+                    "DerivedBeta",
+                    NodeType.Class,
+                    "src/Fixture.App/DerivedBeta.cs",
+                    3,
+                    17,
+                    "Derived beta.")
+            ]);
 
         var result = await SharpSenseMcpTools.get_inheritors(
             inheritorsHandler.Object,
@@ -422,9 +487,14 @@ public sealed class SharpSenseMcpToolsTests
             ct: ct);
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Be(
-            "[C] `7` DerivedAlpha @ src/Fixture.App/DerivedAlpha.cs:3-16" + Environment.NewLine +
-            "[C] `8` DerivedBeta @ src/Fixture.App/DerivedBeta.cs:3-17");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be(
+                "[C] `7` DerivedAlpha @ src/Fixture.App/DerivedAlpha.cs:3-16" +
+                Environment.NewLine +
+                "[C] `8` DerivedBeta @ src/Fixture.App/DerivedBeta.cs:3-17");
         inheritorsHandler.Verify(
             candidate => candidate.Handle(new GetInheritorsQuery(42), ct),
             Times.Once);
@@ -447,8 +517,11 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         result.IsError.Should().BeTrue();
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("get_inheritors failed: No persisted node exists for id 404.");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("get_inheritors failed: No persisted node exists for id 404.");
         inheritorsHandler.VerifyNoOtherCalls();
     }
 
@@ -456,7 +529,8 @@ public sealed class SharpSenseMcpToolsTests
     public async Task WhenTraceNodeUsesDefaultDirection_ThenItDelegatesToTraceGraphWithDepthOne()
     {
         var ct = TestContext.Current.CancellationToken;
-        var traceGraphHandler = new Mock<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>(MockBehavior.Strict);
+        var traceGraphHandler =
+            new Mock<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>(MockBehavior.Strict);
         var memoryReader = new Mock<IMemoryRepository>(MockBehavior.Strict);
         var root = new CodeNodeResult(
             42,
@@ -484,11 +558,13 @@ public sealed class SharpSenseMcpToolsTests
             .Setup(candidate => candidate.Handle(
                 new GetTraceGraphQuery(42, TraceDirection.Callee, 1, null),
                 ct))
-            .ReturnsAsync(Result.Ok(new TraceGraphResult(
-                root,
-                TraceDirection.Callee,
-                [callee],
-                [new ImpactedDependencyEdge("node-root", "node-callee", EdgeType.MethodCall)])));
+            .ReturnsAsync(
+                Result.Ok(
+                    new TraceGraphResult(
+                        root,
+                        TraceDirection.Callee,
+                        [callee],
+                        [new ImpactedDependencyEdge("node-root", "node-callee", EdgeType.MethodCall)])));
 
         var result = await SharpSenseMcpTools.trace_node(
             traceGraphHandler.Object,
@@ -497,24 +573,32 @@ public sealed class SharpSenseMcpToolsTests
             ct: ct);
 
         result.IsError.Should().NotBe(true);
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle().Which.Text.Should().Be(
-            "- [M] `42` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" + Environment.NewLine +
-            "  -> [M] `1` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be(
+                "- [M] `42` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" +
+                Environment.NewLine +
+                "  -> [M] `1` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
     }
 
     [Fact]
     public async Task WhenTraceNodeTargetIsMissing_ThenProtocolMarksToolResultAsError()
     {
         var ct = TestContext.Current.CancellationToken;
-        var traceGraphHandler = new Mock<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>(MockBehavior.Strict);
+        var traceGraphHandler =
+            new Mock<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>(MockBehavior.Strict);
         var memoryReader = new Mock<IMemoryRepository>(MockBehavior.Strict);
         traceGraphHandler
             .Setup(candidate => candidate.Handle(
                 new GetTraceGraphQuery(999, TraceDirection.Caller, 3, null),
                 ct))
-            .ReturnsAsync(Result.Fail<TraceGraphResult>(new ServiceError(
-                ServiceErrorCode.NotFound,
-                "No indexed code node exists for id 999.")));
+            .ReturnsAsync(
+                Result.Fail<TraceGraphResult>(
+                    new ServiceError(
+                        ServiceErrorCode.NotFound,
+                        "No indexed code node exists for id 999.")));
 
         var result = await InvokeTool(
             SharpSenseMcpTools.trace_node,
@@ -531,8 +615,11 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         result.IsError.Should().BeTrue();
-        result.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("trace_node failed: No indexed code node exists for id 999.");
+        result.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("trace_node failed: No indexed code node exists for id 999.");
     }
 
     [Fact]
@@ -544,9 +631,7 @@ public sealed class SharpSenseMcpToolsTests
         handler
             .Setup(candidate => candidate.Handle(
                 It.Is<AttachMemoryCommand>(command =>
-                    command.NodeId == 42 &&
-                    command.Content == "note" &&
-                    command.Intent == MemoryIntent.Convention),
+                    command.NodeId == 42 && command.Content == "note" && command.Intent == MemoryIntent.Convention),
                 ct))
             .ReturnsAsync(Result.Fail<MemoryNode>(error));
 
@@ -561,8 +646,11 @@ public sealed class SharpSenseMcpToolsTests
             ct);
 
         response.IsError.Should().BeTrue();
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("attach_memory failed: Invalid request.");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("attach_memory failed: Invalid request.");
     }
 
     [Fact]
@@ -573,21 +661,23 @@ public sealed class SharpSenseMcpToolsTests
         var error = new ServiceError(ServiceErrorCode.InvalidArgument, "Invalid request.");
         var handler = new Mock<ICommandHandler<DeleteMemoryCommand, Result>>(MockBehavior.Strict);
         handler
-            .Setup(candidate => candidate.Handle(It.Is<DeleteMemoryCommand>(command => command.MemoryId == memoryId), ct))
+            .Setup(candidate => candidate.Handle(
+                It.Is<DeleteMemoryCommand>(command => command.MemoryId == memoryId),
+                ct))
             .ReturnsAsync(Result.Fail(error));
 
         var response = await InvokeTool(
             SharpSenseMcpTools.delete_memory,
             services => services.AddSingleton(handler.Object),
-            new
-            {
-                memoryId
-            },
+            new { memoryId },
             ct);
 
         response.IsError.Should().BeTrue();
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("delete_memory failed: Invalid request.");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("delete_memory failed: Invalid request.");
     }
 
     [Fact]
@@ -604,15 +694,15 @@ public sealed class SharpSenseMcpToolsTests
         var response = await InvokeTool(
             SharpSenseMcpTools.get_memory,
             services => services.AddSingleton(handler.Object),
-            new
-            {
-                memoryId
-            },
+            new { memoryId },
             ct);
 
         response.IsError.Should().BeTrue();
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("get_memory failed: Invalid request.");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("get_memory failed: Invalid request.");
     }
 
     [Fact]
@@ -621,23 +711,27 @@ public sealed class SharpSenseMcpToolsTests
         var ct = TestContext.Current.CancellationToken;
         var memoryId = Guid.NewGuid();
         var error = new ServiceError(ServiceErrorCode.InvalidArgument, "Invalid request.");
-        var handler = new Mock<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>>(MockBehavior.Strict);
+        var handler =
+            new Mock<IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>>>(
+                MockBehavior.Strict);
         handler
-            .Setup(candidate => candidate.Handle(It.Is<GetMemoriesQuery>(query => query.MemoryIds.SequenceEqual(new[] { memoryId })), ct))
+            .Setup(candidate => candidate.Handle(
+                It.Is<GetMemoriesQuery>(query => query.MemoryIds.SequenceEqual(new[] { memoryId })),
+                ct))
             .ReturnsAsync(Result.Fail<IReadOnlyDictionary<Guid, MemoryNode>>(error));
 
         var response = await InvokeTool(
             SharpSenseMcpTools.get_memories,
             services => services.AddSingleton(handler.Object),
-            new
-            {
-                memoryIds = new[] { memoryId }
-            },
+            new { memoryIds = new[] { memoryId } },
             ct);
 
         response.IsError.Should().BeTrue();
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("get_memories failed: Invalid request.");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("get_memories failed: Invalid request.");
     }
 
     [Fact]
@@ -653,15 +747,15 @@ public sealed class SharpSenseMcpToolsTests
         var response = await InvokeTool(
             SharpSenseMcpTools.semantic_search,
             services => services.AddSingleton(handler.Object),
-            new
-            {
-                query = ""
-            },
+            new { query = "" },
             ct);
 
         response.IsError.Should().BeTrue();
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().Be("semantic_search failed: Invalid request.");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .Be("semantic_search failed: Invalid request.");
     }
 
     [Fact]
@@ -674,14 +768,16 @@ public sealed class SharpSenseMcpToolsTests
             .Setup(candidate => candidate.Handle(
                 It.Is<GetNodeContextQuery>(query => query.NodeId == 42 && query.MaxRelated == 10),
                 ct))
-            .ReturnsAsync(Result.Ok(new Context360Result(
-                new Context360Node(42, "Example.Run()", NodeType.Method, "src/Example.cs", 1, 10),
-                [],
-                [],
-                [],
-                [],
-                [],
-                [])));
+            .ReturnsAsync(
+                Result.Ok(
+                    new Context360Result(
+                        new Context360Node(42, "Example.Run()", NodeType.Method, "src/Example.cs", 1, 10),
+                        [],
+                        [],
+                        [],
+                        [],
+                        [],
+                        [])));
         memoryHandler
             .Setup(candidate => candidate.Handle(
                 It.Is<GetNodeMemoriesQuery>(query => query.NodeId == 42),
@@ -691,8 +787,11 @@ public sealed class SharpSenseMcpToolsTests
         var response = await InvokeContextTool(handler.Object, memoryHandler.Object, 42, EdgeCategory.All, ct);
 
         response.IsError.Should().NotBe(true);
-        response.Content.OfType<TextContentBlock>().Should().ContainSingle()
-            .Which.Text.Should().NotContain("semantic_context:");
+        response.Content.OfType<TextContentBlock>()
+            .Should()
+            .ContainSingle()
+            .Which.Text.Should()
+            .NotContain("semantic_context:");
     }
 
     private static Task<CallToolResult> InvokeContextTool(
@@ -747,17 +846,12 @@ public sealed class SharpSenseMcpToolsTests
                 .EnumerateObject()
                 .ToDictionary(property => property.Name, property => property.Value)
         };
-        var request = new RequestContext<CallToolRequestParams>(
-            server,
-            new JsonRpcRequest
-            {
-                Id = new RequestId(1),
-                Method = "tools/call"
-            },
-            parameters)
+        var rpcRequest = new JsonRpcRequest
         {
-            Services = provider
+            Id = new RequestId(1),
+            Method = "tools/call"
         };
+        var request = new RequestContext<CallToolRequestParams>(server, rpcRequest, parameters) { Services = provider };
 
         return await tool.InvokeAsync(request, ct);
     }

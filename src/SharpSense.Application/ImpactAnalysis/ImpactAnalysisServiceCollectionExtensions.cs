@@ -12,7 +12,8 @@ public static class ImpactAnalysisServiceCollectionExtensions
     public static IServiceCollection AddImpactAnalysis(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddTransient<IQueryHandler<ImpactAnalysisQuery, ImpactAnalysisResult>, ImpactAnalysisQueryHandler>();
+        services
+            .TryAddTransient<IQueryHandler<ImpactAnalysisQuery, ImpactAnalysisResult>, ImpactAnalysisQueryHandler>();
 
         return services;
     }

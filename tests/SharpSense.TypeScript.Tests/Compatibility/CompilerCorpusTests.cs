@@ -18,14 +18,20 @@ public sealed class CompilerCorpusTests
     {
         var expected = _corpus.Cases.Single(test => test.Id == id);
 
-        var tree = TypeScriptParser.Parse(expected.FileName, expected.SourceText, TestContext.Current.CancellationToken);
+        var tree = TypeScriptParser.Parse(
+            expected.FileName,
+            expected.SourceText,
+            TestContext.Current.CancellationToken);
 
         tree.Diagnostics
             .Select(diagnostic => new Diagnostic(diagnostic.Code, diagnostic.Start, diagnostic.Length))
             .Should()
             .Equal(expected.Diagnostics, $"the fixture is pinned to TypeScript {_corpus.CompilerVersion}: {id}");
         tree.Root.Statements!
-            .Select(statement => new Statement(statement.Kind.ToString(), tree.GetStart(statement), statement.End!.Value))
+            .Select(statement => new Statement(
+                statement.Kind.ToString(),
+                tree.GetStart(statement),
+                statement.End!.Value))
             .Should()
             .Equal(
                 expected.Statements,
@@ -41,7 +47,13 @@ public sealed class CompilerCorpusTests
         IReadOnlyList<Diagnostic> Diagnostics,
         IReadOnlyList<Statement> Statements);
 
-    private sealed record Diagnostic(int Code, int Start, int Length);
+    private sealed record Diagnostic(
+        int Code,
+        int Start,
+        int Length);
 
-    private sealed record Statement(string Kind, int Start, int End);
+    private sealed record Statement(
+        string Kind,
+        int Start,
+        int End);
 }

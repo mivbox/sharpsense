@@ -24,12 +24,17 @@ public sealed class TokenObjectNotationTests
 
         var output = TokenObjectNotation.SerializeSemanticSearch(results);
 
-        output.Should().Be(
-            "ui/:" + Environment.NewLine +
-            "  TotalView.tsx:" + Environment.NewLine +
-            "    - [UI] `1` TotalView L2-4" + Environment.NewLine +
-            "  total.ts:" + Environment.NewLine +
-            "    - [M] `2` total L1");
+        output.Should()
+            .Be(
+                "ui/:" +
+                Environment.NewLine +
+                "  TotalView.tsx:" +
+                Environment.NewLine +
+                "    - [UI] `1` TotalView L2-4" +
+                Environment.NewLine +
+                "  total.ts:" +
+                Environment.NewLine +
+                "    - [M] `2` total L1");
     }
 
     [Fact]
@@ -43,40 +48,47 @@ public sealed class TokenObjectNotationTests
                 "src/Fixture.App/MessageConsumer.cs",
                 20,
                 28),
-            [
-                new Context360RelatedNode(2, "HttpEndpoint.Handle"),
-                new Context360RelatedNode(12, "PaymentHook.Execute")
-            ],
+            [new Context360RelatedNode(2, "HttpEndpoint.Handle"), new Context360RelatedNode(12, "PaymentHook.Execute")],
             [],
-            [
-                new Context360RelatedNode(3, "MessageProvider.GetMessage")
-            ],
+            [new Context360RelatedNode(3, "MessageProvider.GetMessage")],
             [],
-            [
-                new Context360RelatedNode(20, "MessageConsumer")
-            ],
+            [new Context360RelatedNode(20, "MessageConsumer")],
             []);
 
         var output = TokenObjectNotation.SerializeContext360(result);
 
-        output.Should().Be(
-            "node:" + Environment.NewLine +
-            "  id: 1" + Environment.NewLine +
-            "  name: MessageConsumer.Render()" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/MessageConsumer.cs:20-28" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: [HttpEndpoint.Handle (Id:2), PaymentHook.Execute (Id:12)]" + Environment.NewLine +
-            "  implementers: []" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            "  callees: [MessageProvider.GetMessage (Id:3)]" + Environment.NewLine +
-            "  inherits: []" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: [MessageConsumer (Id:20)]" + Environment.NewLine +
-            "  children: []");
+        output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                "  id: 1" +
+                Environment.NewLine +
+                "  name: MessageConsumer.Render()" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/MessageConsumer.cs:20-28" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: [HttpEndpoint.Handle (Id:2), PaymentHook.Execute (Id:12)]" +
+                Environment.NewLine +
+                "  implementers: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                "  callees: [MessageProvider.GetMessage (Id:3)]" +
+                Environment.NewLine +
+                "  inherits: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: [MessageConsumer (Id:20)]" +
+                Environment.NewLine +
+                "  children: []");
     }
 
     [Fact]
@@ -112,29 +124,47 @@ public sealed class TokenObjectNotationTests
                     true)
             ]);
 
-        output.Should().Be(
-            "node:" + Environment.NewLine +
-            "  id: 1" + Environment.NewLine +
-            "  name: MessageConsumer.Render()" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/MessageConsumer.cs:20-28" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: []" + Environment.NewLine +
-            "  implementers: []" + Environment.NewLine +
-            Environment.NewLine +
-            "outgoing:" + Environment.NewLine +
-            "  callees: []" + Environment.NewLine +
-            "  inherits: []" + Environment.NewLine +
-            Environment.NewLine +
-            "structural:" + Environment.NewLine +
-            "  parents: []" + Environment.NewLine +
-            "  children: []" + Environment.NewLine +
-            "  memories: 1 (1 stale; use get_memory <id> to fetch content)" + Environment.NewLine +
-            Environment.NewLine +
-            "semantic_context:" + Environment.NewLine +
-            "  memories:" + Environment.NewLine +
-            "    - [*] id=11111111-1111-1111-1111-111111111111 intent=Invariant stale=true tags=[security, tech-debt] hint=\"verify memory against current source before replacing or deleting\"");
+        output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                "  id: 1" +
+                Environment.NewLine +
+                "  name: MessageConsumer.Render()" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/MessageConsumer.cs:20-28" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: []" +
+                Environment.NewLine +
+                "  implementers: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "outgoing:" +
+                Environment.NewLine +
+                "  callees: []" +
+                Environment.NewLine +
+                "  inherits: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "structural:" +
+                Environment.NewLine +
+                "  parents: []" +
+                Environment.NewLine +
+                "  children: []" +
+                Environment.NewLine +
+                "  memories: 1 (1 stale; use get_memory <id> to fetch content)" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "semantic_context:" +
+                Environment.NewLine +
+                "  memories:" +
+                Environment.NewLine +
+                "    - [*] id=11111111-1111-1111-1111-111111111111 intent=Invariant stale=true tags=[security, tech-debt] hint=\"verify memory against current source before replacing or deleting\"");
     }
 
     [Fact]
@@ -201,21 +231,33 @@ public sealed class TokenObjectNotationTests
 
         var output = TokenObjectNotation.SerializeSemanticSearch(results);
 
-        output.Should().Be(
-            "src/SharpSense.Infrastructure/DependencyGraph/:" + Environment.NewLine +
-            "  DependencyGraphMapper.cs:" + Environment.NewLine +
-            "    - [M] `553` ToExternalGraphNode L20-21" + Environment.NewLine +
-            "    - [M] `556` ToGraphNode L32-47" + Environment.NewLine +
-            "  SelectedGraphNodeMapper.cs:" + Environment.NewLine +
-            "    - [M] `559` ToSelectedGraphNode L14-15" + Environment.NewLine +
-            Environment.NewLine +
-            "src/SharpSense.Infrastructure/Indexing/:" + Environment.NewLine +
-            "  KnowledgeGraphRepository.cs:" + Environment.NewLine +
-            "    - [M] `610` BuildGraphNodeRecords L422-456" + Environment.NewLine +
-            Environment.NewLine +
-            "src/SharpSense.Domain/KnowledgeGraph/Nodes/:" + Environment.NewLine +
-            "  ProjectNode.cs:" + Environment.NewLine +
-            "    - [P] `373` Id L5");
+        output.Should()
+            .Be(
+                "src/SharpSense.Infrastructure/DependencyGraph/:" +
+                Environment.NewLine +
+                "  DependencyGraphMapper.cs:" +
+                Environment.NewLine +
+                "    - [M] `553` ToExternalGraphNode L20-21" +
+                Environment.NewLine +
+                "    - [M] `556` ToGraphNode L32-47" +
+                Environment.NewLine +
+                "  SelectedGraphNodeMapper.cs:" +
+                Environment.NewLine +
+                "    - [M] `559` ToSelectedGraphNode L14-15" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "src/SharpSense.Infrastructure/Indexing/:" +
+                Environment.NewLine +
+                "  KnowledgeGraphRepository.cs:" +
+                Environment.NewLine +
+                "    - [M] `610` BuildGraphNodeRecords L422-456" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "src/SharpSense.Domain/KnowledgeGraph/Nodes/:" +
+                Environment.NewLine +
+                "  ProjectNode.cs:" +
+                Environment.NewLine +
+                "    - [P] `373` Id L5");
     }
 
     [Fact]
@@ -247,9 +289,11 @@ public sealed class TokenObjectNotationTests
                     "Gets a message.")
             ]);
 
-        output.Should().Be(
-            "- [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" + Environment.NewLine +
-            "  -> [M] `7` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
+        output.Should()
+            .Be(
+                "- [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" +
+                Environment.NewLine +
+                "  -> [M] `7` MessageProvider.GetMessage @ src/Fixture.App/MessageProvider.cs:L7-11");
     }
 
     [Fact]
@@ -285,11 +329,14 @@ public sealed class TokenObjectNotationTests
                 ]
             });
 
-        output.Should().Be(
-            "- [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" + Environment.NewLine +
-            "  semantic: [*] id=22222222-2222-2222-2222-222222222222 intent=Invariant stale=false tags=[security]" + Environment.NewLine +
-            Environment.NewLine +
-            "memories: 1 (0 stale; use get_memory <id> to fetch content)");
+        output.Should()
+            .Be(
+                "- [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28" +
+                Environment.NewLine +
+                "  semantic: [*] id=22222222-2222-2222-2222-222222222222 intent=Invariant stale=false tags=[security]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "memories: 1 (0 stale; use get_memory <id> to fetch content)");
     }
 
     [Fact]
@@ -381,44 +428,61 @@ public sealed class TokenObjectNotationTests
                 new ImpactedDependencyEdge("node-upstream", "node-caller", EdgeType.MethodCall)
             ]);
 
-        output.Should().Be(
-            "- [M] `3` ApiGateway.Dispatch @ src/Fixture.App/ApiGateway.cs:L2-9" + Environment.NewLine +
-            "  -> [M] `2` HttpEndpoint.Handle @ src/Fixture.App/HttpEndpoint.cs:L5-12" + Environment.NewLine +
-            "    -> [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28");
+        output.Should()
+            .Be(
+                "- [M] `3` ApiGateway.Dispatch @ src/Fixture.App/ApiGateway.cs:L2-9" +
+                Environment.NewLine +
+                "  -> [M] `2` HttpEndpoint.Handle @ src/Fixture.App/HttpEndpoint.cs:L5-12" +
+                Environment.NewLine +
+                "    -> [M] `1` MessageConsumer.Render @ src/Fixture.App/MessageConsumer.cs:L20-28");
     }
 
     [Fact]
     public void WhenSerializeCommandExecutionResultHasBlocks_ThenItFormatsMetadataAndRanges()
     {
-        var output = TokenObjectNotation.SerializeCommandExecutionResult(new CommandExecutionResult(
-            "dotnet build SharpSense.sln",
-            "/repo",
-            "Build succeeded",
-            0,
-            1201,
-            1,
-            false,
-            "Returned 1 merged block(s) from 1 matched line(s) across 1201 captured line(s).",
-            [
-                new CommandExecutionBlock(1201, 1201, "1201| Build succeeded in 13.7s")
-            ]));
+        var output = TokenObjectNotation.SerializeCommandExecutionResult(
+            new CommandExecutionResult(
+                "dotnet build SharpSense.sln",
+                "/repo",
+                "Build succeeded",
+                0,
+                1201,
+                1,
+                false,
+                "Returned 1 merged block(s) from 1 matched line(s) across 1201 captured line(s).",
+                [new CommandExecutionBlock(1201, 1201, "1201| Build succeeded in 13.7s")]));
 
-        output.Should().Be(
-            "command: dotnet build SharpSense.sln" + Environment.NewLine +
-            "status: success" + Environment.NewLine +
-            "exit_code: 0" + Environment.NewLine +
-            "working_directory: /repo" + Environment.NewLine +
-            "query: Build succeeded" + Environment.NewLine +
-            "metrics:" + Environment.NewLine +
-            "  captured_lines: 1201" + Environment.NewLine +
-            "  matched_lines: 1" + Environment.NewLine +
-            "  block_count: 1" + Environment.NewLine +
-            "  truncated: false" + Environment.NewLine +
-            "summary: Returned 1 merged block(s) from 1 matched line(s) across 1201 captured line(s)." + Environment.NewLine +
-            "output:" + Environment.NewLine +
-            "  - span: 1201-1201" + Environment.NewLine +
-            "    text: |" + Environment.NewLine +
-            "      1201| Build succeeded in 13.7s");
+        output.Should()
+            .Be(
+                "command: dotnet build SharpSense.sln" +
+                Environment.NewLine +
+                "status: success" +
+                Environment.NewLine +
+                "exit_code: 0" +
+                Environment.NewLine +
+                "working_directory: /repo" +
+                Environment.NewLine +
+                "query: Build succeeded" +
+                Environment.NewLine +
+                "metrics:" +
+                Environment.NewLine +
+                "  captured_lines: 1201" +
+                Environment.NewLine +
+                "  matched_lines: 1" +
+                Environment.NewLine +
+                "  block_count: 1" +
+                Environment.NewLine +
+                "  truncated: false" +
+                Environment.NewLine +
+                "summary: Returned 1 merged block(s) from 1 matched line(s) across 1201 captured line(s)." +
+                Environment.NewLine +
+                "output:" +
+                Environment.NewLine +
+                "  - span: 1201-1201" +
+                Environment.NewLine +
+                "    text: |" +
+                Environment.NewLine +
+                "      1201| Build succeeded in 13.7s");
     }
 
     [Fact]
@@ -428,10 +492,13 @@ public sealed class TokenObjectNotationTests
             "missing-command",
             "Failed to start command 'missing-command'.");
 
-        output.Should().Be(
-            "command: missing-command" + Environment.NewLine +
-            "status: error" + Environment.NewLine +
-            "error_message: Failed to start command 'missing-command'.");
+        output.Should()
+            .Be(
+                "command: missing-command" +
+                Environment.NewLine +
+                "status: error" +
+                Environment.NewLine +
+                "error_message: Failed to start command 'missing-command'.");
     }
 
     [Fact]
@@ -456,18 +523,27 @@ public sealed class TokenObjectNotationTests
 
         var output = TokenObjectNotation.SerializeContext360(result);
 
-        output.Should().Be(
-            "node:" + Environment.NewLine +
-            "  id: 1" + Environment.NewLine +
-            "  name: MessageConsumer.Render()" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/MessageConsumer.cs:20-28" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers (1 of 5): [HttpEndpoint.Handle (Id:2 @ src/Fixture.App/HttpEndpoint.cs:5)]" + Environment.NewLine +
-            "  implementers: []" + Environment.NewLine +
-            Environment.NewLine +
-            "omitted_sections: [Callees, Inherits, Parents, Children]");
+        output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                "  id: 1" +
+                Environment.NewLine +
+                "  name: MessageConsumer.Render()" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/MessageConsumer.cs:20-28" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers (1 of 5): [HttpEndpoint.Handle (Id:2 @ src/Fixture.App/HttpEndpoint.cs:5)]" +
+                Environment.NewLine +
+                "  implementers: []" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "omitted_sections: [Callees, Inherits, Parents, Children]");
     }
 
     [Fact]
@@ -493,10 +569,13 @@ public sealed class TokenObjectNotationTests
 
         var output = TokenObjectNotation.SerializeMemoryList(list);
 
-        output.Should().Be(
-            "memories: 1 of 3 (stale: 2, has_more: true)" + Environment.NewLine +
-            "- [*] id=44444444-4444-4444-4444-444444444444 node=42 intent=Invariant stale=true tags=[sqlite] target=Fixture.App.ImpactAnalyzer.Analyze @ src/ImpactAnalyzer.cs" + Environment.NewLine +
-            "  preview: Use a single deferred read transaction.");
+        output.Should()
+            .Be(
+                "memories: 1 of 3 (stale: 2, has_more: true)" +
+                Environment.NewLine +
+                "- [*] id=44444444-4444-4444-4444-444444444444 node=42 intent=Invariant stale=true tags=[sqlite] target=Fixture.App.ImpactAnalyzer.Analyze @ src/ImpactAnalyzer.cs" +
+                Environment.NewLine +
+                "  preview: Use a single deferred read transaction.");
     }
 
     [Fact]
@@ -516,12 +595,16 @@ public sealed class TokenObjectNotationTests
             ],
             truncated: true);
 
-        output.Should().Be(
-            "- [M] `1` A.Root @ A.cs:L1-5" + Environment.NewLine +
-            "  -> [M] `2` A.Mid @ A.cs:L6-10" + Environment.NewLine +
-            "    -> [M] `3` A.Leaf @ A.cs:L11-15" + Environment.NewLine +
-            Environment.NewLine +
-            "truncated: true (reached 1000-node limit; reduce maxDepth to narrow results)");
+        output.Should()
+            .Be(
+                "- [M] `1` A.Root @ A.cs:L1-5" +
+                Environment.NewLine +
+                "  -> [M] `2` A.Mid @ A.cs:L6-10" +
+                Environment.NewLine +
+                "    -> [M] `3` A.Leaf @ A.cs:L11-15" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "truncated: true (reached 1000-node limit; reduce maxDepth to narrow results)");
     }
 
     [Fact]
@@ -559,23 +642,35 @@ public sealed class TokenObjectNotationTests
                     false)
             ]);
 
-        output.Should().Be(
-            "node:" + Environment.NewLine +
-            "  id: 1" + Environment.NewLine +
-            "  name: MessageConsumer.Render()" + Environment.NewLine +
-            "  kind: M" + Environment.NewLine +
-            "  file: src/Fixture.App/MessageConsumer.cs:20-28" + Environment.NewLine +
-            Environment.NewLine +
-            "incoming:" + Environment.NewLine +
-            "  callers: [HttpEndpoint.Handle (Id:2)]" + Environment.NewLine +
-            Environment.NewLine +
-            "omitted_sections: [Implementers, Callees, Inherits, Parents, Children]" + Environment.NewLine +
-            Environment.NewLine +
-            "memories: 1 (0 stale; use get_memory <id> to fetch content)" + Environment.NewLine +
-            Environment.NewLine +
-            "semantic_context:" + Environment.NewLine +
-            "  memories:" + Environment.NewLine +
-            "    - [*] id=55555555-5555-5555-5555-555555555555 intent=Invariant stale=false tags=[ordering]");
+        output.Should()
+            .Be(
+                "node:" +
+                Environment.NewLine +
+                "  id: 1" +
+                Environment.NewLine +
+                "  name: MessageConsumer.Render()" +
+                Environment.NewLine +
+                "  kind: M" +
+                Environment.NewLine +
+                "  file: src/Fixture.App/MessageConsumer.cs:20-28" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "incoming:" +
+                Environment.NewLine +
+                "  callers: [HttpEndpoint.Handle (Id:2)]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "omitted_sections: [Implementers, Callees, Inherits, Parents, Children]" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "memories: 1 (0 stale; use get_memory <id> to fetch content)" +
+                Environment.NewLine +
+                Environment.NewLine +
+                "semantic_context:" +
+                Environment.NewLine +
+                "  memories:" +
+                Environment.NewLine +
+                "    - [*] id=55555555-5555-5555-5555-555555555555 intent=Invariant stale=false tags=[ordering]");
     }
 
     [Fact]
@@ -583,7 +678,17 @@ public sealed class TokenObjectNotationTests
     {
         var root = new CodeNodeResult(1, "node-root", "p", "A.Root()", "A.Root()", NodeType.Method, "A.cs", 1, 5, "");
         var first = new CodeNodeResult(2, "node-a", "p", "A.First()", "A.First()", NodeType.Method, "A.cs", 6, 10, "");
-        var second = new CodeNodeResult(3, "node-b", "p", "A.Second()", "A.Second()", NodeType.Method, "A.cs", 11, 15, "");
+        var second = new CodeNodeResult(
+            3,
+            "node-b",
+            "p",
+            "A.Second()",
+            "A.Second()",
+            NodeType.Method,
+            "A.cs",
+            11,
+            15,
+            "");
         var leaf = new CodeNodeResult(4, "node-c", "p", "A.Leaf()", "A.Leaf()", NodeType.Method, "A.cs", 16, 20, "");
 
         var output = TokenObjectNotation.SerializeCalleeTrace(
@@ -597,10 +702,14 @@ public sealed class TokenObjectNotationTests
                 new ImpactedDependencyEdge("node-b", "node-c", EdgeType.MethodCall)
             ]);
 
-        output.Should().Be(
-            "- [M] `1` A.Root @ A.cs:L1-5" + Environment.NewLine +
-            "  -> [M] `2` A.First @ A.cs:L6-10" + Environment.NewLine +
-            "  -> [M] `3` A.Second @ A.cs:L11-15" + Environment.NewLine +
-            "    -> [M] `4` A.Leaf @ A.cs:L16-20");
+        output.Should()
+            .Be(
+                "- [M] `1` A.Root @ A.cs:L1-5" +
+                Environment.NewLine +
+                "  -> [M] `2` A.First @ A.cs:L6-10" +
+                Environment.NewLine +
+                "  -> [M] `3` A.Second @ A.cs:L11-15" +
+                Environment.NewLine +
+                "    -> [M] `4` A.Leaf @ A.cs:L16-20");
     }
 }

@@ -38,8 +38,7 @@ internal sealed class ImportDependencyPass(
             context.CancellationToken.ThrowIfCancellationRequested();
             var filePath = parsedFile.DiscoveredFile.RelativeFilePath;
             var localImports = context.LocalImportsByFile[filePath] = new(StringComparer.Ordinal);
-            if (!callerIdsByFile.TryGetValue(filePath, out var callerIds) ||
-                callerIds.Length == 0)
+            if (!callerIdsByFile.TryGetValue(filePath, out var callerIds) || callerIds.Length == 0)
             {
                 CollectLocalImportsWithoutCallers(parsedFile, context, localImports);
                 continue;
@@ -55,7 +54,7 @@ internal sealed class ImportDependencyPass(
             var jsxTagNamesByCaller = BuildJsxTagNamesByCaller(parsedFile, callerIds, context);
 
             foreach (var importNode in (parsedFile.RootNode.Statements ?? [])
-                .OfType<ImportDeclaration>())
+                     .OfType<ImportDeclaration>())
             {
                 var importPath = TypeScriptSyntax.GetModuleSpecifier(importNode);
                 if (string.IsNullOrWhiteSpace(importPath))
@@ -129,8 +128,7 @@ internal sealed class ImportDependencyPass(
         {
             foreach (var variable in statement.DeclarationList.Declarations ?? [])
             {
-                if (variable.Name is not Identifier { Text: { } localName } ||
-                    variable.Initializer is null)
+                if (variable.Name is not Identifier { Text: { } localName } || variable.Initializer is null)
                 {
                     continue;
                 }
@@ -165,7 +163,11 @@ internal sealed class ImportDependencyPass(
                     .ToArray();
                 var targetIds = defaultTargets.Length > 0
                     ? defaultTargets
-                    : [.. ResolveExports(context, targetRelativePath, null, new(StringComparer.Ordinal)).Distinct(StringComparer.Ordinal)];
+                    :
+                    [
+                        .. ResolveExports(context, targetRelativePath, null, new(StringComparer.Ordinal))
+                            .Distinct(StringComparer.Ordinal)
+                    ];
                 if (targetIds.Length == 0)
                 {
                     continue;
@@ -364,8 +366,7 @@ internal sealed class ImportDependencyPass(
         HashSet<string> knownNodeIds,
         HashSet<(string CallerId, string CalleeId, EdgeType EdgeType)> edgeIdentities)
     {
-        if (!knownNodeIds.Contains(calleeId) &&
-            !PackageNodeIdentity.IsPlaceholderId(calleeId))
+        if (!knownNodeIds.Contains(calleeId) && !PackageNodeIdentity.IsPlaceholderId(calleeId))
         {
             return;
         }
@@ -441,8 +442,7 @@ internal sealed class ImportDependencyPass(
             {
                 foreach (var variable in variableStatement.DeclarationList.Declarations ?? [])
                 {
-                    if (indexedDeclarations.Contains(variable) ||
-                        variable.Name is not Identifier { Text: { } name })
+                    if (indexedDeclarations.Contains(variable) || variable.Name is not Identifier { Text: { } name })
                     {
                         continue;
                     }
@@ -518,11 +518,14 @@ internal sealed class ImportDependencyPass(
                 case PropertyAccessExpression { Name: { } propertyName }:
                     ignoredIdentifiers.Add(propertyName);
                     break;
+
                 case PropertyAssignment { Name: Identifier propertyKey }:
                     ignoredIdentifiers.Add(propertyKey);
                     break;
+
                 case ImportDeclaration:
                     continue;
+
                 case Identifier { Text: { } text } identifier when !string.IsNullOrWhiteSpace(text):
                     if (!ignoredIdentifiers.Contains(identifier))
                     {
@@ -583,10 +586,10 @@ internal sealed class ImportDependencyPass(
         if (name is null)
         {
             foreach (var exportedName in GetExportNames(
-                context,
-                path,
-                new(StringComparer.Ordinal))
-                .Distinct(StringComparer.Ordinal))
+                             context,
+                             path,
+                             new(StringComparer.Ordinal))
+                         .Distinct(StringComparer.Ordinal))
             {
                 foreach (var id in ResolveExports(context, path, exportedName, visiting))
                 {
@@ -707,9 +710,9 @@ internal sealed class ImportDependencyPass(
                 }
 
                 foreach (var name in GetExportNames(
-                    context,
-                    repositoryWorkspace.ToRepositoryRelativePath(resolved),
-                    visiting))
+                             context,
+                             repositoryWorkspace.ToRepositoryRelativePath(resolved),
+                             visiting))
                 {
                     if (name != "default")
                     {
@@ -726,5 +729,5 @@ internal sealed class ImportDependencyPass(
 
     private static bool IsRelativeImport(string importPath)
         => importPath.StartsWith("./", StringComparison.Ordinal) ||
-           importPath.StartsWith("../", StringComparison.Ordinal);
+            importPath.StartsWith("../", StringComparison.Ordinal);
 }

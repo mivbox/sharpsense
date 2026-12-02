@@ -58,9 +58,10 @@ internal sealed class WorkspaceChangeFilter(
         }
 
         var markdownMatcher = new Matcher(FileSystemPaths.Comparison);
-        markdownMatcher.AddIncludePatterns(sources
-            .Where(static source => source.Kind == WorkspaceSourceKind.Markdown)
-            .Select(static source => source.Path));
+        markdownMatcher.AddIncludePatterns(
+            sources
+                .Where(static source => source.Kind == WorkspaceSourceKind.Markdown)
+                .Select(static source => source.Path));
 
         foreach (var change in changes)
         {
@@ -77,8 +78,8 @@ internal sealed class WorkspaceChangeFilter(
                     return true;
                 }
 
-                var directoryChange = change.ActionType is WorkspaceFileChangeAction.DirectoryDeleted
-                    or WorkspaceFileChangeAction.DirectoryRenamed;
+                var directoryChange = change.ActionType is WorkspaceFileChangeAction.DirectoryDeleted or
+                    WorkspaceFileChangeAction.DirectoryRenamed;
                 // Directory events can remove/move selected documentation without individual
                 // file events. Full reconciliation is intentionally conservative in that case.
                 if (directoryChange && sources.Any(static source => source.Kind == WorkspaceSourceKind.Markdown))
@@ -156,12 +157,15 @@ internal sealed class WorkspaceChangeFilter(
         var declaredInputs = GetPaths(_declaredInputs, source.Kind, StringComparer.OrdinalIgnoreCase);
         // Only invalidation of already-declared inputs is conservative about casing.
         // Repository containment and selected source identity retain their original rules.
-        if (declaredInputs.Contains(path) || directoryChange && declaredInputs
-            .Any(input =>
-                input.StartsWith(
-                    Normalize(path)
-                        .TrimEnd('/') + "/",
-                    StringComparison.OrdinalIgnoreCase)))
+        if (declaredInputs.Contains(path) ||
+            directoryChange &&
+            declaredInputs
+                .Any(input =>
+                    input.StartsWith(
+                        Normalize(path)
+                            .TrimEnd('/') +
+                        "/",
+                        StringComparison.OrdinalIgnoreCase)))
         {
             return true;
         }
@@ -188,18 +192,20 @@ internal sealed class WorkspaceChangeFilter(
         // folders. Reevaluate those configuration files before attempting narrower filtering.
         if (!directoryChange &&
             (source.Kind == WorkspaceSourceKind.CSharp && CSharpIndexingPathRules.IsConfigurationPath(path) ||
-             source.Kind == WorkspaceSourceKind.TypeScript && Path.GetExtension(path)
-                 .Equals(".json", StringComparison.OrdinalIgnoreCase)))
+                source.Kind == WorkspaceSourceKind.TypeScript &&
+                Path.GetExtension(path)
+                    .Equals(".json", StringComparison.OrdinalIgnoreCase)))
         {
             return true;
         }
 
-        if (!directoryChange && !(source.Kind switch
-        {
-            WorkspaceSourceKind.CSharp => CSharpIndexingPathRules.IsRelevantChangePath(path),
-            WorkspaceSourceKind.TypeScript => TypeScriptIndexingPathRules.IsRelevantChangePath(path),
-            _ => false
-        }))
+        if (!directoryChange &&
+            !(source.Kind switch
+            {
+                WorkspaceSourceKind.CSharp => CSharpIndexingPathRules.IsRelevantChangePath(path),
+                WorkspaceSourceKind.TypeScript => TypeScriptIndexingPathRules.IsRelevantChangePath(path),
+                _ => false
+            }))
         {
             return false;
         }
@@ -212,13 +218,14 @@ internal sealed class WorkspaceChangeFilter(
 
         var sourcePath = workspacePaths.ToRepositoryRelativePath(workspacePaths.GetRequiredTargetPath(source.Path));
         var sourceDirectory = source.Kind == WorkspaceSourceKind.CSharp ||
-                              Path.GetExtension(sourcePath)
-                                  .Equals(".json", StringComparison.OrdinalIgnoreCase)
-            ? Normalize(Path.GetDirectoryName(sourcePath) ?? string.Empty)
-            : sourcePath;
+            Path.GetExtension(sourcePath)
+                .Equals(".json", StringComparison.OrdinalIgnoreCase)
+                ? Normalize(Path.GetDirectoryName(sourcePath) ?? string.Empty)
+                : sourcePath;
         // Solution selections may contain projects outside the solution's own directory.
         // Before their first successful extraction, conservatively retain C# source changes.
-        if (files.Count == 0 && source.Kind == WorkspaceSourceKind.CSharp &&
+        if (files.Count == 0 &&
+            source.Kind == WorkspaceSourceKind.CSharp &&
             !Path.GetExtension(sourcePath)
                 .Equals(".csproj", StringComparison.OrdinalIgnoreCase))
         {
@@ -248,7 +255,8 @@ internal sealed class WorkspaceChangeFilter(
         directory = Normalize(directory)
             .TrimEnd('/');
 
-        return directory is "" or "." || _pathComparer.Equals(path, directory) ||
+        return directory is "" or "." ||
+            _pathComparer.Equals(path, directory) ||
             path.StartsWith(
                 directory + "/",
                 FileSystemPaths.Comparison);

@@ -43,7 +43,8 @@ public sealed class GetTraceGraphQueryHandlerTests
         var edge = new ImpactedDependencyEdge(root.CanonicalId, child.CanonicalId, EdgeType.MethodCall);
         navigator
             .Setup(candidate => candidate.GetDependencies(
-                It.Is<IReadOnlyCollection<CodeNodeResult>>(nodes => nodes.Count == expectedNodes.Length + 1 && nodes.Contains(root)),
+                It.Is<IReadOnlyCollection<CodeNodeResult>>(nodes
+                    => nodes.Count == expectedNodes.Length + 1 && nodes.Contains(root)),
                 null,
                 ct))
             .ReturnsAsync([edge]);
@@ -91,7 +92,8 @@ public sealed class GetTraceGraphQueryHandlerTests
             .ReturnsAsync(callees);
         navigator
             .Setup(candidate => candidate.GetDependencies(
-                It.Is<IReadOnlyCollection<CodeNodeResult>>(nodes => nodes.Count == 1000 && nodes.All(node => node.Id <= 1000)),
+                It.Is<IReadOnlyCollection<CodeNodeResult>>(nodes
+                    => nodes.Count == 1000 && nodes.All(node => node.Id <= 1000)),
                 null,
                 ct))
             .ReturnsAsync([]);
@@ -136,17 +138,19 @@ public sealed class GetTraceGraphQueryHandlerTests
         result.IsSuccess.Should().BeTrue();
         result.Value.Root.Should().Be(root);
         result.Value.Direction.Should().Be(TraceDirection.Caller);
-        result.Value.Nodes.Should().Equal(new CodeNodeResult(
-            2,
-            "code:2",
-            "project",
-            "Sample.Caller",
-            "Caller",
-            NodeType.Method,
-            "Caller.cs",
-            10,
-            20,
-            "Caller summary"));
+        result.Value.Nodes.Should()
+            .Equal(
+                new CodeNodeResult(
+                    2,
+                    "code:2",
+                    "project",
+                    "Sample.Caller",
+                    "Caller",
+                    NodeType.Method,
+                    "Caller.cs",
+                    10,
+                    20,
+                    "Caller summary"));
         result.Value.Dependencies.Should().Equal(dependency);
         result.Value.Truncated.Should().BeFalse();
     }
@@ -172,7 +176,9 @@ public sealed class GetTraceGraphQueryHandlerTests
         result.IsFailed.Should().BeTrue();
         var error = result.Errors
             .OfType<ServiceError>()
-            .Should().ContainSingle().Which;
+            .Should()
+            .ContainSingle()
+            .Which;
         error.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
         navigator.VerifyNoOtherCalls();
         impactAnalyzer.VerifyNoOtherCalls();
@@ -193,7 +199,9 @@ public sealed class GetTraceGraphQueryHandlerTests
         result.IsFailed.Should().BeTrue();
         var error = result.Errors
             .OfType<ServiceError>()
-            .Should().ContainSingle().Which;
+            .Should()
+            .ContainSingle()
+            .Which;
         error.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
     }
 
@@ -243,13 +251,19 @@ public sealed class GetTraceGraphQueryHandlerTests
         var handler = new GetTraceGraphQueryHandler(navigator.Object, Mock.Of<IImpactAnalyzer>());
 
         var result = await handler.Handle(
-            new GetTraceGraphQuery(1, TraceDirection.Callee, 1, [EdgeType.MethodCall, EdgeType.ParentOf, EdgeType.MethodCall]),
+            new GetTraceGraphQuery(
+                1,
+                TraceDirection.Callee,
+                1,
+                [EdgeType.MethodCall, EdgeType.ParentOf, EdgeType.MethodCall]),
             ct);
 
         result.IsSuccess.Should().BeTrue();
         result.Value.Nodes.Should().Equal(child);
-        result.Value.Dependencies.Should().ContainSingle()
-            .Which.EdgeType.Should().Be(EdgeType.ParentOf);
+        result.Value.Dependencies.Should()
+            .ContainSingle()
+            .Which.EdgeType.Should()
+            .Be(EdgeType.ParentOf);
     }
 
     private static CodeNodeResult Node(int id) => new(

@@ -5,8 +5,8 @@ public class EnumDeclaration(
     Identifier name,
     NodeArray<EnumMember>? members)
     : DeclarationStatement<Identifier>(SyntaxKind.EnumDeclaration, name),
-    IHasModifiers,
-    IGetRestChildren
+      IHasModifiers,
+      IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

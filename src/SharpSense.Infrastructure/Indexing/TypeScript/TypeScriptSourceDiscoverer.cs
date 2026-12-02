@@ -68,7 +68,7 @@ internal sealed class TypeScriptSourceDiscoverer(
     {
         var discoveredFiles = new List<DiscoveredFile>();
         foreach (var scope in new[] { targetPath }
-            .Concat(tsConfigResolver.GetReferencedConfigPaths(targetPath)))
+                     .Concat(tsConfigResolver.GetReferencedConfigPaths(targetPath)))
         {
             var targetDirectoryPath = repositoryWorkspace.GetRequiredTargetDirectoryPath(scope);
             // Configured files/includes can point above the configuration directory. Start from
@@ -166,7 +166,8 @@ internal sealed class TypeScriptSourceDiscoverer(
         ];
     }
 
-    private async Task<IReadOnlyDictionary<string, DiscoveredFile>> GetRepositoryFilesByAbsolutePath(CancellationToken ct)
+    private async Task<IReadOnlyDictionary<string, DiscoveredFile>> GetRepositoryFilesByAbsolutePath(
+        CancellationToken ct)
     {
         if (_repositoryFilesByAbsolutePath is not null)
         {

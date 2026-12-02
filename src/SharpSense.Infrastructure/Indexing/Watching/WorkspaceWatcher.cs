@@ -108,6 +108,7 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
                     ready = true;
                 }
             }
+
             if (bufferedChanges.Count == 0)
             {
                 break;
@@ -155,9 +156,10 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
 
         void RefreshIgnoreRules(IReadOnlyList<WorkspaceFileChange> changes)
         {
-            if (changes.SelectMany(change => change.GetAffectedPaths()).Any(path =>
-                TryGetRepositoryRelativePath(normalizedRepositoryRoot, path, out var relativePath) &&
-                string.Equals(relativePath, ".gitignore", FileSystemPaths.Comparison)))
+            if (changes.SelectMany(change => change.GetAffectedPaths())
+                .Any(path =>
+                    TryGetRepositoryRelativePath(normalizedRepositoryRoot, path, out var relativePath) &&
+                    string.Equals(relativePath, ".gitignore", FileSystemPaths.Comparison)))
             {
                 ignoreRules.Reload();
             }
@@ -175,9 +177,10 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
 
             lock (stateGate)
             {
-                EnqueueChange(new WorkspaceFileChange(
-                    ClassifyMarkdownChange(fullPath, WorkspaceFileChangeAction.Modified),
-                    NewPath: fullPath));
+                EnqueueChange(
+                    new WorkspaceFileChange(
+                        ClassifyMarkdownChange(fullPath, WorkspaceFileChangeAction.Modified),
+                        NewPath: fullPath));
             }
         }
 
@@ -197,18 +200,20 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
 
             lock (stateGate)
             {
-                EnqueueChange(new WorkspaceFileChange(
-                    ClassifyMarkdownChange(fullPath, WorkspaceFileChangeAction.Added),
-                    NewPath: fullPath));
+                EnqueueChange(
+                    new WorkspaceFileChange(
+                        ClassifyMarkdownChange(fullPath, WorkspaceFileChangeAction.Added),
+                        NewPath: fullPath));
             }
         }
 
         WorkspaceFileChangeAction ClassifyMarkdownChange(string fullPath, WorkspaceFileChangeAction action)
         {
-            if (!MarkdownFileTypes.IsMarkdown(fullPath) || !IsRelevantPath(
-                normalizedRepositoryRoot,
-                fullPath,
-                ignoreRules))
+            if (!MarkdownFileTypes.IsMarkdown(fullPath) ||
+                !IsRelevantPath(
+                    normalizedRepositoryRoot,
+                    fullPath,
+                    ignoreRules))
             {
                 return action;
             }
@@ -237,7 +242,9 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
 
         void HandleDeleted(string fullPath, bool isDirectory = false)
         {
-            if (IsFastPathIgnored(fullPath, isDirectory ? WorkspaceFileChangeAction.DirectoryDeleted : WorkspaceFileChangeAction.Deleted))
+            if (IsFastPathIgnored(
+                    fullPath,
+                    isDirectory ? WorkspaceFileChangeAction.DirectoryDeleted : WorkspaceFileChangeAction.Deleted))
             {
                 return;
             }
@@ -247,15 +254,17 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
                 ForgetMarkdownPaths(fullPath);
                 if (RemoveKnownDirectoryTree(knownDirectories, fullPath) || isDirectory)
                 {
-                    EnqueueChange(new WorkspaceFileChange(
-                        WorkspaceFileChangeAction.DirectoryDeleted,
-                        OldPath: fullPath));
+                    EnqueueChange(
+                        new WorkspaceFileChange(
+                            WorkspaceFileChangeAction.DirectoryDeleted,
+                            OldPath: fullPath));
                 }
                 else
                 {
-                    EnqueueChange(new WorkspaceFileChange(
-                        WorkspaceFileChangeAction.Deleted,
-                        OldPath: fullPath));
+                    EnqueueChange(
+                        new WorkspaceFileChange(
+                            WorkspaceFileChangeAction.Deleted,
+                            OldPath: fullPath));
                 }
             }
         }
@@ -265,8 +274,12 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
             string newFullPath,
             bool isDirectory = false)
         {
-            var oldFastPathIgnored = IsFastPathIgnored(oldFullPath, isDirectory ? WorkspaceFileChangeAction.DirectoryRenamed : WorkspaceFileChangeAction.Renamed);
-            var newFastPathIgnored = IsFastPathIgnored(newFullPath, isDirectory ? WorkspaceFileChangeAction.DirectoryRenamed : WorkspaceFileChangeAction.Renamed);
+            var oldFastPathIgnored = IsFastPathIgnored(
+                oldFullPath,
+                isDirectory ? WorkspaceFileChangeAction.DirectoryRenamed : WorkspaceFileChangeAction.Renamed);
+            var newFastPathIgnored = IsFastPathIgnored(
+                newFullPath,
+                isDirectory ? WorkspaceFileChangeAction.DirectoryRenamed : WorkspaceFileChangeAction.Renamed);
 
             if (oldFastPathIgnored && newFastPathIgnored)
             {
@@ -277,23 +290,26 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
             {
                 ForgetMarkdownPaths(oldFullPath);
                 ForgetMarkdownPaths(newFullPath);
-                if (RemoveKnownDirectoryTree(knownDirectories, oldFullPath) || isDirectory ||
+                if (RemoveKnownDirectoryTree(knownDirectories, oldFullPath) ||
+                    isDirectory ||
                     _fileSystem.Directory.Exists(newFullPath))
                 {
                     AddKnownDirectoryTree(knownDirectories, normalizedRepositoryRoot, newFullPath, ignoreRules);
-                    EnqueueChange(new WorkspaceFileChange(
-                        WorkspaceFileChangeAction.DirectoryRenamed,
-                        oldFullPath,
-                        newFullPath));
+                    EnqueueChange(
+                        new WorkspaceFileChange(
+                            WorkspaceFileChangeAction.DirectoryRenamed,
+                            oldFullPath,
+                            newFullPath));
 
                     return;
                 }
 
-                EnqueueChanges(CreateRenameChanges(
-                    normalizedRepositoryRoot,
-                    oldFullPath,
-                    newFullPath,
-                    ignoreRules));
+                EnqueueChanges(
+                    CreateRenameChanges(
+                        normalizedRepositoryRoot,
+                        oldFullPath,
+                        newFullPath,
+                        ignoreRules));
             }
         }
 
@@ -330,8 +346,8 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
 
         void RequestFatalError(Exception? exception)
         {
-            var watchException = exception ?? new InvalidOperationException(
-                "The file system watcher reported an unknown fatal error.");
+            var watchException = exception ??
+                new InvalidOperationException("The file system watcher reported an unknown fatal error.");
 
             if (Interlocked.CompareExchange(ref fatalWatchException, watchException, null) is not null)
             {
@@ -360,9 +376,9 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
         fileWatcher.IncludeSubdirectories = true;
         fileWatcher.InternalBufferSize = 64 * 1024;
         fileWatcher.NotifyFilter = NotifyFilters.CreationTime |
-                                   NotifyFilters.FileName |
-                                   NotifyFilters.LastWrite |
-                                   NotifyFilters.Size;
+            NotifyFilters.FileName |
+            NotifyFilters.LastWrite |
+            NotifyFilters.Size;
         // Generator inputs can use any extension. Ignore rules are applied before
         // queuing events; source filtering then decides which batches need indexing.
         fileWatcher.Filters.Add("*");
@@ -418,7 +434,8 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
         if (IsIgnoredPath(relativePath) ||
             !string.Equals(relativePath, ".gitignore", FileSystemPaths.Comparison) &&
             ignoreRules.IsIgnored(relativePath) &&
-            (!includeCompilerInputs || _changeFilter?.IsRelevantCodeChange(new WorkspaceFileChange(action, NewPath: path)) != true))
+            (!includeCompilerInputs ||
+                _changeFilter?.IsRelevantCodeChange(new WorkspaceFileChange(action, NewPath: path)) != true))
         {
             return false;
         }
@@ -438,7 +455,10 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
         if (!TryGetRepositoryRelativePath(repositoryRoot, path, out var relativePath) ||
             IsIgnoredPath(relativePath) ||
             ignoreRules.IsIgnored(relativePath, directory: true) &&
-            (!includeCompilerInputs || _changeFilter?.IsRelevantCodeChange(new WorkspaceFileChange(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: path)) != true))
+            (!includeCompilerInputs ||
+                _changeFilter?.IsRelevantCodeChange(
+                    new WorkspaceFileChange(WorkspaceFileChangeAction.DirectoryDeleted, OldPath: path)) !=
+                true))
         {
             return false;
         }
@@ -479,7 +499,9 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
         }
     }
 
-    private ConcurrentDictionary<string, byte> CreateKnownDirectories(string repositoryRoot, WorkspaceIgnoreRules ignoreRules)
+    private ConcurrentDictionary<string, byte> CreateKnownDirectories(
+        string repositoryRoot,
+        WorkspaceIgnoreRules ignoreRules)
     {
         var knownDirectories = new ConcurrentDictionary<string, byte>(FileSystemPaths.Comparer);
         AddKnownDirectoryTree(knownDirectories, repositoryRoot, repositoryRoot, ignoreRules);
@@ -487,7 +509,10 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
         return knownDirectories;
     }
 
-    private HashSet<string> CreateKnownMarkdownPaths(string repositoryRoot, WorkspaceIgnoreRules ignoreRules, CancellationToken ct)
+    private HashSet<string> CreateKnownMarkdownPaths(
+        string repositoryRoot,
+        WorkspaceIgnoreRules ignoreRules,
+        CancellationToken ct)
     {
         var paths = new HashSet<string>(FileSystemPaths.Comparer);
         var pending = new Stack<string>();
@@ -498,7 +523,8 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
             foreach (var file in _fileSystem.Directory.EnumerateFiles(directory))
             {
                 ct.ThrowIfCancellationRequested();
-                if (MarkdownFileTypes.IsMarkdown(file) && IsRelevantPath(repositoryRoot, file, ignoreRules, includeCompilerInputs: false) &&
+                if (MarkdownFileTypes.IsMarkdown(file) &&
+                    IsRelevantPath(repositoryRoot, file, ignoreRules, includeCompilerInputs: false) &&
                     (_fileSystem.FileInfo.New(file).Attributes & FileAttributes.ReparsePoint) == 0)
                 {
                     paths.Add(NormalizeDirectoryPath(file));
@@ -567,12 +593,11 @@ internal sealed class WorkspaceWatcher : IWorkspaceWatcher
     {
         var comparison = FileSystemPaths.Comparison;
         var rootPathWithSeparator = rootPath.EndsWith(Path.DirectorySeparatorChar) ||
-                                    rootPath.EndsWith(Path.AltDirectorySeparatorChar)
-            ? rootPath
-            : rootPath + Path.DirectorySeparatorChar;
+            rootPath.EndsWith(Path.AltDirectorySeparatorChar)
+                ? rootPath
+                : rootPath + Path.DirectorySeparatorChar;
 
-        return string.Equals(path, rootPath, comparison) ||
-            path.StartsWith(rootPathWithSeparator, comparison);
+        return string.Equals(path, rootPath, comparison) || path.StartsWith(rootPathWithSeparator, comparison);
     }
 
     private string NormalizeDirectoryPath(string path)

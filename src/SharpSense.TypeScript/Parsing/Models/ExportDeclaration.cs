@@ -6,7 +6,7 @@ public class ExportDeclaration(
     INamedExportBindings? exportClause,
     IExpression? moduleSpecifier,
     ImportAttributes? attributes)
-        : DeclarationStatement<IDeclarationName>(SyntaxKind.ExportDeclaration, name: null), IGetRestChildren
+    : DeclarationStatement<IDeclarationName>(SyntaxKind.ExportDeclaration, name: null), IGetRestChildren
 {
     public NodeArray<IModifierLike>? Modifiers { get; } = modifiers;
 

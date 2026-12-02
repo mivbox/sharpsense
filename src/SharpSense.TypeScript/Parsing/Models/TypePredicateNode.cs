@@ -1,6 +1,9 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class TypePredicateNode(AssertsKeyword? assertsModifier, INode parameterName, ITypeNode? type)
+public class TypePredicateNode(
+    AssertsKeyword? assertsModifier,
+    INode parameterName,
+    ITypeNode? type)
     : TypeNodeBase(SyntaxKind.TypePredicate), IGetRestChildren
 {
     public AssertsKeyword? AssertsModifier { get; } = assertsModifier;

@@ -28,7 +28,8 @@ public sealed class InheritorFinderTests
     public async Task WhenInheritorsExceedSqliteParameterLimit_ThenReturnsEveryClassAndExcludesInterfaces()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await factory.GetContext(ct);
         await Seed(context, ct);
         var classes = await KnowledgeGraphFixture.AddCodeNodes(
@@ -43,14 +44,15 @@ public sealed class InheritorFinderTests
             1,
             NodeType.Interface,
             ct);
-        context.DependencyEdges.AddRange(classes
-            .Concat(interfaces)
-            .Select(node => new DependencyEdgeRecord
-            {
-                CallerNodeId = node.Id,
-                CalleeNodeId = BaseNodeId,
-                EdgeType = EdgeType.Implements
-            }));
+        context.DependencyEdges.AddRange(
+            classes
+                .Concat(interfaces)
+                .Select(node => new DependencyEdgeRecord
+                {
+                    CallerNodeId = node.Id,
+                    CalleeNodeId = BaseNodeId,
+                    EdgeType = EdgeType.Implements
+                }));
 
         await context.SaveChangesAsync(ct);
         SQLitePCL.raw.sqlite3_limit(
@@ -64,11 +66,7 @@ public sealed class InheritorFinderTests
         result
             .Select(node => node.Id)
             .Should()
-            .Equal(new[]
-            {
-                DerivedAlphaNodeId,
-                DerivedBetaNodeId
-            }.Concat(classes.Select(node => node.Id)));
+            .Equal(new[] { DerivedAlphaNodeId, DerivedBetaNodeId }.Concat(classes.Select(node => node.Id)));
         result.Should().OnlyContain(node => node.NodeType == NodeType.Class);
     }
 
@@ -76,7 +74,8 @@ public sealed class InheritorFinderTests
     public async Task WhenGetInheritorsUsesBaseClassNodeId_ThenReturnsDistinctOrderedDerivedClasses()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await Seed(context, ct);
         var finder = new InheritorFinder(inMemoryFactory.CreateDbContextFactory());
@@ -87,10 +86,14 @@ public sealed class InheritorFinderTests
 
         result.Should().HaveCount(2);
         result
-            .Select(node => node.Id).Should().ContainInOrder(DerivedAlphaNodeId, DerivedBetaNodeId);
+            .Select(node => node.Id)
+            .Should()
+            .ContainInOrder(DerivedAlphaNodeId, DerivedBetaNodeId);
         result.Should().OnlyContain(node => node.NodeType == NodeType.Class);
         result
-            .Select(node => node.RelativeFilePath).Should().ContainInOrder(
+            .Select(node => node.RelativeFilePath)
+            .Should()
+            .ContainInOrder(
                 "src/Fixture.App/DerivedAlpha.cs",
                 "src/Fixture.App/DerivedBeta.cs");
     }
@@ -99,7 +102,8 @@ public sealed class InheritorFinderTests
     public async Task WhenGetInheritorsUsesInterfaceNodeId_ThenReturnsImplementingClasses()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await Seed(context, ct);
         var finder = new InheritorFinder(inMemoryFactory.CreateDbContextFactory());

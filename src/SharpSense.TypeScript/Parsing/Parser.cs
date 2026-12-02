@@ -10,7 +10,10 @@ internal sealed class Parser
 {
     private readonly Scanner _scanner;
     private readonly ParseBudget _budget;
-    private readonly NodeFlags _disAllowInAndDecoratorContext = NodeFlags.DisallowInContext | NodeFlags.DecoratorContext;
+
+    private readonly NodeFlags _disAllowInAndDecoratorContext =
+        NodeFlags.DisallowInContext | NodeFlags.DecoratorContext;
+
     private string _fileName = null!;
     private NodeFlags _sourceFlags;
     private string? _sourceText;
@@ -292,7 +295,8 @@ internal sealed class Parser
         }
     }
 
-    private static T WithJSDoc<T>(T node, bool _) where T : INode
+    private static T WithJSDoc<T>(T node, bool _)
+        where T : INode
     {
         // JSDoc is not attached by this parser; extraction reads documentation from the source.
         return node;
@@ -446,7 +450,11 @@ internal sealed class Parser
         return InContext(NodeFlags.AwaitContext);
     }
 
-    private Diagnostic? ParseErrorAtPosition(int start, int length, DiagnosticMessage message, object? args)
+    private Diagnostic? ParseErrorAtPosition(
+        int start,
+        int length,
+        DiagnosticMessage message,
+        object? args)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -473,21 +481,31 @@ internal sealed class Parser
         return ParseErrorAt(_scanner.GetTokenStart(), _scanner.GetTokenEnd(), message, arg0);
     }
 
-    private Diagnostic? ParseErrorAt(int start, int end, DiagnosticMessage message, object? arg0 = null)
+    private Diagnostic? ParseErrorAt(
+        int start,
+        int end,
+        DiagnosticMessage message,
+        object? arg0 = null)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
         return ParseErrorAtPosition(start, end - start, message, arg0);
     }
 
-    private void ParseErrorAtRange(ITextRange range, DiagnosticMessage message, object? arg0 = null)
+    private void ParseErrorAtRange(
+        ITextRange range,
+        DiagnosticMessage message,
+        object? arg0 = null)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
         ParseErrorAt(range.Pos ?? 0, range.End ?? range.Pos ?? 0, message, arg0);
     }
 
-    private void ScanError(DiagnosticMessage message, int length, object? arg0 = null)
+    private void ScanError(
+        DiagnosticMessage message,
+        int length,
+        object? arg0 = null)
     {
         ParseErrorAtPosition(_scanner.GetTokenEnd(), length, message, arg0);
     }
@@ -677,7 +695,10 @@ internal sealed class Parser
         return Token() > SyntaxKindMarker.LastReservedWord;
     }
 
-    private bool ParseExpected(SyntaxKind kind, DiagnosticMessage? diagnosticMessage = null, bool shouldAdvance = true)
+    private bool ParseExpected(
+        SyntaxKind kind,
+        DiagnosticMessage? diagnosticMessage = null,
+        bool shouldAdvance = true)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -810,7 +831,10 @@ internal sealed class Parser
         }
     }
 
-    private void ParseSemicolonAfterPropertyName(IPropertyName name, ITypeNode? type, IExpression? initializer)
+    private void ParseSemicolonAfterPropertyName(
+        IPropertyName name,
+        ITypeNode? type,
+        IExpression? initializer)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -858,7 +882,11 @@ internal sealed class Parser
         ParseErrorForMissingSemicolonAfter(name);
     }
 
-    private void ParseExpectedMatchingBrackets(SyntaxKind _1, SyntaxKind closeKind, bool openParsed, int _2)
+    private void ParseExpectedMatchingBrackets(
+        SyntaxKind _1,
+        SyntaxKind closeKind,
+        bool openParsed,
+        int _2)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -890,7 +918,8 @@ internal sealed class Parser
         return false;
     }
 
-    private T? ParseOptionalToken<T>(SyntaxKind t) where T : class, INode, new()
+    private T? ParseOptionalToken<T>(SyntaxKind t)
+        where T : class, INode, new()
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -905,7 +934,8 @@ internal sealed class Parser
     private T? ParseExpectedToken<T>(
         SyntaxKind t,
         DiagnosticMessage? diagnosticMessage = null,
-        string? arg0 = null) where T : class, INode, new()
+        string? arg0 = null)
+        where T : class, INode, new()
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -918,7 +948,8 @@ internal sealed class Parser
                 static () => new T());
     }
 
-    private T ParseTokenNode<T>() where T : INode, new()
+    private T ParseTokenNode<T>()
+        where T : INode, new()
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -940,7 +971,9 @@ internal sealed class Parser
         }
 
         // We can parse out an optional semicolon in ASI cases in the following cases.
-        return Token() == SyntaxKind.CloseBraceToken || Token() == SyntaxKind.EndOfFileToken || _scanner.HasPrecedingLineBreak();
+        return Token() == SyntaxKind.CloseBraceToken ||
+            Token() == SyntaxKind.EndOfFileToken ||
+            _scanner.HasPrecedingLineBreak();
     }
 
     private bool TryParseSemicolon()
@@ -973,16 +1006,17 @@ internal sealed class Parser
         bool hasTrailingComma = false)
         where T : INode
     {
-        var array = new NodeArray<T>(elements)
-        {
-            HasTrailingComma = hasTrailingComma
-        };
+        var array = new NodeArray<T>(elements) { HasTrailingComma = hasTrailingComma };
         SetTextRangePosEnd(array, pos, end ?? _scanner.GetTokenFullStart());
 
         return array;
     }
 
-    private T FinishNode<T>(T node, int pos, int? end = null) where T : INode
+    private T FinishNode<T>(
+        T node,
+        int pos,
+        int? end = null)
+        where T : INode
     {
         _budget.CompleteNode(pos);
         SetTextRangePosEnd(node, pos, end ?? _scanner.GetTokenFullStart());
@@ -1027,7 +1061,8 @@ internal sealed class Parser
             kind == SyntaxKind.StringLiteral ? new StringLiteral("", isSingleQuote: null) :
             kind == SyntaxKind.MissingDeclaration ? new MissingDeclaration() :
             kind == SyntaxKind.CommaToken ? new CommaToken() :
-            create is not null ? (INode)create() : throw new InvalidOperationException($"Missing node factory for {kind}.");
+            create is not null ? (INode)create() :
+            throw new InvalidOperationException($"Missing node factory for {kind}.");
 
         return FinishNode((T)result!, pos);
     }
@@ -1066,12 +1101,14 @@ internal sealed class Parser
 
         if (Token() == SyntaxKind.PrivateIdentifier)
         {
-            ParseErrorAtCurrentToken(privateIdentifierDiagnosticMessage ?? Diagnostics._privateIdentifiersAreNotAllowedOutsideClassBodies);
+            ParseErrorAtCurrentToken(
+                privateIdentifierDiagnosticMessage ?? Diagnostics._privateIdentifiersAreNotAllowedOutsideClassBodies);
 
             return CreateIdentifier(isIdentifier: true);
         }
 
-        if (Token() == SyntaxKind.Unknown && _scanner.TryScan(() => _scanner.ReScanInvalidIdentifier() == SyntaxKind.Identifier))
+        if (Token() == SyntaxKind.Unknown &&
+            _scanner.TryScan(() => _scanner.ReScanInvalidIdentifier() == SyntaxKind.Identifier))
         {
             // Scanner has already recorded an 'Invalid character' error, so no need to add another from the parser.
             return CreateIdentifier(isIdentifier: true);
@@ -1083,9 +1120,9 @@ internal sealed class Parser
         var isReservedWord = _scanner.IsReservedWord();
         var msgArg = _scanner.GetTokenText();
 
-        var defaultMessage = isReservedWord ?
-            Diagnostics._identifierExpected0IsAReservedWordThatCannotBeUsedHere :
-            Diagnostics._identifierExpected;
+        var defaultMessage = isReservedWord
+            ? Diagnostics._identifierExpected0IsAReservedWordThatCannotBeUsedHere
+            : Diagnostics._identifierExpected;
 
         return CreateMissingNode<Identifier>(
             SyntaxKind.Identifier,
@@ -1146,7 +1183,9 @@ internal sealed class Parser
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
-        if (Token() == SyntaxKind.StringLiteral || Token() == SyntaxKind.NumericLiteral || Token() == SyntaxKind.BigIntLiteral)
+        if (Token() == SyntaxKind.StringLiteral ||
+            Token() == SyntaxKind.NumericLiteral ||
+            Token() == SyntaxKind.BigIntLiteral)
         {
             var node = ParseLiteralNode<ILiteralExpression>();
             ((LiteralLikeNode)node!).Text = InternIdentifier(node.Text!);
@@ -1227,24 +1266,30 @@ internal sealed class Parser
             case SyntaxKind.ConstKeyword:
                 // 'const' is only a modifier if followed by 'enum'.
                 return NextToken() == SyntaxKind.EnumKeyword;
+
             case SyntaxKind.ExportKeyword:
                 NextToken();
                 if (Token() == SyntaxKind.DefaultKeyword)
                 {
                     return LookAhead(NextTokenCanFollowDefaultKeyword);
                 }
+
                 if (Token() == SyntaxKind.TypeKeyword)
                 {
                     return LookAhead(NextTokenCanFollowExportModifier);
                 }
+
                 return CanFollowExportModifier();
+
             case SyntaxKind.DefaultKeyword:
                 return NextTokenCanFollowDefaultKeyword();
+
             case SyntaxKind.StaticKeyword:
             case SyntaxKind.GetKeyword:
             case SyntaxKind.SetKeyword:
                 NextToken();
                 return CanFollowModifier();
+
             default:
                 return NextTokenIsOnSameLineAndCanFollowModifier();
         }
@@ -1252,11 +1297,11 @@ internal sealed class Parser
 
     private bool CanFollowExportModifier()
     {
-        return Token() == SyntaxKind.AtToken
-            || Token() != SyntaxKind.AsteriskToken
-                && Token() != SyntaxKind.AsKeyword
-                && Token() != SyntaxKind.OpenBraceToken
-                && CanFollowModifier();
+        return Token() == SyntaxKind.AtToken ||
+            Token() != SyntaxKind.AsteriskToken &&
+            Token() != SyntaxKind.AsKeyword &&
+            Token() != SyntaxKind.OpenBraceToken &&
+            CanFollowModifier();
     }
 
     private bool NextTokenCanFollowExportModifier()
@@ -1291,23 +1336,23 @@ internal sealed class Parser
 
     private bool CanFollowModifier()
     {
-        return Token() == SyntaxKind.OpenBracketToken
-            || Token() == SyntaxKind.OpenBraceToken
-            || Token() == SyntaxKind.AsteriskToken
-            || Token() == SyntaxKind.DotDotDotToken
-            || IsLiteralPropertyName();
+        return Token() == SyntaxKind.OpenBracketToken ||
+            Token() == SyntaxKind.OpenBraceToken ||
+            Token() == SyntaxKind.AsteriskToken ||
+            Token() == SyntaxKind.DotDotDotToken ||
+            IsLiteralPropertyName();
     }
 
     private bool NextTokenCanFollowDefaultKeyword()
     {
         NextToken();
 
-        return Token() == SyntaxKind.ClassKeyword
-            || Token() == SyntaxKind.FunctionKeyword
-            || Token() == SyntaxKind.InterfaceKeyword
-            || Token() == SyntaxKind.AtToken
-            || (Token() == SyntaxKind.AbstractKeyword && LookAhead(NextTokenIsClassKeywordOnSameLine))
-            || (Token() == SyntaxKind.AsyncKeyword && LookAhead(NextTokenIsFunctionKeywordOnSameLine));
+        return Token() == SyntaxKind.ClassKeyword ||
+            Token() == SyntaxKind.FunctionKeyword ||
+            Token() == SyntaxKind.InterfaceKeyword ||
+            Token() == SyntaxKind.AtToken ||
+            (Token() == SyntaxKind.AbstractKeyword && LookAhead(NextTokenIsClassKeywordOnSameLine)) ||
+            (Token() == SyntaxKind.AsyncKeyword && LookAhead(NextTokenIsFunctionKeywordOnSameLine));
     }
 
     // True if positioned at the start of a list element
@@ -1331,32 +1376,46 @@ internal sealed class Parser
                 // we really don't want to assume the class is over and we're on a statement in the
                 // outer module.  We just want to consume and move on.
                 return !(Token() == SyntaxKind.SemicolonToken && inErrorRecovery) && IsStartOfStatement();
+
             case ParsingContext.SwitchClauses:
                 return Token() == SyntaxKind.CaseKeyword || Token() == SyntaxKind.DefaultKeyword;
+
             case ParsingContext.TypeMembers:
                 return LookAhead(IsTypeMemberStart);
+
             case ParsingContext.ClassMembers:
                 // We allow semicolons as class elements (as specified by ES6) as long as we're
                 // not in error recovery.  If we're in error recovery, we don't want an errant
                 // semicolon to be treated as a class member (since they're almost always used
                 // for statements.
                 return LookAhead(IsClassMemberStart) || (Token() == SyntaxKind.SemicolonToken && !inErrorRecovery);
+
             case ParsingContext.EnumMembers:
                 // Include open bracket computed properties. This technically also lets in indexers,
                 // which would be a candidate for improved error reporting.
                 return Token() == SyntaxKind.OpenBracketToken || IsLiteralPropertyName();
+
             case ParsingContext.ObjectLiteralMembers:
                 return Token() switch
                 {
-                    SyntaxKind.OpenBracketToken or SyntaxKind.AsteriskToken or SyntaxKind.DotDotDotToken or SyntaxKind.DotToken => true,
+                    SyntaxKind.OpenBracketToken or
+                        SyntaxKind.AsteriskToken or
+                        SyntaxKind.DotDotDotToken or
+                        SyntaxKind.DotToken => true,
                     _ => IsLiteralPropertyName(),
                 };
+
             case ParsingContext.RestProperties:
                 return IsLiteralPropertyName();
+
             case ParsingContext.ObjectBindingElements:
-                return Token() == SyntaxKind.OpenBracketToken || Token() == SyntaxKind.DotDotDotToken || IsLiteralPropertyName();
+                return Token() == SyntaxKind.OpenBracketToken ||
+                    Token() == SyntaxKind.DotDotDotToken ||
+                    IsLiteralPropertyName();
+
             case ParsingContext.ImportAttributes:
                 return IsImportAttributeName();
+
             case ParsingContext.HeritageClauseElement:
                 // If we see `{ ... }` then only consume it as an expression if it is followed by `,` or `{`
                 // That way we won't consume the body of a class in its heritage clause.
@@ -1376,33 +1435,47 @@ internal sealed class Parser
                     // element during recovery.
                     return IsIdentifier() && !IsHeritageClauseExtendsOrImplementsKeyword();
                 }
+
             case ParsingContext.VariableDeclarations:
                 return IsBindingIdentifierOrPrivateIdentifierOrPattern();
+
             case ParsingContext.ArrayBindingElements:
-                return Token() == SyntaxKind.CommaToken || Token() == SyntaxKind.DotDotDotToken || IsBindingIdentifierOrPrivateIdentifierOrPattern();
+                return Token() == SyntaxKind.CommaToken ||
+                    Token() == SyntaxKind.DotDotDotToken ||
+                    IsBindingIdentifierOrPrivateIdentifierOrPattern();
+
             case ParsingContext.TypeParameters:
                 return Token() == SyntaxKind.InKeyword || Token() == SyntaxKind.ConstKeyword || IsIdentifier();
+
             case ParsingContext.ArrayLiteralMembers:
                 switch (Token())
                 {
                     case SyntaxKind.CommaToken:
-                    case SyntaxKind.DotToken: // Not an array literal member, but don't want to close the array (see `tests/cases/fourslash/completionsDotInArrayLiteralInObjectLiteral.ts`)
+                    case SyntaxKind.DotToken
+                        : // Not an array literal member, but don't want to close the array (see `tests/cases/fourslash/completionsDotInArrayLiteralInObjectLiteral.ts`)
                         return true;
                 }
+
                 goto argumentExpressionsLabel;
+
             // falls through
             case ParsingContext.ArgumentExpressions:
             argumentExpressionsLabel:
                 return Token() == SyntaxKind.DotDotDotToken || IsStartOfExpression();
+
             case ParsingContext.Parameters:
                 return IsStartOfParameter(isJSDocParameter: false);
+
             case ParsingContext.JSDocParameters:
                 return IsStartOfParameter(isJSDocParameter: true);
+
             case ParsingContext.TypeArguments:
             case ParsingContext.TupleElementTypes:
                 return Token() == SyntaxKind.CommaToken || IsStartOfType();
+
             case ParsingContext.HeritageClauses:
                 return IsHeritageClause();
+
             case ParsingContext.ImportOrExportSpecifiers:
                 // bail out if the next token is [FromKeyword StringLiteral].
                 // That means we're in something like `import { from "mod"`. Stop here can give better error message.
@@ -1410,19 +1483,28 @@ internal sealed class Parser
                 {
                     return false;
                 }
+
                 if (Token() == SyntaxKind.StringLiteral)
                 {
                     return true; // For "arbitrary module namespace identifiers"
                 }
+
                 return TokenIsIdentifierOrKeyword(Token());
+
             case ParsingContext.JsxAttributes:
                 return TokenIsIdentifierOrKeyword(Token()) || Token() == SyntaxKind.OpenBraceToken;
+
             case ParsingContext.JsxChildren:
                 return true;
+
             case ParsingContext.JSDocComment:
                 return true;
+
             case ParsingContext.Count:
-                throw Debug.Fail("ParsingContext.Count used as a context", GetNodePos()); // Not a real context, only a marker.
+                throw Debug.Fail(
+                    "ParsingContext.Count used as a context",
+                    GetNodePos()); // Not a real context, only a marker.
+
             default:
                 throw Debug.Fail("Non-exhaustive case in 'isListElement' {0}.", parsingContext);
         }
@@ -1443,7 +1525,10 @@ internal sealed class Parser
 
             var next = NextToken();
 
-            return next == SyntaxKind.CommaToken || next == SyntaxKind.OpenBraceToken || next == SyntaxKind.ExtendsKeyword || next == SyntaxKind.ImplementsKeyword;
+            return next == SyntaxKind.CommaToken ||
+                next == SyntaxKind.OpenBraceToken ||
+                next == SyntaxKind.ExtendsKeyword ||
+                next == SyntaxKind.ImplementsKeyword;
         }
 
         return true;
@@ -1472,8 +1557,7 @@ internal sealed class Parser
 
     private bool IsHeritageClauseExtendsOrImplementsKeyword()
     {
-        if (Token() == SyntaxKind.ImplementsKeyword ||
-            Token() == SyntaxKind.ExtendsKeyword)
+        if (Token() == SyntaxKind.ImplementsKeyword || Token() == SyntaxKind.ExtendsKeyword)
         {
             return LookAhead(NextTokenIsStartOfExpression);
         }
@@ -1506,19 +1590,43 @@ internal sealed class Parser
 
         return kind switch
         {
-            ParsingContext.BlockStatements or ParsingContext.SwitchClauses or ParsingContext.TypeMembers or ParsingContext.ClassMembers
-                or ParsingContext.EnumMembers or ParsingContext.ObjectLiteralMembers or ParsingContext.ObjectBindingElements
-                or ParsingContext.ImportOrExportSpecifiers or ParsingContext.ImportAttributes => Token() == SyntaxKind.CloseBraceToken,
-            ParsingContext.SwitchClauseStatements => Token() == SyntaxKind.CloseBraceToken || Token() == SyntaxKind.CaseKeyword || Token() == SyntaxKind.DefaultKeyword,
-            ParsingContext.HeritageClauseElement => Token() == SyntaxKind.OpenBraceToken || Token() == SyntaxKind.ExtendsKeyword || Token() == SyntaxKind.ImplementsKeyword,
+            ParsingContext.BlockStatements or
+                ParsingContext.SwitchClauses or
+                ParsingContext.TypeMembers or
+                ParsingContext.ClassMembers or
+                ParsingContext.EnumMembers or
+                ParsingContext.ObjectLiteralMembers or
+                ParsingContext.ObjectBindingElements or
+                ParsingContext.ImportOrExportSpecifiers or
+                ParsingContext.ImportAttributes => Token() == SyntaxKind.CloseBraceToken,
+            ParsingContext.SwitchClauseStatements => Token() == SyntaxKind.CloseBraceToken ||
+                Token() == SyntaxKind.CaseKeyword ||
+                Token() == SyntaxKind.DefaultKeyword,
+            ParsingContext.HeritageClauseElement => Token() == SyntaxKind.OpenBraceToken ||
+                Token() == SyntaxKind.ExtendsKeyword ||
+                Token() == SyntaxKind.ImplementsKeyword,
             ParsingContext.VariableDeclarations => IsVariableDeclaratorListTerminator(),
-            ParsingContext.TypeParameters => Token() == SyntaxKind.GreaterThanToken || Token() == SyntaxKind.OpenParenToken ||
-                                Token() == SyntaxKind.OpenBraceToken || Token() == SyntaxKind.ExtendsKeyword || Token() == SyntaxKind.ImplementsKeyword,// Tokens other than '>' are here for better error recovery
-            ParsingContext.ArgumentExpressions => Token() == SyntaxKind.CloseParenToken || Token() == SyntaxKind.SemicolonToken,// Tokens other than ')' are here for better error recovery
-            ParsingContext.ArrayLiteralMembers or ParsingContext.TupleElementTypes or ParsingContext.ArrayBindingElements => Token() == SyntaxKind.CloseBracketToken,
-            ParsingContext.JSDocParameters or ParsingContext.Parameters or ParsingContext.RestProperties => Token() == SyntaxKind.CloseParenToken || Token() == SyntaxKind.CloseBracketToken /*|| token == SyntaxKind.OpenBraceToken*/,// Tokens other than ')' and ']' (the latter for index signatures) are here for better error recovery
-            ParsingContext.TypeArguments => Token() != SyntaxKind.CommaToken,// All other tokens should cause the type-argument to terminate except comma token
-            ParsingContext.HeritageClauses => Token() == SyntaxKind.OpenBraceToken || Token() == SyntaxKind.CloseBraceToken,
+            ParsingContext.TypeParameters => Token() == SyntaxKind.GreaterThanToken ||
+                Token() == SyntaxKind.OpenParenToken ||
+                Token() == SyntaxKind.OpenBraceToken ||
+                Token() == SyntaxKind.ExtendsKeyword ||
+                Token() == SyntaxKind.ImplementsKeyword, // Tokens other than '>' are here for better error recovery
+            ParsingContext.ArgumentExpressions => Token() == SyntaxKind.CloseParenToken ||
+                Token() == SyntaxKind.SemicolonToken, // Tokens other than ')' are here for better error recovery
+            ParsingContext.ArrayLiteralMembers or
+                ParsingContext.TupleElementTypes or
+                ParsingContext.ArrayBindingElements => Token() == SyntaxKind.CloseBracketToken,
+            ParsingContext.JSDocParameters or ParsingContext.Parameters or ParsingContext.RestProperties =>
+                Token() == SyntaxKind.CloseParenToken ||
+                Token() ==
+                SyntaxKind
+                    .CloseBracketToken /*|| token == SyntaxKind.OpenBraceToken*/, // Tokens other than ')' and ']' (the latter for index signatures) are here for better error recovery
+            ParsingContext.TypeArguments =>
+                Token() !=
+                SyntaxKind
+                    .CommaToken, // All other tokens should cause the type-argument to terminate except comma token
+            ParsingContext.HeritageClauses => Token() == SyntaxKind.OpenBraceToken ||
+                Token() == SyntaxKind.CloseBraceToken,
             ParsingContext.JsxAttributes => Token() == SyntaxKind.GreaterThanToken || Token() == SyntaxKind.SlashToken,
             ParsingContext.JsxChildren => Token() == SyntaxKind.LessThanToken && LookAhead(NextTokenIsSlash),
             _ => false,
@@ -1564,7 +1672,8 @@ internal sealed class Parser
         {
             if (((int)_parsingContext & (1 << kind)) != 0)
             {
-                if (IsListElement((ParsingContext)kind, inErrorRecovery: true) || IsListTerminator((ParsingContext)kind))
+                if (IsListElement((ParsingContext)kind, inErrorRecovery: true) ||
+                    IsListTerminator((ParsingContext)kind))
                 {
                     return true;
                 }
@@ -1575,7 +1684,8 @@ internal sealed class Parser
     }
 
     // Parses a list of elements
-    private NodeArray<T> ParseList<T>(ParsingContext kind, Func<T> parseElement) where T : INode
+    private NodeArray<T> ParseList<T>(ParsingContext kind, Func<T> parseElement)
+        where T : INode
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -1604,7 +1714,8 @@ internal sealed class Parser
         return CreateNodeArray(list, listPos);
     }
 
-    private T ParseListElement<T>(ParsingContext parsingContext, Func<T> parseElement) where T : INode
+    private T ParseListElement<T>(ParsingContext parsingContext, Func<T> parseElement)
+        where T : INode
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -1639,7 +1750,9 @@ internal sealed class Parser
         // Can't reuse a node that intersected the change range.
         // Can't reuse a node that contains a parse error.  This is necessary so that we
         // produce the same set of errors again.
-        if (NodeIsMissing(node) || node is IIntersectsIncrementalChange { IntersectsIncrementalChange: true } || ContainsParseError(node) != null)
+        if (NodeIsMissing(node) ||
+            node is IIntersectsIncrementalChange { IntersectsIncrementalChange: true } ||
+            ContainsParseError(node) != null)
         {
             return null;
         }
@@ -1690,9 +1803,16 @@ internal sealed class Parser
     {
         return parsingContext switch
         {
-            ParsingContext.ClassMembers or ParsingContext.SwitchClauses or ParsingContext.SourceElements or ParsingContext.BlockStatements
-            or ParsingContext.SwitchClauseStatements or ParsingContext.EnumMembers or ParsingContext.TypeMembers
-            or ParsingContext.VariableDeclarations or ParsingContext.JSDocParameters or ParsingContext.Parameters => true,
+            ParsingContext.ClassMembers or
+                ParsingContext.SwitchClauses or
+                ParsingContext.SourceElements or
+                ParsingContext.BlockStatements or
+                ParsingContext.SwitchClauseStatements or
+                ParsingContext.EnumMembers or
+                ParsingContext.TypeMembers or
+                ParsingContext.VariableDeclarations or
+                ParsingContext.JSDocParameters or
+                ParsingContext.Parameters => true,
             _ => false,
         };
     }
@@ -1703,7 +1823,8 @@ internal sealed class Parser
         {
             ParsingContext.ClassMembers => IsReusableClassMember(node),
             ParsingContext.SwitchClauses => IsReusableSwitchClause(node),
-            ParsingContext.SourceElements or ParsingContext.BlockStatements or ParsingContext.SwitchClauseStatements => IsReusableStatement(node),
+            ParsingContext.SourceElements or ParsingContext.BlockStatements or ParsingContext.SwitchClauseStatements =>
+                IsReusableStatement(node),
             ParsingContext.EnumMembers => IsReusableEnumMember(node),
             ParsingContext.TypeMembers => IsReusableTypeMember(node),
             ParsingContext.VariableDeclarations => IsReusableVariableDeclaration(node),
@@ -1725,6 +1846,7 @@ internal sealed class Parser
                 case SyntaxKind.PropertyDeclaration:
                 case SyntaxKind.SemicolonClassElement:
                     return true;
+
                 case SyntaxKind.MethodDeclaration:
                     // Method declarations are not necessarily reusable.  An object-literal
                     // may have a method calls "constructor(...)" and we must reparse that
@@ -1881,65 +2003,97 @@ internal sealed class Parser
                 return Token() == SyntaxKind.DefaultKeyword
                     ? ParseErrorAtCurrentToken(Diagnostics._argument0Expected, TokenToString(SyntaxKind.ExportKeyword))
                     : ParseErrorAtCurrentToken(Diagnostics._declarationOrStatementExpected);
+
             case ParsingContext.BlockStatements:
                 return ParseErrorAtCurrentToken(Diagnostics._declarationOrStatementExpected);
+
             case ParsingContext.SwitchClauses:
                 return ParseErrorAtCurrentToken(Diagnostics._caseOrDefaultExpected);
+
             case ParsingContext.SwitchClauseStatements:
                 return ParseErrorAtCurrentToken(Diagnostics._statementExpected);
+
             case ParsingContext.RestProperties: // fallthrough
             case ParsingContext.TypeMembers:
                 return ParseErrorAtCurrentToken(Diagnostics._propertyOrSignatureExpected);
+
             case ParsingContext.ClassMembers:
-                return ParseErrorAtCurrentToken(Diagnostics._unexpectedTokenAConstructorMethodAccessorOrPropertyWasExpected);
+                return ParseErrorAtCurrentToken(
+                    Diagnostics._unexpectedTokenAConstructorMethodAccessorOrPropertyWasExpected);
+
             case ParsingContext.EnumMembers:
                 return ParseErrorAtCurrentToken(Diagnostics._enumMemberExpected);
+
             case ParsingContext.HeritageClauseElement:
                 return ParseErrorAtCurrentToken(Diagnostics._expressionExpected);
+
             case ParsingContext.VariableDeclarations:
                 return IsKeyword(Token())
-                    ? ParseErrorAtCurrentToken(Diagnostics._argument0IsNotAllowedAsAVariableDeclarationName, TokenToString(Token()))
+                    ? ParseErrorAtCurrentToken(
+                        Diagnostics._argument0IsNotAllowedAsAVariableDeclarationName,
+                        TokenToString(Token()))
                     : ParseErrorAtCurrentToken(Diagnostics._variableDeclarationExpected);
+
             case ParsingContext.ObjectBindingElements:
                 return ParseErrorAtCurrentToken(Diagnostics._propertyDestructuringPatternExpected);
+
             case ParsingContext.ArrayBindingElements:
                 return ParseErrorAtCurrentToken(Diagnostics._arrayElementDestructuringPatternExpected);
+
             case ParsingContext.ArgumentExpressions:
                 return ParseErrorAtCurrentToken(Diagnostics._argumentExpressionExpected);
+
             case ParsingContext.ObjectLiteralMembers:
                 return ParseErrorAtCurrentToken(Diagnostics._propertyAssignmentExpected);
+
             case ParsingContext.ArrayLiteralMembers:
                 return ParseErrorAtCurrentToken(Diagnostics._expressionOrCommaExpected);
+
             case ParsingContext.JSDocParameters:
                 return ParseErrorAtCurrentToken(Diagnostics._parameterDeclarationExpected);
+
             case ParsingContext.Parameters:
                 return IsKeyword(Token())
-                    ? ParseErrorAtCurrentToken(Diagnostics._argument0IsNotAllowedAsAParameterName, TokenToString(Token()))
+                    ? ParseErrorAtCurrentToken(
+                        Diagnostics._argument0IsNotAllowedAsAParameterName,
+                        TokenToString(Token()))
                     : ParseErrorAtCurrentToken(Diagnostics._parameterDeclarationExpected);
+
             case ParsingContext.TypeParameters:
                 return ParseErrorAtCurrentToken(Diagnostics._typeParameterDeclarationExpected);
+
             case ParsingContext.TypeArguments:
                 return ParseErrorAtCurrentToken(Diagnostics._typeArgumentExpected);
+
             case ParsingContext.TupleElementTypes:
                 return ParseErrorAtCurrentToken(Diagnostics._typeExpected);
+
             case ParsingContext.HeritageClauses:
                 return ParseErrorAtCurrentToken(Diagnostics._unexpectedTokenExpected);
+
             case ParsingContext.ImportOrExportSpecifiers:
                 if (Token() == SyntaxKind.FromKeyword)
                 {
                     return ParseErrorAtCurrentToken(Diagnostics._argument0Expected, "}");
                 }
+
                 return ParseErrorAtCurrentToken(Diagnostics._identifierExpected);
+
             case ParsingContext.JsxAttributes:
                 return ParseErrorAtCurrentToken(Diagnostics._identifierExpected);
+
             case ParsingContext.JsxChildren:
                 return ParseErrorAtCurrentToken(Diagnostics._identifierExpected);
+
             case ParsingContext.ImportAttributes:
                 return ParseErrorAtCurrentToken(Diagnostics._identifierOrStringLiteralExpected);
+
             case ParsingContext.JSDocComment:
                 return ParseErrorAtCurrentToken(Diagnostics._identifierExpected);
+
             case ParsingContext.Count:
                 throw Debug.Fail("ParsingContext.Count used as a context"); // Not a real context, only a marker.
+
             default:
                 throw Debug.Fail($"{context} is not exhaustive in ParsingContextErrors");
         }
@@ -1948,7 +2102,8 @@ internal sealed class Parser
     private NodeArray<T>? ParseDelimitedList<T>(
         ParsingContext kind,
         Func<T> parseElement,
-        bool considerSemicolonAsDelimiter = false) where T : INode
+        bool considerSemicolonAsDelimiter = false)
+        where T : INode
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -1995,7 +2150,9 @@ internal sealed class Parser
                 // parse errors.  For example, this can happen when people do things like use
                 // a semicolon to delimit object literal members.   Note: we'll have already
                 // reported an error when we called ParseExpected above.
-                if (considerSemicolonAsDelimiter && Token() == SyntaxKind.SemicolonToken && !_scanner.HasPrecedingLineBreak())
+                if (considerSemicolonAsDelimiter &&
+                    Token() == SyntaxKind.SemicolonToken &&
+                    !_scanner.HasPrecedingLineBreak())
                 {
                     NextToken();
                 }
@@ -2039,7 +2196,8 @@ internal sealed class Parser
         return kind == ParsingContext.EnumMembers ? Diagnostics._anEnumMemberNameMustBeFollowedByAOr : null;
     }
 
-    private NodeArray<T> CreateMissingList<T>() where T : INode
+    private NodeArray<T> CreateMissingList<T>()
+        where T : INode
     {
         var list = CreateNodeArray<T>([], GetNodePos());
         list.IsMissingList = true;
@@ -2056,7 +2214,8 @@ internal sealed class Parser
         ParsingContext kind,
         Func<T> parseElement,
         SyntaxKind open,
-        SyntaxKind close) where T : INode
+        SyntaxKind close)
+        where T : INode
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -2075,7 +2234,9 @@ internal sealed class Parser
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
-        IEntityName entity = allowReservedWords ? ParseIdentifierName(diagnosticMessage) : ParseIdentifier(diagnosticMessage);
+        IEntityName entity = allowReservedWords
+            ? ParseIdentifierName(diagnosticMessage)
+            : ParseIdentifier(diagnosticMessage);
         while (ParseOptional(SyntaxKind.DotToken))
         {
             if (Token() == SyntaxKind.LessThanToken)
@@ -2146,15 +2307,18 @@ internal sealed class Parser
         {
             var node = ParsePrivateIdentifier();
 
-            return allowPrivateIdentifiers ? node : CreateMissingNode<Identifier>(
-                SyntaxKind.Identifier,
-                reportAtCurrentPosition: true,
-                Diagnostics._identifierExpected);
+            return allowPrivateIdentifiers
+                ? node
+                : CreateMissingNode<Identifier>(
+                    SyntaxKind.Identifier,
+                    reportAtCurrentPosition: true,
+                    Diagnostics._identifierExpected);
         }
 
         if (allowIdentifierNames)
         {
-            return allowUnicodeEscapeSequenceInIdentifierName ? ParseIdentifierName()
+            return allowUnicodeEscapeSequenceInIdentifierName
+                ? ParseIdentifierName()
                 : ParseIdentifierNameErrorOnUnicodeEscapeSequence();
         }
 
@@ -2172,8 +2336,7 @@ internal sealed class Parser
         {
             node = ParseTemplateSpan(isTaggedTemplate);
             list.Add(node);
-        }
-        while (node.Literal.Kind == SyntaxKind.TemplateMiddle);
+        } while (node.Literal.Kind == SyntaxKind.TemplateMiddle);
 
         return CreateNodeArray(list, pos);
     }
@@ -2215,8 +2378,7 @@ internal sealed class Parser
         {
             node = ParseTemplateTypeSpan();
             list.Add(node);
-        }
-        while (node.Literal.Kind == SyntaxKind.TemplateMiddle);
+        } while (node.Literal.Kind == SyntaxKind.TemplateMiddle);
 
         return CreateNodeArray(list, pos);
     }
@@ -2318,17 +2480,22 @@ internal sealed class Parser
 
         var pos = GetNodePos();
         ILiteralLikeNode? node = IsTemplateLiteralKind(kind) ? CreateTemplateLiteralLikeNode(
-            kind,
-            _scanner.GetTokenValue(),
-            GetTemplateLiteralRawText(kind),
-            _scanner.GetTokenFlags() & TokenFlags.TemplateLiteralLikeFlags) :
+                kind,
+                _scanner.GetTokenValue(),
+                GetTemplateLiteralRawText(kind),
+                _scanner.GetTokenFlags() & TokenFlags.TemplateLiteralLikeFlags) :
             // Note that theoretically the following condition would hold true literals like 009,
             // which is not octal. But because of how the scanner separates the tokens, we would
             // never get a token like this. Instead, we would get 00 and 9 as two separate tokens.
             // We also do not need to check for negatives because any prefix operator would be part of a
             // parent unary expression.
-            kind == SyntaxKind.NumericLiteral ? new NumericLiteral(_scanner.GetTokenValue(), _scanner.GetNumericLiteralFlags()) :
-            kind == SyntaxKind.StringLiteral ? new StringLiteral(_scanner.GetTokenValue(), isSingleQuote: null, _scanner.HasExtendedUnicodeEscape()) :
+            kind == SyntaxKind.NumericLiteral ? new NumericLiteral(
+                _scanner.GetTokenValue(),
+                _scanner.GetNumericLiteralFlags()) :
+            kind == SyntaxKind.StringLiteral ? new StringLiteral(
+                _scanner.GetTokenValue(),
+                isSingleQuote: null,
+                _scanner.HasExtendedUnicodeEscape()) :
             IsLiteralKind(kind) ? CreateLiteralLikeNode(kind, _scanner.GetTokenValue()) :
             throw Debug.Fail($"{kind} is unknown literal like node");
 
@@ -2385,13 +2552,14 @@ internal sealed class Parser
     }
 
     // If true, we should abort parsing an error function.
-    private     // If true, we should abort parsing an error function.
-static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
+    private // If true, we should abort parsing an error function.
+        static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         switch (node.Kind)
         {
             case SyntaxKind.TypeReference:
                 return NodeIsMissing((node as TypeReferenceNode)!.TypeName);
+
             case SyntaxKind.FunctionType:
             case SyntaxKind.ConstructorType:
                 {
@@ -2399,8 +2567,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
                     return IsMissingList(n!.Parameters!) || TypeHasArrowFunctionBlockingParseError(n!.Type!);
                 }
+
             case SyntaxKind.ParenthesizedType:
                 return TypeHasArrowFunctionBlockingParseError((node as ParenthesizedTypeNode)!.Type);
+
             default:
                 return false;
         }
@@ -2540,6 +2710,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                     case SyntaxKind.CommaToken:
                     case SyntaxKind.WhitespaceTrivia:
                         goto terminateLabel;
+
                     default:
                         NextTokenJSDoc();
                         break;
@@ -2645,10 +2816,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         }
 
         var defaultType = ParseOptional(SyntaxKind.EqualsToken) ? ParseType() : null;
-        var node = new TypeParameterDeclaration(modifiers, name, constraint, defaultType)
-        {
-            Expression = expression
-        };
+        var node = new TypeParameterDeclaration(modifiers, name, constraint, defaultType) { Expression = expression };
 
         return FinishNode(node, pos);
     }
@@ -2717,9 +2885,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         //      BindingElement[?Yield,?Await]
 
         // Decorators are parsed in the outer [Await] context, the rest of the parameter is parsed in the function's [Await] context.
-        var modifiers = inOuterAwaitContext ?
-            DoInAwaitContext(() => ParseModifiers(allowDecorators: true)) :
-            DoOutsideOfAwaitContext(() => ParseModifiers(allowDecorators: true));
+        var modifiers = inOuterAwaitContext
+            ? DoInAwaitContext(() => ParseModifiers(allowDecorators: true))
+            : DoOutsideOfAwaitContext(() => ParseModifiers(allowDecorators: true));
 
         ParameterDeclaration node;
         if (Token() == SyntaxKind.ThisKeyword)
@@ -2825,12 +2993,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         SetYieldContext((flags & SignatureFlags.Yield) != 0);
         SetAwaitContext((flags & SignatureFlags.Await) != 0);
 
-        var parameters = (flags & SignatureFlags.JSDoc) != 0 ?
-            ParseDelimitedList(ParsingContext.JSDocParameters, ParseJSDocParameter) :
-            ParseDelimitedList(
+        var parameters = (flags & SignatureFlags.JSDoc) != 0
+            ? ParseDelimitedList(ParsingContext.JSDocParameters, ParseJSDocParameter)
+            : ParseDelimitedList(
                 ParsingContext.Parameters,
-                () => allowAmbiguity ? ParseParameter(savedAwaitContext)
-                : ParseParameterForSpeculation(savedAwaitContext));
+                () => allowAmbiguity
+                    ? ParseParameter(savedAwaitContext)
+                    : ParseParameterForSpeculation(savedAwaitContext));
 
         SetYieldContext(savedYieldContext);
         SetAwaitContext(savedAwaitContext);
@@ -2967,7 +3136,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         // be a conditional expression, so treat it as an indexer.
         NextToken();
 
-        return Token() == SyntaxKind.ColonToken || Token() == SyntaxKind.CommaToken || Token() == SyntaxKind.CloseBracketToken;
+        return Token() == SyntaxKind.ColonToken ||
+            Token() == SyntaxKind.CommaToken ||
+            Token() == SyntaxKind.CloseBracketToken;
     }
 
     private IndexSignatureDeclaration ParseIndexSignatureDeclaration(
@@ -2989,7 +3160,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private ITypeElement ParsePropertyOrMethodSignature(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private ITypeElement ParsePropertyOrMethodSignature(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -3191,7 +3365,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var pos = GetNodePos();
         ParseExpected(SyntaxKind.OpenBraceToken);
         Token? readonlyToken = null;
-        if (Token() == SyntaxKind.ReadonlyKeyword || Token() == SyntaxKind.PlusToken || Token() == SyntaxKind.MinusToken)
+        if (Token() == SyntaxKind.ReadonlyKeyword ||
+            Token() == SyntaxKind.PlusToken ||
+            Token() == SyntaxKind.MinusToken)
         {
             readonlyToken = ParseTokenNode<ReadonlyKeyword>();
             if (readonlyToken.Kind != SyntaxKind.ReadonlyKeyword)
@@ -3219,7 +3395,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var members = ParseList(ParsingContext.TypeMembers, ParseTypeMember);
         ParseExpected(SyntaxKind.CloseBraceToken);
 
-        return FinishNode(new MappedTypeNode(readonlyToken!, typeParameter, nameType!, questionToken!, type, members), pos);
+        return FinishNode(
+            new MappedTypeNode(readonlyToken!, typeParameter, nameType!, questionToken!, type, members),
+            pos);
     }
 
     private ITypeNode ParseTupleElementType()
@@ -3247,7 +3425,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
     private bool IsNextTokenColonOrQuestionColon()
     {
-        return NextToken() == SyntaxKind.ColonToken || (Token() == SyntaxKind.QuestionToken && NextToken() == SyntaxKind.ColonToken);
+        return NextToken() == SyntaxKind.ColonToken ||
+            (Token() == SyntaxKind.QuestionToken && NextToken() == SyntaxKind.ColonToken);
     }
 
     private bool IsTupleElementName()
@@ -3259,7 +3438,6 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         return TokenIsIdentifierOrKeyword(Token()) && IsNextTokenColonOrQuestionColon();
     }
-
 
     private ITypeNode ParseTupleElementNameOrTupleElementType()
     {
@@ -3289,11 +3467,12 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var pos = GetNodePos();
 
         return FinishNode(
-            new TupleTypeNode(ParseBracketedList(
-                ParsingContext.TupleElementTypes,
-                ParseTupleElementNameOrTupleElementType,
-                SyntaxKind.OpenBracketToken,
-                SyntaxKind.CloseBracketToken)),
+            new TupleTypeNode(
+                ParseBracketedList(
+                    ParsingContext.TupleElementTypes,
+                    ParseTupleElementNameOrTupleElementType,
+                    SyntaxKind.OpenBracketToken,
+                    SyntaxKind.CloseBracketToken)),
             pos);
     }
 
@@ -3365,9 +3544,11 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             NextToken();
         }
 
-        IExpression expression = Token() == SyntaxKind.TrueKeyword || Token() == SyntaxKind.FalseKeyword ?
-            ParseTokenNode<BooleanLiteral>() : Token() == SyntaxKind.NullKeyword ? ParseTokenNode<NullLiteral>()
-            : ParseLiteralLikeNode<ILiteralExpression>(Token());
+        IExpression expression = Token() == SyntaxKind.TrueKeyword || Token() == SyntaxKind.FalseKeyword
+            ? ParseTokenNode<BooleanLiteral>()
+            : Token() == SyntaxKind.NullKeyword
+                ? ParseTokenNode<NullLiteral>()
+                : ParseLiteralLikeNode<ILiteralExpression>(Token());
         if (negative)
         {
             expression = FinishNode(new PrefixUnaryExpression(SyntaxKind.MinusToken, expression), pos);
@@ -3446,24 +3627,31 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             case SyntaxKind.ObjectKeyword:
                 // If these are followed by a dot, then parse these out as a dotted type reference instead.
                 return TryParse(ParseKeywordAndNoDot) ?? ParseTypeReference();
+
             case SyntaxKind.AsteriskEqualsToken:
                 // If there is '*=', treat it as * followed by postfix =
                 _scanner.ReScanAsteriskEqualsToken();
                 return ParseJSDocAllType();
+
             // falls through
             case SyntaxKind.AsteriskToken:
                 return ParseJSDocAllType();
+
             case SyntaxKind.QuestionQuestionToken:
                 // If there is '??', treat it as prefix-'?' in JSDoc type.
                 _scanner.ReScanQuestionToken();
                 return ParseJSDocUnknownOrNullableType();
+
             // falls through
             case SyntaxKind.QuestionToken:
                 return ParseJSDocUnknownOrNullableType();
+
             case SyntaxKind.FunctionKeyword:
                 return ParseJSDocFunctionType();
+
             case SyntaxKind.ExclamationToken:
                 return ParseJSDocNonNullableType();
+
             case SyntaxKind.NoSubstitutionTemplateLiteral:
             case SyntaxKind.StringLiteral:
             case SyntaxKind.NumericLiteral:
@@ -3472,10 +3660,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             case SyntaxKind.FalseKeyword:
             case SyntaxKind.NullKeyword:
                 return ParseLiteralTypeNode();
+
             case SyntaxKind.MinusToken:
-                return LookAhead(NextTokenIsNumericOrBigIntLiteral) ? ParseLiteralTypeNode(negative: true) : ParseTypeReference();
+                return LookAhead(NextTokenIsNumericOrBigIntLiteral)
+                    ? ParseLiteralTypeNode(negative: true)
+                    : ParseTypeReference();
+
             case SyntaxKind.VoidKeyword:
                 return ParseTokenNode<KeywordTypeNode>();
+
             case SyntaxKind.ThisKeyword:
                 {
                     var thIsKeyword = ParseThisTypeNode();
@@ -3488,20 +3681,30 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                         return thIsKeyword;
                     }
                 }
+
             case SyntaxKind.TypeOfKeyword:
                 return LookAhead(IsStartOfTypeOfImportType) ? ParseImportType() : ParseTypeQuery();
+
             case SyntaxKind.OpenBraceToken:
                 return LookAhead(IsStartOfMappedType) ? ParseMappedType() : ParseTypeLiteral();
+
             case SyntaxKind.OpenBracketToken:
                 return ParseTupleType();
+
             case SyntaxKind.OpenParenToken:
                 return ParseParenthesizedType();
+
             case SyntaxKind.ImportKeyword:
                 return ParseImportType();
+
             case SyntaxKind.AssertsKeyword:
-                return LookAhead(NextTokenIsIdentifierOrKeywordOnSameLine) ? ParseAssertsTypePredicate() : ParseTypeReference();
+                return LookAhead(NextTokenIsIdentifierOrKeywordOnSameLine)
+                    ? ParseAssertsTypePredicate()
+                    : ParseTypeReference();
+
             case SyntaxKind.TemplateHead:
                 return ParseTemplateType();
+
             default:
                 return ParseTypeReference();
         }
@@ -3511,23 +3714,49 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         return Token() switch
         {
-            SyntaxKind.AnyKeyword or SyntaxKind.UnknownKeyword or SyntaxKind.StringKeyword
-                or SyntaxKind.NumberKeyword or SyntaxKind.BigIntKeyword or SyntaxKind.BooleanKeyword
-                or SyntaxKind.ReadonlyKeyword or SyntaxKind.SymbolKeyword or SyntaxKind.UniqueKeyword
-                or SyntaxKind.VoidKeyword or SyntaxKind.UndefinedKeyword or SyntaxKind.NullKeyword
-                or SyntaxKind.ThisKeyword or SyntaxKind.TypeOfKeyword or SyntaxKind.NeverKeyword
-                or SyntaxKind.OpenBraceToken or SyntaxKind.OpenBracketToken or SyntaxKind.LessThanToken
-                or SyntaxKind.BarToken or SyntaxKind.AmpersandToken or SyntaxKind.NewKeyword
-                or SyntaxKind.StringLiteral or SyntaxKind.NumericLiteral or SyntaxKind.BigIntLiteral
-                or SyntaxKind.TrueKeyword or SyntaxKind.FalseKeyword or SyntaxKind.ObjectKeyword
-                or SyntaxKind.AsteriskToken or SyntaxKind.QuestionToken or SyntaxKind.ExclamationToken
-                or SyntaxKind.DotDotDotToken or SyntaxKind.InferKeyword or SyntaxKind.ImportKeyword
-                or SyntaxKind.AssertsKeyword or SyntaxKind.NoSubstitutionTemplateLiteral
-                or SyntaxKind.TemplateHead => true,
+            SyntaxKind.AnyKeyword or
+                SyntaxKind.UnknownKeyword or
+                SyntaxKind.StringKeyword or
+                SyntaxKind.NumberKeyword or
+                SyntaxKind.BigIntKeyword or
+                SyntaxKind.BooleanKeyword or
+                SyntaxKind.ReadonlyKeyword or
+                SyntaxKind.SymbolKeyword or
+                SyntaxKind.UniqueKeyword or
+                SyntaxKind.VoidKeyword or
+                SyntaxKind.UndefinedKeyword or
+                SyntaxKind.NullKeyword or
+                SyntaxKind.ThisKeyword or
+                SyntaxKind.TypeOfKeyword or
+                SyntaxKind.NeverKeyword or
+                SyntaxKind.OpenBraceToken or
+                SyntaxKind.OpenBracketToken or
+                SyntaxKind.LessThanToken or
+                SyntaxKind.BarToken or
+                SyntaxKind.AmpersandToken or
+                SyntaxKind.NewKeyword or
+                SyntaxKind.StringLiteral or
+                SyntaxKind.NumericLiteral or
+                SyntaxKind.BigIntLiteral or
+                SyntaxKind.TrueKeyword or
+                SyntaxKind.FalseKeyword or
+                SyntaxKind.ObjectKeyword or
+                SyntaxKind.AsteriskToken or
+                SyntaxKind.QuestionToken or
+                SyntaxKind.ExclamationToken or
+                SyntaxKind.DotDotDotToken or
+                SyntaxKind.InferKeyword or
+                SyntaxKind.ImportKeyword or
+                SyntaxKind.AssertsKeyword or
+                SyntaxKind.NoSubstitutionTemplateLiteral or
+                SyntaxKind.TemplateHead => true,
             SyntaxKind.FunctionKeyword => !inStartOfParameter,
             SyntaxKind.MinusToken => !inStartOfParameter && LookAhead(NextTokenIsNumericOrBigIntLiteral),
-            SyntaxKind.OpenParenToken => !inStartOfParameter && LookAhead(IsStartOfParenthesizedOrFunctionType),// Only consider '(' the start of a type if followed by ')', '...', an identifier, a modifier,
-                                                                                                                // or something that starts a type. We don't want to consider things like '(1)' a type.
+            SyntaxKind.OpenParenToken =>
+                !inStartOfParameter &&
+                LookAhead(
+                    IsStartOfParenthesizedOrFunctionType), // Only consider '(' the start of a type if followed by ')', '...', an identifier, a modifier,
+            // or something that starts a type. We don't want to consider things like '(1)' a type.
             _ => IsIdentifier(),
         };
     }
@@ -3553,15 +3782,18 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                     NextToken();
                     type = FinishNode(new JSDocNonNullableType(type, postfix: true), pos);
                     break;
+
                 case SyntaxKind.QuestionToken:
                     // If next token is start of a type we have a conditional type
                     if (LookAhead(NextTokenIsStartOfType))
                     {
                         return type;
                     }
+
                     NextToken();
                     type = FinishNode(new JSDocNullableType(type, postfix: true), pos);
                     break;
+
                 case SyntaxKind.OpenBracketToken:
                     ParseExpected(SyntaxKind.OpenBracketToken);
                     if (IsStartOfType())
@@ -3575,7 +3807,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                         ParseExpected(SyntaxKind.CloseBracketToken);
                         type = FinishNode(new ArrayTypeNode(type), pos);
                     }
+
                     break;
+
                 default:
                     return type;
             }
@@ -3638,7 +3872,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         return @operator switch
         {
-            SyntaxKind.KeyOfKeyword or SyntaxKind.UniqueKeyword or SyntaxKind.ReadonlyKeyword => ParseTypeOperator(@operator),
+            SyntaxKind.KeyOfKeyword or SyntaxKind.UniqueKeyword or SyntaxKind.ReadonlyKeyword => ParseTypeOperator(
+                @operator),
             SyntaxKind.InferKeyword => ParseInferType(),
             _ => AllowConditionalTypesAnd(ParsePostfixTypeOrHigher),
         };
@@ -3685,8 +3920,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var pos = GetNodePos();
         var isUnionType = @operator == SyntaxKind.BarToken;
         var hasLeadingOperator = ParseOptional(@operator);
-        var type = (hasLeadingOperator ? ParseFunctionOrConstructorTypeToError(isUnionType) : null)
-            ?? parseConstituentType();
+        var type = (hasLeadingOperator ? ParseFunctionOrConstructorTypeToError(isUnionType) : null) ??
+            parseConstituentType();
         if (Token() == @operator || hasLeadingOperator)
         {
             List<ITypeNode> types = [type];
@@ -3786,8 +4021,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             // We successfully skipped modifiers (if any) and an identifier or binding pattern,
             // now see if we have something that indicates a parameter declaration
             if (
-                Token() == SyntaxKind.ColonToken || Token() == SyntaxKind.CommaToken ||
-                Token() == SyntaxKind.QuestionToken || Token() == SyntaxKind.EqualsToken
+                Token() == SyntaxKind.ColonToken ||
+                Token() == SyntaxKind.CommaToken ||
+                Token() == SyntaxKind.QuestionToken ||
+                Token() == SyntaxKind.EqualsToken
             )
             {
                 // ( xxx :
@@ -3871,7 +4108,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         var pos = GetNodePos();
         var type = ParseUnionTypeOrHigher();
-        if (!InDisallowConditionalTypesContext() && !_scanner.HasPrecedingLineBreak() &&
+        if (!InDisallowConditionalTypesContext() &&
+            !_scanner.HasPrecedingLineBreak() &&
             ParseOptional(SyntaxKind.ExtendsKeyword))
         {
             // The type following 'extends' is not permitted to be another conditional type
@@ -3899,13 +4137,25 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         return Token() switch
         {
-            SyntaxKind.ThisKeyword or SyntaxKind.SuperKeyword or SyntaxKind.NullKeyword
-                or SyntaxKind.TrueKeyword or SyntaxKind.FalseKeyword or SyntaxKind.NumericLiteral
-                or SyntaxKind.BigIntLiteral or SyntaxKind.StringLiteral or SyntaxKind.NoSubstitutionTemplateLiteral
-                or SyntaxKind.TemplateHead or SyntaxKind.OpenParenToken or SyntaxKind.OpenBracketToken
-                or SyntaxKind.OpenBraceToken or SyntaxKind.FunctionKeyword or SyntaxKind.ClassKeyword
-                or SyntaxKind.NewKeyword or SyntaxKind.SlashToken or SyntaxKind.SlashEqualsToken
-                or SyntaxKind.Identifier => true,
+            SyntaxKind.ThisKeyword or
+                SyntaxKind.SuperKeyword or
+                SyntaxKind.NullKeyword or
+                SyntaxKind.TrueKeyword or
+                SyntaxKind.FalseKeyword or
+                SyntaxKind.NumericLiteral or
+                SyntaxKind.BigIntLiteral or
+                SyntaxKind.StringLiteral or
+                SyntaxKind.NoSubstitutionTemplateLiteral or
+                SyntaxKind.TemplateHead or
+                SyntaxKind.OpenParenToken or
+                SyntaxKind.OpenBracketToken or
+                SyntaxKind.OpenBraceToken or
+                SyntaxKind.FunctionKeyword or
+                SyntaxKind.ClassKeyword or
+                SyntaxKind.NewKeyword or
+                SyntaxKind.SlashToken or
+                SyntaxKind.SlashEqualsToken or
+                SyntaxKind.Identifier => true,
             SyntaxKind.ImportKeyword => LookAhead(NextTokenIsOpenParenOrLessThanOrDot),
             _ => IsIdentifier(),
         };
@@ -4001,7 +4251,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
-        return ParseOptional(SyntaxKind.EqualsToken) ? ParseAssignmentExpressionOrHigher(allowReturnTypeInArrowFunction: true) : null!;
+        return ParseOptional(SyntaxKind.EqualsToken)
+            ? ParseAssignmentExpressionOrHigher(allowReturnTypeInArrowFunction: true)
+            : null!;
     }
 
     private IExpression ParseAssignmentExpressionOrHigher(bool allowReturnTypeInArrowFunction)
@@ -4035,8 +4287,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         // If we do successfully parse arrow-function, we must *not* recurse for productions 1, 2 or 3. An ArrowFunction is
         // not a LeftHandSideExpression, nor does it start a ConditionalExpression.  So we are done
         // with AssignmentExpression if we see one.
-        IExpression arrowExpression = TryParseParenthesizedArrowFunctionExpression(allowReturnTypeInArrowFunction)
-            ?? TryParseAsyncSimpleArrowFunctionExpression(allowReturnTypeInArrowFunction);
+        IExpression arrowExpression = TryParseParenthesizedArrowFunctionExpression(allowReturnTypeInArrowFunction) ??
+            TryParseAsyncSimpleArrowFunctionExpression(allowReturnTypeInArrowFunction);
         if (arrowExpression != null)
         {
             return arrowExpression;
@@ -4138,8 +4390,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         NextToken();
 
         if (
-            !_scanner.HasPrecedingLineBreak() &&
-            (Token() == SyntaxKind.AsteriskToken || IsStartOfExpression())
+            !_scanner.HasPrecedingLineBreak() && (Token() == SyntaxKind.AsteriskToken || IsStartOfExpression())
         )
         {
             return FinishNode(
@@ -4175,14 +4426,19 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             identifier,
             questionToken: null,
             type: null,
-            initializer: null
-        );
+            initializer: null);
         FinishNode(parameter, identifier.Pos ?? 0);
 
         var parameters = CreateNodeArray<ParameterDeclaration>([parameter], parameter.Pos ?? 0, parameter.End);
         var equalsGreaterThanToken = ParseExpectedToken<EqualsGreaterThanToken>(SyntaxKind.EqualsGreaterThanToken);
         var body = ParseArrowFunctionExpressionBody(isAsync: asyncModifier != null, allowReturnTypeInArrowFunction);
-        var node = new ArrowFunction(asyncModifier, typeParameters: null, parameters, type: null, equalsGreaterThanToken, body);
+        var node = new ArrowFunction(
+            asyncModifier,
+            typeParameters: null,
+            parameters,
+            type: null,
+            equalsGreaterThanToken,
+            body);
 
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
@@ -4200,9 +4456,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         // following => or { token. Otherwise, we *might* have an arrow function.  Try to parse
         // it out, but don't allow any ambiguity, and return 'undefined' if this could be an
         // expression instead.
-        return triState == Tristate.True ?
-            ParseParenthesizedArrowFunctionExpression(allowAmbiguity: true, allowReturnTypeInArrowFunction: true) :
-            TryParse(() => ParsePossibleParenthesizedArrowFunctionExpression(allowReturnTypeInArrowFunction));
+        return triState == Tristate.True
+            ? ParseParenthesizedArrowFunctionExpression(allowAmbiguity: true, allowReturnTypeInArrowFunction: true)
+            : TryParse(() => ParsePossibleParenthesizedArrowFunctionExpression(allowReturnTypeInArrowFunction));
     }
 
     //  True        -> We definitely expect a parenthesized arrow function here.
@@ -4211,7 +4467,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     //                 Speculatively look ahead to be sure, and rollback if not.
     private Tristate IsParenthesizedArrowFunctionExpression()
     {
-        if (Token() == SyntaxKind.OpenParenToken || Token() == SyntaxKind.LessThanToken || Token() == SyntaxKind.AsyncKeyword)
+        if (Token() == SyntaxKind.OpenParenToken ||
+            Token() == SyntaxKind.LessThanToken ||
+            Token() == SyntaxKind.AsyncKeyword)
         {
             return LookAhead(IsParenthesizedArrowFunctionExpressionWorker);
         }
@@ -4259,8 +4517,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
                 return third switch
                 {
-                    SyntaxKind.EqualsGreaterThanToken or SyntaxKind.ColonToken
-                        or SyntaxKind.OpenBraceToken => Tristate.True,
+                    SyntaxKind.EqualsGreaterThanToken or SyntaxKind.ColonToken or SyntaxKind.OpenBraceToken => Tristate
+                        .True,
                     _ => Tristate.False,
                 };
             }
@@ -4311,15 +4569,21 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                     // If we have something like "(a:", then we must have a
                     // type-annotated parameter in an arrow function expression.
                     return Tristate.True;
+
                 case SyntaxKind.QuestionToken:
                     NextToken();
                     // If we have "(a?:" or "(a?," or "(a?=" or "(a?)" then it is definitely a lambda.
-                    if (Token() == SyntaxKind.ColonToken || Token() == SyntaxKind.CommaToken || Token() == SyntaxKind.EqualsToken || Token() == SyntaxKind.CloseParenToken)
+                    if (Token() == SyntaxKind.ColonToken ||
+                        Token() == SyntaxKind.CommaToken ||
+                        Token() == SyntaxKind.EqualsToken ||
+                        Token() == SyntaxKind.CloseParenToken)
                     {
                         return Tristate.True;
                     }
+
                     // Otherwise it is definitely not a lambda.
                     return Tristate.False;
+
                 case SyntaxKind.CommaToken:
                 case SyntaxKind.EqualsToken:
                 case SyntaxKind.CloseParenToken:
@@ -4439,7 +4703,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
             // Check for un-parenthesized AsyncArrowFunction
             var expr = ParseBinaryExpressionOrHigher(OperatorPrecedence.Lowest);
-            if (!_scanner.HasPrecedingLineBreak() && expr.Kind == SyntaxKind.Identifier && Token() == SyntaxKind.EqualsGreaterThanToken)
+            if (!_scanner.HasPrecedingLineBreak() &&
+                expr.Kind == SyntaxKind.Identifier &&
+                Token() == SyntaxKind.EqualsGreaterThanToken)
             {
                 return Tristate.True;
             }
@@ -4457,7 +4723,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var pos = GetNodePos();
         var hasJSDoc = HasPrecedingJSDocComment();
         var modifiers = ParseModifiersForArrowFunction();
-        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true ? SignatureFlags.Await : SignatureFlags.None;
+        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true
+            ? SignatureFlags.Await
+            : SignatureFlags.None;
         // Arrow functions are never generators.
         //
         // If we're speculatively parsing a signature for a parenthesized arrow function, then
@@ -4525,7 +4793,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         }
 
         var hasJSDocFunctionType = unwrappedType is JSDocFunctionType;
-        if (!allowAmbiguity && Token() != SyntaxKind.EqualsGreaterThanToken && (hasJSDocFunctionType || Token() != SyntaxKind.OpenBraceToken))
+        if (!allowAmbiguity &&
+            Token() != SyntaxKind.EqualsGreaterThanToken &&
+            (hasJSDocFunctionType || Token() != SyntaxKind.OpenBraceToken))
         {
             // Returning undefined here will cause our caller to rewind to where we started from.
             return null!;
@@ -4605,7 +4875,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             // up preemptively closing the containing construct.
             //
             // Note: even when 'IgnoreMissingOpenBrace' is passed, parseBody will still error.
-            return ParseFunctionBlock(SignatureFlags.IgnoreMissingOpenBrace | (isAsync ? SignatureFlags.Await : SignatureFlags.None));
+            return ParseFunctionBlock(
+                SignatureFlags.IgnoreMissingOpenBrace | (isAsync ? SignatureFlags.Await : SignatureFlags.None));
         }
 
         var savedTopLevel = _topLevel;
@@ -4663,7 +4934,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return ParseBinaryExpressionRest(precedence, leftOperand, pos);
     }
 
-    private IExpression ParseBinaryExpressionRest(OperatorPrecedence precedence, IExpression leftOperand, int pos)
+    private IExpression ParseBinaryExpressionRest(
+        OperatorPrecedence precedence,
+        IExpression leftOperand,
+        int pos)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -4696,9 +4970,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             //            ^^token; leftOperand = b. Return b ** c to the caller as a rightOperand
             //      a ** b - c
             //             ^token; leftOperand = b. Return b to the caller as a rightOperand
-            var consumeCurrentOperator = Token() == SyntaxKind.AsteriskAsteriskToken ?
-                newPrecedence >= precedence :
-                newPrecedence > precedence;
+            var consumeCurrentOperator = Token() == SyntaxKind.AsteriskAsteriskToken
+                ? newPrecedence >= precedence
+                : newPrecedence > precedence;
 
             if (!consumeCurrentOperator)
             {
@@ -4758,7 +5032,11 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return FinishNode(new SatisfiesExpression(left, right), left.Pos ?? 0);
     }
 
-    private BinaryExpression MakeBinaryExpression(IExpression left, Token operatorToken, IExpression right, int pos)
+    private BinaryExpression MakeBinaryExpression(
+        IExpression left,
+        Token operatorToken,
+        IExpression right,
+        int pos)
     {
         return FinishNode(new BinaryExpression(left, operatorToken, right), pos);
     }
@@ -4850,9 +5128,12 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             var pos = GetNodePos();
             var updateExpression = ParseUpdateExpression();
 
-            return Token() == SyntaxKind.AsteriskAsteriskToken ?
-                (ParseBinaryExpressionRest(GetBinaryOperatorPrecedence(Token()), updateExpression, pos) as BinaryExpression)! :
-                updateExpression;
+            return Token() == SyntaxKind.AsteriskAsteriskToken
+                ? (ParseBinaryExpressionRest(
+                    GetBinaryOperatorPrecedence(Token()),
+                    updateExpression,
+                    pos) as BinaryExpression)!
+                : updateExpression;
         }
 
         /*
@@ -4877,7 +5158,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 ParseErrorAt(
                     pos,
                     end,
-                    Diagnostics._aTypeAssertionExpressionIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses);
+                    Diagnostics
+                        ._aTypeAssertionExpressionIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses);
             }
             else
             {
@@ -4885,7 +5167,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 ParseErrorAt(
                     pos,
                     end,
-                    Diagnostics._anUnaryExpressionWithThe0OperatorIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses,
+                    Diagnostics
+                        ._anUnaryExpressionWithThe0OperatorIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses,
                     TokenToString(unaryOperator));
             }
         }
@@ -4937,6 +5220,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                         openingTag: null,
                         mustBeUnary: true);
                 }
+
                 // This is modified UnaryExpression grammar in TypeScript
                 //  UnaryExpression (modified):
                 //      < type > UnaryExpression
@@ -4947,6 +5231,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 {
                     return ParseAwaitExpression();
                 }
+
                 return ParseUpdateExpression();
 
             // falls through
@@ -4954,7 +5239,6 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 return ParseUpdateExpression();
         }
     }
-
 
     // Check if the current token can possibly be an ES7 increment expression.
     //
@@ -4986,6 +5270,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 {
                     return false;
                 }
+
                 return true;
 
             // We are in JSX context and the token is part of JSXElement.
@@ -5012,9 +5297,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         {
             var pos = GetNodePos();
 
-            return FinishNode(new PrefixUnaryExpression(Token(), NextTokenAnd(ParseLeftHandSideExpressionOrHigher)), pos);
+            return FinishNode(
+                new PrefixUnaryExpression(Token(), NextTokenAnd(ParseLeftHandSideExpressionOrHigher)),
+                pos);
         }
-        else if (_languageVariant == LanguageVariant.JSX && Token() == SyntaxKind.LessThanToken && LookAhead(NextTokenIsIdentifierOrKeywordOrGreaterThan))
+        else if (_languageVariant == LanguageVariant.JSX &&
+                 Token() == SyntaxKind.LessThanToken &&
+                 LookAhead(NextTokenIsIdentifierOrKeywordOrGreaterThan))
         {
             // JSXElement is part of primaryExpression
             return ParseJsxElementOrSelfClosingElementOrFragment(inExpressionContext: true);
@@ -5023,7 +5312,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var expression = ParseLeftHandSideExpressionOrHigher();
 
         Debug.Assert(IsLeftHandSideExpression(expression));
-        if ((Token() == SyntaxKind.PlusPlusToken || Token() == SyntaxKind.MinusMinusToken) && !_scanner.HasPrecedingLineBreak())
+        if ((Token() == SyntaxKind.PlusPlusToken || Token() == SyntaxKind.MinusMinusToken) &&
+            !_scanner.HasPrecedingLineBreak())
         {
             var @operator = Token();
             NextToken();
@@ -5182,7 +5472,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             }
         }
 
-        if (Token() == SyntaxKind.OpenParenToken || Token() == SyntaxKind.DotToken || Token() == SyntaxKind.OpenBracketToken)
+        if (Token() == SyntaxKind.OpenParenToken ||
+            Token() == SyntaxKind.DotToken ||
+            Token() == SyntaxKind.OpenBracketToken)
         {
             return expression;
         }
@@ -5222,11 +5514,11 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
             IJsxChild? lastChild = children.Count > 0 ? children[^1] : null;
             if (
-                lastChild?.Kind == SyntaxKind.JsxElement
-                && !TagNamesAreEquivalent(
+                lastChild?.Kind == SyntaxKind.JsxElement &&
+                !TagNamesAreEquivalent(
                     (lastChild as JsxElement)?.OpeningElement?.TagName,
-                    (lastChild as JsxElement)?.ClosingElement?.TagName)
-                && TagNamesAreEquivalent(
+                    (lastChild as JsxElement)?.ClosingElement?.TagName) &&
+                TagNamesAreEquivalent(
                     (opening as IJsxHasTagName)?.TagName,
                     (lastChild as JsxElement)?.ClosingElement?.TagName)
             )
@@ -5239,15 +5531,17 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                     new JsxElement(
                         (lastChild as JsxElement)!.OpeningElement,
                         (lastChild as JsxElement)!.Children,
-                        FinishNode(new JsxClosingElement(FinishNode(new Identifier(""), end ?? 0, end)), end ?? 0, end)
-                    ),
+                        FinishNode(
+                            new JsxClosingElement(FinishNode(new Identifier(""), end ?? 0, end)),
+                            end ?? 0,
+                            end)),
                     (lastChild as JsxElement)!.OpeningElement?.Pos ?? 0,
                     end);
 
                 children = CreateNodeArray(
                     children
-                    .Take(children.Count - 1)
-                    .Concat([newLast]),
+                        .Take(children.Count - 1)
+                        .Concat([newLast]),
                     children.Pos ?? 0,
                     end);
                 closingElement = (lastChild as JsxElement)!.ClosingElement;
@@ -5255,7 +5549,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             else
             {
                 closingElement = ParseJsxClosingElement((opening as JsxOpeningElement)!, inExpressionContext);
-                if (!TagNamesAreEquivalent((opening as IJsxHasTagName)?.TagName, (closingElement as IJsxHasTagName)?.TagName))
+                if (!TagNamesAreEquivalent(
+                        (opening as IJsxHasTagName)?.TagName,
+                        (closingElement as IJsxHasTagName)?.TagName))
                 {
                     if (openingTag is JsxOpeningElement openingElement &&
                         TagNamesAreEquivalent((closingElement as IJsxHasTagName)?.TagName, openingElement.TagName))
@@ -5309,10 +5605,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         if (!mustBeUnary && inExpressionContext && Token() == SyntaxKind.LessThanToken)
         {
             var topBadPos = topInvalidNodePosition == null ? result.Pos : topInvalidNodePosition;
-            var invalidElement = TryParse(() => ParseJsxElementOrSelfClosingElementOrFragment(inExpressionContext: true, topBadPos));
+            var invalidElement = TryParse(()
+                => ParseJsxElementOrSelfClosingElementOrFragment(inExpressionContext: true, topBadPos));
             if (invalidElement != null)
             {
-                var operatorToken = CreateMissingNode<CommaToken>(SyntaxKind.CommaToken, reportAtCurrentPosition: false);
+                var operatorToken = CreateMissingNode<CommaToken>(
+                    SyntaxKind.CommaToken,
+                    reportAtCurrentPosition: false);
                 SetTextRangePosWidth(operatorToken, invalidElement.Pos ?? 0, 0);
                 ParseErrorAt(
                     SkipTrivia(_sourceText!, topBadPos) ?? 0,
@@ -5362,20 +5661,26 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                         Diagnostics._jSXElement0HasNoCorrespondingClosingTag,
                         GetTextOfNodeFromSourceText(_sourceText!, (openingTag as JsxOpeningElement)!.TagName));
                 }
+
                 return null;
+
             case SyntaxKind.LessThanSlashToken:
             case SyntaxKind.ConflictMarkerTrivia:
                 return null;
+
             case SyntaxKind.JsxText:
             case SyntaxKind.JsxTextAllWhiteSpaces:
                 return ParseJsxText();
+
             case SyntaxKind.OpenBraceToken:
                 return ParseJsxExpression(inExpressionContext: false);
+
             case SyntaxKind.LessThanToken:
                 return ParseJsxElementOrSelfClosingElementOrFragment(
                     inExpressionContext: false,
                     topInvalidNodePosition: null,
                     openingTag);
+
             default:
                 throw Debug.Fail($"{token} is not a valid JSX child to parse");
         }
@@ -5399,10 +5704,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             }
 
             list.Add(child);
-            if (openingTag is JsxOpeningElement openingElement
-                && child is JsxElement jsxChild
-                && !TagNamesAreEquivalent(jsxChild.OpeningElement?.TagName, jsxChild.ClosingElement?.TagName)
-                && TagNamesAreEquivalent(openingElement.TagName, jsxChild.ClosingElement?.TagName))
+            if (openingTag is JsxOpeningElement openingElement &&
+                child is JsxElement jsxChild &&
+                !TagNamesAreEquivalent(jsxChild.OpeningElement?.TagName, jsxChild.ClosingElement?.TagName) &&
+                TagNamesAreEquivalent(openingElement.TagName, jsxChild.ClosingElement?.TagName))
             {
                 // stop after parsing a mismatched child like <div>...(<span></div>) in order to reattach the </div> higher
                 break;
@@ -5423,7 +5728,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return FinishNode(new JsxAttributes(ParseList(ParsingContext.JsxAttributes, ParseJsxAttribute)), pos);
     }
 
-    private IJsxOpeningLikeElementOrOpeningFragment ParseJsxOpeningOrSelfClosingElementOrOpeningFragment(bool inExpressionContext)
+    private IJsxOpeningLikeElementOrOpeningFragment ParseJsxOpeningOrSelfClosingElementOrOpeningFragment(
+        bool inExpressionContext)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -5488,7 +5794,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var initialExpression = ParseJsxTagName();
         if (initialExpression is JsxNamespacedName)
         {
-            return initialExpression; // `a:b.c` is invalid syntax, don't even look for the `.` if we parse `a:b`, and let `parseAttribute` report "unexpected :" instead.
+            return
+                initialExpression; // `a:b.c` is invalid syntax, don't even look for the `.` if we parse `a:b`, and let `parseAttribute` report "unexpected :" instead.
         }
 
         var expression = initialExpression;
@@ -5668,9 +5975,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var pos = GetNodePos();
         ParseExpected(SyntaxKind.LessThanSlashToken);
         if (ParseExpected(
-            SyntaxKind.GreaterThanToken,
-            Diagnostics._expectedCorrespondingClosingTagForJSXFragment,
-            shouldAdvance: false))
+                SyntaxKind.GreaterThanToken,
+                Diagnostics._expectedCorrespondingClosingTagForJSXFragment,
+                shouldAdvance: false))
         {
             // manually advance the scanner in order to look for jsx text inside jsx
             if (inExpressionContext)
@@ -5706,15 +6013,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         NextToken();
 
-        return TokenIsIdentifierOrKeyword(Token())
-            || Token() == SyntaxKind.OpenBracketToken
-            || IsTemplateStartOfTaggedTemplate();
+        return TokenIsIdentifierOrKeyword(Token()) ||
+            Token() == SyntaxKind.OpenBracketToken ||
+            IsTemplateStartOfTaggedTemplate();
     }
 
     private bool IsStartOfOptionalPropertyOrElementAccessChain()
     {
-        return Token() == SyntaxKind.QuestionDotToken
-            && LookAhead(NextTokenIsIdentifierOrKeywordOrOpenBracketOrTemplate);
+        return Token() == SyntaxKind.QuestionDotToken &&
+            LookAhead(NextTokenIsIdentifierOrKeywordOrOpenBracketOrTemplate);
     }
 
     private static bool TryReParseOptionalChain(IExpression node)
@@ -5761,9 +6068,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             allowPrivateIdentifiers: true,
             allowUnicodeEscapeSequenceInIdentifierName: true);
         var isOptionalChain = questionDotToken != null || TryReParseOptionalChain(expression);
-        var propertyAccess = isOptionalChain ?
-            new PropertyAccessChain(expression, questionDotToken!, name) :
-            new PropertyAccessExpression(expression, name);
+        var propertyAccess = isOptionalChain
+            ? new PropertyAccessChain(expression, questionDotToken!, name)
+            : new PropertyAccessExpression(expression, name);
         if (isOptionalChain && propertyAccess.Name is PrivateIdentifier)
         {
             ParseErrorAtRange(propertyAccess.Name, Diagnostics._anOptionalChainCannotContainPrivateIdentifiers);
@@ -5797,8 +6104,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         else
         {
             var argument = AllowInAnd(ParseExpression);
-            if (argument is IStringLiteralLike or NumericLiteral &&
-                argument is IHasLiteralText hasLiteralText)
+            if (argument is IStringLiteralLike or NumericLiteral && argument is IHasLiteralText hasLiteralText)
             {
                 ((LiteralLikeNode)argument).Text = InternIdentifier(hasLiteralText.Text!);
             }
@@ -5808,9 +6114,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         ParseExpected(SyntaxKind.CloseBracketToken);
 
-        var indexedAccess = questionDotToken != null || TryReParseOptionalChain(expression) ?
-            new ElementAccessChain(expression, questionDotToken!, argumentExpression) :
-            new ElementAccessExpression(expression, argumentExpression);
+        var indexedAccess = questionDotToken != null || TryReParseOptionalChain(expression)
+            ? new ElementAccessChain(expression, questionDotToken!, argumentExpression)
+            : new ElementAccessExpression(expression, argumentExpression);
 
         return FinishNode(indexedAccess, pos);
     }
@@ -5852,9 +6158,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             if (IsTemplateStartOfTaggedTemplate())
             {
                 // Absorb type arguments into TemplateExpression when preceding expression is ExpressionWithTypeArguments
-                expression = (questionDotToken == null) && expression is ExpressionWithTypeArguments ewta ?
-                    ParseTaggedTemplateRest(pos, ewta.Expression, questionDotToken!, ewta.TypeArguments) :
-                    ParseTaggedTemplateRest(pos, expression, questionDotToken!, typeArguments: null!);
+                expression = (questionDotToken == null) && expression is ExpressionWithTypeArguments ewta
+                    ? ParseTaggedTemplateRest(pos, ewta.Expression, questionDotToken!, ewta.TypeArguments)
+                    : ParseTaggedTemplateRest(pos, expression, questionDotToken!, typeArguments: null!);
                 continue;
             }
 
@@ -5945,9 +6251,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 }
 
                 var argumentList = ParseArgumentList();
-                var callExpr = questionDotToken != null || TryReParseOptionalChain(expression) ?
-                    new CallChain(expression, questionDotToken!, typeArguments!, argumentList) :
-                    new CallExpression(expression, typeArguments, argumentList);
+                var callExpr = questionDotToken != null || TryReParseOptionalChain(expression)
+                    ? new CallChain(expression, questionDotToken!, typeArguments!, argumentList)
+                    : new CallExpression(expression, typeArguments, argumentList);
                 expression = FinishNode(callExpr, pos);
                 continue;
             }
@@ -6022,7 +6328,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             // A type argument list followed by `<` never makes sense, and a type argument list followed
             // by `>` is ambiguous with a (re-scanned) `>>` operator, so we disqualify both. Also, in
             // this context, `+` and `-` are unary operators, not binary operators.
-            SyntaxKind.LessThanToken or SyntaxKind.GreaterThanToken or SyntaxKind.PlusToken or SyntaxKind.MinusToken => false,
+            SyntaxKind.LessThanToken or
+                SyntaxKind.GreaterThanToken or
+                SyntaxKind.PlusToken or
+                SyntaxKind.MinusToken => false,
             // We favor the type argument list interpretation when it is immediately followed by
             // a line break, a binary operator, or something that can't start an expression.
             _ => _scanner.HasPrecedingLineBreak() || IsBinaryOperator() || !IsStartOfExpression(),
@@ -6040,25 +6349,32 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 {
                     ReScanTemplateToken(isTaggedTemplate: false);
                 }
+
                 goto literalsLabel;
+
             // falls through
             case SyntaxKind.NumericLiteral:
             case SyntaxKind.BigIntLiteral:
             case SyntaxKind.StringLiteral:
             literalsLabel:
                 return ParseLiteralNode<ILiteralExpression>();
+
             case SyntaxKind.ThisKeyword:
             case SyntaxKind.SuperKeyword:
             case SyntaxKind.NullKeyword:
             case SyntaxKind.TrueKeyword:
             case SyntaxKind.FalseKeyword:
                 return ParseTokenNode<PrimaryExpressionToken>();
+
             case SyntaxKind.OpenParenToken:
                 return ParseParenthesizedExpression();
+
             case SyntaxKind.OpenBracketToken:
                 return ParseArrayLiteralExpression();
+
             case SyntaxKind.OpenBraceToken:
                 return ParseObjectLiteralExpression();
+
             case SyntaxKind.AsyncKeyword:
                 // Async arrow functions are parsed earlier in ParseAssignmentExpressionOrHigher.
                 // If we encounter `async [no LineTerminator here] function` then this is an async
@@ -6069,23 +6385,31 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 }
 
                 return ParseFunctionExpression();
+
             case SyntaxKind.AtToken:
                 return ParseDecoratedExpression();
+
             case SyntaxKind.ClassKeyword:
                 return ParseClassExpression();
+
             case SyntaxKind.FunctionKeyword:
                 return ParseFunctionExpression();
+
             case SyntaxKind.NewKeyword:
                 return ParseNewExpressionOrNewDotTarget();
+
             case SyntaxKind.SlashToken:
             case SyntaxKind.SlashEqualsToken:
                 if (ReScanSlashToken() == SyntaxKind.RegularExpressionLiteral)
                 {
                     return ParseLiteralNode<ILiteralExpression>();
                 }
+
                 break;
+
             case SyntaxKind.TemplateHead:
                 return ParseTemplateExpression(isTaggedTemplate: false);
+
             case SyntaxKind.PrivateIdentifier:
                 return ParsePrivateIdentifier();
         }
@@ -6186,7 +6510,14 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         if (asteriskToken != null || Token() == SyntaxKind.OpenParenToken || Token() == SyntaxKind.LessThanToken)
         {
-            return ParseMethodDeclaration(pos, hasJSDoc, modifiers, asteriskToken!, name, questionToken!, exclamationToken!);
+            return ParseMethodDeclaration(
+                pos,
+                hasJSDoc,
+                modifiers,
+                asteriskToken!,
+                name,
+                questionToken!,
+                exclamationToken!);
         }
 
         // check if it is short-hand property assignment or normal property assignment
@@ -6199,7 +6530,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         if (isShorthandPropertyAssignment)
         {
             var equalsToken = ParseOptionalToken<EqualsToken>(SyntaxKind.EqualsToken);
-            var objectAssignmentInitializer = equalsToken != null ? AllowInAnd(() => ParseAssignmentExpressionOrHigher(allowReturnTypeInArrowFunction: true)) : null;
+            var objectAssignmentInitializer = equalsToken != null
+                ? AllowInAnd(() => ParseAssignmentExpressionOrHigher(allowReturnTypeInArrowFunction: true))
+                : null;
             node = new ShorthandPropertyAssignment((name as Identifier)!, objectAssignmentInitializer)
             {
                 // Save equals token for error reporting.
@@ -6264,7 +6597,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         ParseExpected(SyntaxKind.FunctionKeyword);
         var asteriskToken = ParseOptionalToken<AsteriskToken>(SyntaxKind.AsteriskToken);
         var isGenerator = asteriskToken != null ? SignatureFlags.Yield : SignatureFlags.None;
-        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true ? SignatureFlags.Await : SignatureFlags.None;
+        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true
+            ? SignatureFlags.Await
+            : SignatureFlags.None;
         var name = isGenerator != 0 && isAsync != 0 ? DoInYieldAndAwaitContext(ParseOptionalBindingIdentifier) :
             isGenerator != 0 ? DoInYieldContext(ParseOptionalBindingIdentifier) :
             isAsync != 0 ? DoInAwaitContext(ParseOptionalBindingIdentifier) :
@@ -6350,7 +6685,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             var result = WithJSDoc(FinishNode(new Block(statements, multiLine), pos), hasJSDoc);
             if (Token() == SyntaxKind.EqualsToken)
             {
-                ParseErrorAtCurrentToken(Diagnostics._declarationOrStatementExpectedThisFollowsABlockOfStatementsSoIfYouIntendedToWriteADestructuringAssignmentYouMightNeedToWrapTheWholeAssignmentInParentheses);
+                ParseErrorAtCurrentToken(
+                    Diagnostics
+                        ._declarationOrStatementExpectedThisFollowsABlockOfStatementsSoIfYouIntendedToWriteADestructuringAssignmentYouMightNeedToWrapTheWholeAssignmentInParentheses);
                 NextToken();
             }
 
@@ -6458,10 +6795,6 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(new DoStatement(statement, expression), pos), hasJSDoc);
     }
 
-
-
-
-
     private WhileStatement ParseWhileStatement()
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
@@ -6482,10 +6815,6 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(new WhileStatement(expression, statement), pos), hasJSDoc);
     }
 
-
-
-
-
     private IterationStatement ParseForOrForInOrForOfStatement()
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
@@ -6499,10 +6828,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         IForInitializer? initializer = null;
         if (Token() != SyntaxKind.SemicolonToken)
         {
-            if (Token() == SyntaxKind.VarKeyword || Token() == SyntaxKind.LetKeyword || Token() == SyntaxKind.ConstKeyword ||
-                Token() == SyntaxKind.UsingKeyword && LookAhead(NextTokenIsBindingIdentifierOrStartOfDestructuringOnSameLineDisallowOfTrue) ||
+            if (Token() == SyntaxKind.VarKeyword ||
+                Token() == SyntaxKind.LetKeyword ||
+                Token() == SyntaxKind.ConstKeyword ||
+                Token() == SyntaxKind.UsingKeyword &&
+                LookAhead(NextTokenIsBindingIdentifierOrStartOfDestructuringOnSameLineDisallowOfTrue) ||
                 // this one is meant to allow of
-                Token() == SyntaxKind.AwaitKeyword && LookAhead(NextTokenIsUsingKeywordThenBindingIdentifierOrStartOfObjectDestructuringOnSameLineDisallowOfFalse))
+                Token() == SyntaxKind.AwaitKeyword &&
+                LookAhead(
+                    NextTokenIsUsingKeywordThenBindingIdentifierOrStartOfObjectDestructuringOnSameLineDisallowOfFalse))
             {
                 initializer = ParseVariableDeclarationList(inForStatementInitializer: true);
             }
@@ -6682,7 +7016,6 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(new ThrowStatement(expression), pos), hasJSDoc);
     }
 
-
     // TODO: Review for error recovery
     private TryStatement ParseTryStatement()
     {
@@ -6801,8 +7134,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         NextToken();
 
-        return (TokenIsIdentifierOrKeyword(Token()) || Token() == SyntaxKind.NumericLiteral
-            || Token() == SyntaxKind.BigIntLiteral || Token() == SyntaxKind.StringLiteral) &&
+        return (TokenIsIdentifierOrKeyword(Token()) ||
+                Token() == SyntaxKind.NumericLiteral ||
+                Token() == SyntaxKind.BigIntLiteral ||
+                Token() == SyntaxKind.StringLiteral) &&
             !_scanner.HasPrecedingLineBreak();
     }
 
@@ -6819,8 +7154,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 case SyntaxKind.ClassKeyword:
                 case SyntaxKind.EnumKeyword:
                     return true;
+
                 case SyntaxKind.UsingKeyword:
                     return IsUsingDeclaration();
+
                 case SyntaxKind.AwaitKeyword:
                     return IsAwaitUsingDeclaration();
 
@@ -6848,9 +7185,11 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 case SyntaxKind.InterfaceKeyword:
                 case SyntaxKind.TypeKeyword:
                     return NextTokenIsIdentifierOnSameLine();
+
                 case SyntaxKind.ModuleKeyword:
                 case SyntaxKind.NamespaceKeyword:
                     return NextTokenIsIdentifierOrStringLiteralOnSameLine();
+
                 case SyntaxKind.AbstractKeyword:
                 case SyntaxKind.AccessorKeyword:
                 case SyntaxKind.AsyncKeyword:
@@ -6866,36 +7205,48 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                     {
                         return false;
                     }
+
                     if (previousToken == SyntaxKind.DeclareKeyword && Token() == SyntaxKind.TypeKeyword)
                     {
                         // If we see 'declare type', then commit to parsing a type alias. ParseTypeAliasDeclaration will
                         // report Line_break_not_permitted_here if needed.
                         return true;
                     }
+
                     continue;
 
                 case SyntaxKind.GlobalKeyword:
                     NextToken();
-                    return Token() == SyntaxKind.OpenBraceToken || Token() == SyntaxKind.Identifier || Token() == SyntaxKind.ExportKeyword;
+                    return Token() == SyntaxKind.OpenBraceToken ||
+                        Token() == SyntaxKind.Identifier ||
+                        Token() == SyntaxKind.ExportKeyword;
 
                 case SyntaxKind.ImportKeyword:
                     NextToken();
-                    return Token() == SyntaxKind.StringLiteral || Token() == SyntaxKind.AsteriskToken ||
-                        Token() == SyntaxKind.OpenBraceToken || TokenIsIdentifierOrKeyword(Token());
+                    return Token() == SyntaxKind.StringLiteral ||
+                        Token() == SyntaxKind.AsteriskToken ||
+                        Token() == SyntaxKind.OpenBraceToken ||
+                        TokenIsIdentifierOrKeyword(Token());
+
                 case SyntaxKind.ExportKeyword:
                     var currentToken = NextToken();
                     if (currentToken == SyntaxKind.TypeKeyword)
                     {
                         currentToken = LookAhead(NextToken);
                     }
+
                     if (
-                        currentToken == SyntaxKind.EqualsToken || currentToken == SyntaxKind.AsteriskToken ||
-                        currentToken == SyntaxKind.OpenBraceToken || currentToken == SyntaxKind.DefaultKeyword ||
-                        currentToken == SyntaxKind.AsKeyword || currentToken == SyntaxKind.AtToken
+                        currentToken == SyntaxKind.EqualsToken ||
+                        currentToken == SyntaxKind.AsteriskToken ||
+                        currentToken == SyntaxKind.OpenBraceToken ||
+                        currentToken == SyntaxKind.DefaultKeyword ||
+                        currentToken == SyntaxKind.AsKeyword ||
+                        currentToken == SyntaxKind.AtToken
                     )
                     {
                         return true;
                     }
+
                     continue;
 
                 case SyntaxKind.StaticKeyword:
@@ -6917,25 +7268,46 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     {
         return Token() switch
         {
-            SyntaxKind.AtToken or SyntaxKind.SemicolonToken or SyntaxKind.OpenBraceToken
-                or SyntaxKind.VarKeyword or SyntaxKind.LetKeyword or SyntaxKind.UsingKeyword
-                or SyntaxKind.FunctionKeyword or SyntaxKind.ClassKeyword
-                or SyntaxKind.EnumKeyword or SyntaxKind.IfKeyword or SyntaxKind.DoKeyword
-                or SyntaxKind.WhileKeyword or SyntaxKind.ForKeyword or SyntaxKind.ContinueKeyword
-                or SyntaxKind.BreakKeyword or SyntaxKind.ReturnKeyword
-                or SyntaxKind.WithKeyword or SyntaxKind.SwitchKeyword or SyntaxKind.ThrowKeyword
-                or SyntaxKind.TryKeyword or SyntaxKind.DebuggerKeyword or SyntaxKind.CatchKeyword
-                or SyntaxKind.FinallyKeyword => true,
+            SyntaxKind.AtToken or
+                SyntaxKind.SemicolonToken or
+                SyntaxKind.OpenBraceToken or
+                SyntaxKind.VarKeyword or
+                SyntaxKind.LetKeyword or
+                SyntaxKind.UsingKeyword or
+                SyntaxKind.FunctionKeyword or
+                SyntaxKind.ClassKeyword or
+                SyntaxKind.EnumKeyword or
+                SyntaxKind.IfKeyword or
+                SyntaxKind.DoKeyword or
+                SyntaxKind.WhileKeyword or
+                SyntaxKind.ForKeyword or
+                SyntaxKind.ContinueKeyword or
+                SyntaxKind.BreakKeyword or
+                SyntaxKind.ReturnKeyword or
+                SyntaxKind.WithKeyword or
+                SyntaxKind.SwitchKeyword or
+                SyntaxKind.ThrowKeyword or
+                SyntaxKind.TryKeyword or
+                SyntaxKind.DebuggerKeyword or
+                SyntaxKind.CatchKeyword or
+                SyntaxKind.FinallyKeyword => true,
             // When these don't start a declaration, they're an identifier in an expression statement
             SyntaxKind.ImportKeyword => IsStartOfDeclaration() || LookAhead(NextTokenIsOpenParenOrLessThanOrDot),
             SyntaxKind.ConstKeyword or SyntaxKind.ExportKeyword => IsStartOfDeclaration(),
-            SyntaxKind.AsyncKeyword or SyntaxKind.DeclareKeyword or SyntaxKind.InterfaceKeyword
-                or SyntaxKind.ModuleKeyword or SyntaxKind.NamespaceKeyword or SyntaxKind.TypeKeyword
-                or SyntaxKind.GlobalKeyword => true,
+            SyntaxKind.AsyncKeyword or
+                SyntaxKind.DeclareKeyword or
+                SyntaxKind.InterfaceKeyword or
+                SyntaxKind.ModuleKeyword or
+                SyntaxKind.NamespaceKeyword or
+                SyntaxKind.TypeKeyword or
+                SyntaxKind.GlobalKeyword => true,
             // When these don't start a declaration, they may be the start of a class member if an identifier
-            SyntaxKind.AccessorKeyword or SyntaxKind.PublicKeyword
-                or SyntaxKind.PrivateKeyword or SyntaxKind.ProtectedKeyword
-                or SyntaxKind.StaticKeyword or SyntaxKind.ReadonlyKeyword =>
+            SyntaxKind.AccessorKeyword or
+                SyntaxKind.PublicKeyword or
+                SyntaxKind.PrivateKeyword or
+                SyntaxKind.ProtectedKeyword or
+                SyntaxKind.StaticKeyword or
+                SyntaxKind.ReadonlyKeyword =>
                 IsStartOfDeclaration() || !LookAhead(NextTokenIsIdentifierOrKeywordOnSameLine),
             // immediately follows. Otherwise they're an identifier in an expression statement.
             _ => IsStartOfExpression(),
@@ -7005,7 +7377,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         // 'await using' always starts a lexical declaration if followed by an identifier. We also eagerly parse
         // |ObjectBindingPattern| so that we can report a grammar error during check. We don't parse out
         // |ArrayBindingPattern| since it potentially conflicts with element access (i.e., `await using[x]`).
-        return LookAhead(NextTokenIsUsingKeywordThenBindingIdentifierOrStartOfObjectDestructuringOnSameLineDisallowOfFalse);
+        return LookAhead(
+            NextTokenIsUsingKeywordThenBindingIdentifierOrStartOfObjectDestructuringOnSameLineDisallowOfFalse);
     }
 
     private IStatement ParseStatement()
@@ -7016,62 +7389,86 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         {
             case SyntaxKind.SemicolonToken:
                 return ParseEmptyStatement();
+
             case SyntaxKind.OpenBraceToken:
                 return ParseBlock(ignoreMissingOpenBrace: false);
+
             case SyntaxKind.VarKeyword:
                 return ParseVariableStatement(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
+
             case SyntaxKind.LetKeyword:
                 if (IsLetDeclaration())
                 {
                     return ParseVariableStatement(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
                 }
+
                 break;
+
             case SyntaxKind.AwaitKeyword:
                 if (IsAwaitUsingDeclaration())
                 {
                     return ParseVariableStatement(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
                 }
+
                 break;
+
             case SyntaxKind.UsingKeyword:
                 if (IsUsingDeclaration())
                 {
                     return ParseVariableStatement(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
                 }
+
                 break;
+
             case SyntaxKind.FunctionKeyword:
                 return ParseFunctionDeclaration(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
+
             case SyntaxKind.ClassKeyword:
                 return ParseClassDeclaration(GetNodePos(), HasPrecedingJSDocComment(), modifiers: null!);
+
             case SyntaxKind.IfKeyword:
                 return ParseIfStatement();
+
             case SyntaxKind.DoKeyword:
                 return ParseDoStatement();
+
             case SyntaxKind.WhileKeyword:
                 return ParseWhileStatement();
+
             case SyntaxKind.ForKeyword:
                 return ParseForOrForInOrForOfStatement();
+
             case SyntaxKind.ContinueKeyword:
                 return ParseBreakOrContinueStatement(SyntaxKind.ContinueStatement);
+
             case SyntaxKind.BreakKeyword:
                 return ParseBreakOrContinueStatement(SyntaxKind.BreakStatement);
+
             case SyntaxKind.ReturnKeyword:
                 return ParseReturnStatement();
+
             case SyntaxKind.WithKeyword:
                 return ParseWithStatement();
+
             case SyntaxKind.SwitchKeyword:
                 return ParseSwitchStatement();
+
             case SyntaxKind.ThrowKeyword:
                 return ParseThrowStatement();
+
             case SyntaxKind.TryKeyword:
             // Include 'catch' and 'finally' for error recovery.
             // falls through
             case SyntaxKind.CatchKeyword:
             case SyntaxKind.FinallyKeyword:
                 return ParseTryStatement();
+
             case SyntaxKind.DebuggerKeyword:
                 return ParseDebuggerStatement();
+
             case SyntaxKind.AtToken:
                 return ParseDeclaration();
+
             case SyntaxKind.AsyncKeyword:
             case SyntaxKind.InterfaceKeyword:
             case SyntaxKind.TypeKeyword:
@@ -7094,6 +7491,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 {
                     return ParseDeclaration();
                 }
+
                 break;
         }
 
@@ -7154,7 +7552,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             });
     }
 
-    private IStatement ParseDeclarationWorker(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiersIn)
+    private IStatement ParseDeclarationWorker(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiersIn)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -7166,30 +7567,42 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             case SyntaxKind.UsingKeyword:
             case SyntaxKind.AwaitKeyword:
                 return ParseVariableStatement(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.FunctionKeyword:
                 return ParseFunctionDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.ClassKeyword:
                 return ParseClassDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.InterfaceKeyword:
                 return ParseInterfaceDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.TypeKeyword:
                 return ParseTypeAliasDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.EnumKeyword:
                 return ParseEnumDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.GlobalKeyword:
             case SyntaxKind.ModuleKeyword:
             case SyntaxKind.NamespaceKeyword:
                 return ParseModuleDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.ImportKeyword:
                 return ParseImportDeclarationOrImportEqualsDeclaration(pos, hasJSDoc, modifiersIn);
+
             case SyntaxKind.ExportKeyword:
                 NextToken();
                 return Token() switch
                 {
-                    SyntaxKind.DefaultKeyword or SyntaxKind.EqualsToken => ParseExportAssignment(pos, hasJSDoc, modifiersIn),
+                    SyntaxKind.DefaultKeyword or SyntaxKind.EqualsToken => ParseExportAssignment(
+                        pos,
+                        hasJSDoc,
+                        modifiersIn),
                     SyntaxKind.AsKeyword => ParseNamespaceExportDeclaration(pos, hasJSDoc, modifiersIn),
                     _ => ParseExportDeclaration(pos, hasJSDoc, modifiersIn),
                 };
+
             default:
                 if (modifiersIn != null)
                 {
@@ -7204,6 +7617,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
                     return missing;
                 }
+
                 return null!; // TODO: GH#18217
         }
     }
@@ -7314,7 +7728,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         var pos = GetNodePos();
         ParseExpected(SyntaxKind.OpenBracketToken);
-        var elements = AllowInAnd(() => ParseDelimitedList(ParsingContext.ArrayBindingElements, ParseArrayBindingElement));
+        var elements = AllowInAnd(() => ParseDelimitedList(
+            ParsingContext.ArrayBindingElements,
+            ParseArrayBindingElement));
         ParseExpected(SyntaxKind.CloseBracketToken);
 
         return FinishNode(new ArrayBindingPattern(elements!), pos);
@@ -7322,10 +7738,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
     private bool IsBindingIdentifierOrPrivateIdentifierOrPattern()
     {
-        return Token() == SyntaxKind.OpenBraceToken
-            || Token() == SyntaxKind.OpenBracketToken
-            || Token() == SyntaxKind.PrivateIdentifier
-            || IsBindingIdentifier();
+        return Token() == SyntaxKind.OpenBraceToken ||
+            Token() == SyntaxKind.OpenBracketToken ||
+            Token() == SyntaxKind.PrivateIdentifier ||
+            IsBindingIdentifier();
     }
 
     private IBindingName ParseIdentifierOrPattern(DiagnosticMessage? privateIdentifierDiagnosticMessage = null)
@@ -7368,8 +7784,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var name = ParseIdentifierOrPattern(Diagnostics._privateIdentifiersAreNotAllowedInVariableDeclarations);
         ExclamationToken? exclamationToken = null;
         if (
-            allowExclamation && name.Kind == SyntaxKind.Identifier &&
-            Token() == SyntaxKind.ExclamationToken && !_scanner.HasPrecedingLineBreak()
+            allowExclamation &&
+            name.Kind == SyntaxKind.Identifier &&
+            Token() == SyntaxKind.ExclamationToken &&
+            !_scanner.HasPrecedingLineBreak()
         )
         {
             exclamationToken = ParseTokenNode<ExclamationToken>();
@@ -7393,20 +7811,25 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         {
             case SyntaxKind.VarKeyword:
                 break;
+
             case SyntaxKind.LetKeyword:
                 flags |= NodeFlags.Let;
                 break;
+
             case SyntaxKind.ConstKeyword:
                 flags |= NodeFlags.Const;
                 break;
+
             case SyntaxKind.UsingKeyword:
                 flags |= NodeFlags.Using;
                 break;
+
             case SyntaxKind.AwaitKeyword:
                 Debug.Assert(IsAwaitUsingDeclaration());
                 flags |= NodeFlags.AwaitUsing;
                 NextToken();
                 break;
+
             default:
                 throw Debug.Fail($"Unknown syntax kind in ParseVariableDeclarationList: {Token()}");
         }
@@ -7434,9 +7857,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
             declarations = ParseDelimitedList<VariableDeclaration>(
                 ParsingContext.VariableDeclarations,
-                (inForStatementInitializer ? ParseVariableDeclarationDisallowExclamation
-                    : ParseVariableDeclarationAllowExclamation)
-            );
+                (inForStatementInitializer
+                    ? ParseVariableDeclarationDisallowExclamation
+                    : ParseVariableDeclarationAllowExclamation));
 
             SetDisallowInContext(savedDisallowIn);
         }
@@ -7449,8 +7872,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return NextTokenIsIdentifier() && NextToken() == SyntaxKind.CloseParenToken;
     }
 
-
-    private VariableStatement ParseVariableStatement(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private VariableStatement ParseVariableStatement(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -7461,7 +7886,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private FunctionDeclaration ParseFunctionDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private FunctionDeclaration ParseFunctionDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -7470,7 +7898,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         ParseExpected(SyntaxKind.FunctionKeyword);
         var asteriskToken = ParseOptionalToken<AsteriskToken>(SyntaxKind.AsteriskToken);
         // We don't parse the name here in await context, instead we will report a grammar error in the checker.
-        var name = (modifierFlags & ModifierFlags.Default) != 0 ? ParseOptionalBindingIdentifier() : ParseBindingIdentifier();
+        var name = (modifierFlags & ModifierFlags.Default) != 0
+            ? ParseOptionalBindingIdentifier()
+            : ParseBindingIdentifier();
         var isGenerator = asteriskToken != null ? SignatureFlags.Yield : SignatureFlags.None;
         var isAsync = (modifierFlags & ModifierFlags.Async) != 0 ? SignatureFlags.Await : SignatureFlags.None;
         var typeParameters = ParseTypeParameters();
@@ -7499,12 +7929,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         if (Token() == SyntaxKind.StringLiteral && LookAhead(NextToken) == SyntaxKind.OpenParenToken)
         {
-            return new(TryParse(() =>
-            {
-                var literalNode = ParseLiteralNode<ILiteralExpression>();
+            return new(
+                TryParse(() =>
+                {
+                    var literalNode = ParseLiteralNode<ILiteralExpression>();
 
-                return literalNode.Text == "constructor" ? literalNode : null;
-            })!);
+                    return literalNode.Text == "constructor" ? literalNode : null;
+                })!);
         }
 
         return default;
@@ -7551,7 +7982,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
         var isGenerator = asteriskToken != null ? SignatureFlags.Yield : SignatureFlags.None;
-        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true ? SignatureFlags.Await : SignatureFlags.None;
+        var isAsync = modifiers?.Any(x => x.Kind == SyntaxKind.AsyncKeyword) == true
+            ? SignatureFlags.Await
+            : SignatureFlags.None;
         var typeParameters = ParseTypeParameters();
         var parameters = ParseParameters(isGenerator | isAsync);
         var type = ParseReturnType(SyntaxKind.ColonToken, isType: false);
@@ -7564,8 +7997,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             typeParameters!,
             parameters,
             type,
-            body
-        )
+            body)
         {
             // An exclamation token on a method is invalid syntax and will be handled by the grammar checker
             ExclamationToken = exclamationToken
@@ -7584,7 +8016,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
         var exclamationToken = questionToken == null && !_scanner.HasPrecedingLineBreak()
-            ? ParseOptionalToken<ExclamationToken>(SyntaxKind.ExclamationToken) : null;
+            ? ParseOptionalToken<ExclamationToken>(SyntaxKind.ExclamationToken)
+            : null;
         var type = ParseTypeAnnotation();
         var initializer = DoOutsideOfContext(
             NodeFlags.YieldContext | NodeFlags.AwaitContext | NodeFlags.DisallowInContext,
@@ -7595,13 +8028,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             name,
             (INode?)questionToken ?? exclamationToken,
             type,
-            initializer
-        );
+            initializer);
 
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private IClassElement ParsePropertyOrMethodDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private IClassElement ParsePropertyOrMethodDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -7713,11 +8148,16 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             return Token() switch
             {
                 SyntaxKind.OpenParenToken // Method declaration
-                    or SyntaxKind.LessThanToken // Generic Method declaration
-                    or SyntaxKind.ExclamationToken // Non-null assertion on property name
-                    or SyntaxKind.ColonToken // Type Annotation for declaration
-                    or SyntaxKind.EqualsToken // Initializer for declaration
-                    or SyntaxKind.QuestionToken => true, // Not valid, but permitted so that it gets caught later on.
+                    or
+                    SyntaxKind.LessThanToken // Generic Method declaration
+                    or
+                    SyntaxKind.ExclamationToken // Non-null assertion on property name
+                    or
+                    SyntaxKind.ColonToken // Type Annotation for declaration
+                    or
+                    SyntaxKind.EqualsToken // Initializer for declaration
+                    or
+                    SyntaxKind.QuestionToken => true, // Not valid, but permitted so that it gets caught later on.
                 _ =>
                     // Covers
                     //  - Semicolons     (declaration termination)
@@ -7813,7 +8253,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
                 return null!;
             }
         }
-        else if (stopOnStartOfClassStaticBlock && Token() == SyntaxKind.StaticKeyword && LookAhead(NextTokenIsOpenBrace))
+        else if (stopOnStartOfClassStaticBlock &&
+                 Token() == SyntaxKind.StaticKeyword &&
+                 LookAhead(NextTokenIsOpenBrace))
         {
             return null!;
         }
@@ -7833,12 +8275,12 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     }
 
     /*
-         * There are situations in which a modifier like 'const' will appear unexpectedly, such as on a class member.
-         * In those situations, if we are entirely sure that 'const' is not valid on its own (such as when ASI takes effect
-         * and turns it into a standalone declaration), then it is better to parse it and report an error later.
-         *
-         * In such situations, 'permitConstAsModifier' should be set to true.
-         */
+     * There are situations in which a modifier like 'const' will appear unexpectedly, such as on a class member.
+     * In those situations, if we are entirely sure that 'const' is not valid on its own (such as when ASI takes effect
+     * and turns it into a standalone declaration), then it is better to parse it and report an error later.
+     *
+     * In such situations, 'permitConstAsModifier' should be set to true.
+     */
     private NodeArray<IModifierLike> ParseModifiers(
         bool allowDecorators,
         bool permitConstAsModifier = false,
@@ -7870,9 +8312,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         // parse leading modifiers
         while ((modifier = TryParseModifier(
-            hasSeenStaticModifier,
-            permitConstAsModifier,
-            stopOnStartOfClassStaticBlock)) != null)
+                   hasSeenStaticModifier,
+                   permitConstAsModifier,
+                   stopOnStartOfClassStaticBlock)) !=
+               null)
         {
             if (modifier.Kind == SyntaxKind.StaticKeyword)
             {
@@ -7899,9 +8342,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         if (hasTrailingDecorator)
         {
             while ((modifier = TryParseModifier(
-                hasSeenStaticModifier,
-                permitConstAsModifier,
-                stopOnStartOfClassStaticBlock)) != null)
+                       hasSeenStaticModifier,
+                       permitConstAsModifier,
+                       stopOnStartOfClassStaticBlock)) !=
+                   null)
             {
                 if (modifier.Kind == SyntaxKind.StaticKeyword)
                 {
@@ -8032,7 +8476,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         var modifiers = ParseModifiers(allowDecorators: true);
         if (Token() == SyntaxKind.ClassKeyword)
         {
-            return (ParseClassDeclarationOrExpression(pos, hasJSDoc, modifiers, SyntaxKind.ClassExpression) as ClassExpression)!;
+            return (ParseClassDeclarationOrExpression(pos, hasJSDoc, modifiers, SyntaxKind.ClassExpression) as
+                ClassExpression)!;
         }
 
         var missing = CreateMissingNode<MissingDeclaration>(
@@ -8056,11 +8501,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             SyntaxKind.ClassExpression) as ClassExpression)!;
     }
 
-    private ClassDeclaration ParseClassDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private ClassDeclaration ParseClassDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
-        return (ParseClassDeclarationOrExpression(pos, hasJSDoc, modifiers, SyntaxKind.ClassDeclaration) as ClassDeclaration)!;
+        return (ParseClassDeclarationOrExpression(pos, hasJSDoc, modifiers, SyntaxKind.ClassDeclaration) as
+            ClassDeclaration)!;
     }
 
     private IClassLikeDeclaration ParseClassDeclarationOrExpression(
@@ -8144,7 +8593,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
         var pos = GetNodePos();
         var tok = Token();
-        Debug.Assert(tok == SyntaxKind.ExtendsKeyword || tok == SyntaxKind.ImplementsKeyword); // isListElement() should ensure this.
+        Debug.Assert(
+            tok == SyntaxKind.ExtendsKeyword ||
+            tok == SyntaxKind.ImplementsKeyword); // isListElement() should ensure this.
         NextToken();
         var types = ParseDelimitedList(ParsingContext.HeritageClauseElement, ParseExpressionWithTypeArguments);
 
@@ -8169,12 +8620,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
     private NodeArray<ITypeNode> TryParseTypeArguments()
     {
-        return Token() == SyntaxKind.LessThanToken ?
-            ParseBracketedList(
+        return Token() == SyntaxKind.LessThanToken
+            ? ParseBracketedList(
                 ParsingContext.TypeArguments,
                 ParseType,
                 SyntaxKind.LessThanToken,
-                SyntaxKind.GreaterThanToken) : null!;
+                SyntaxKind.GreaterThanToken)
+            : null!;
     }
 
     private bool IsHeritageClause()
@@ -8189,7 +8641,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return ParseList(ParsingContext.ClassMembers, ParseClassElement);
     }
 
-    private InterfaceDeclaration ParseInterfaceDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private InterfaceDeclaration ParseInterfaceDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -8203,7 +8658,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private TypeAliasDeclaration ParseTypeAliasDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private TypeAliasDeclaration ParseTypeAliasDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -8239,7 +8697,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(new EnumMember(name, initializer), pos), hasJSDoc);
     }
 
-    private EnumDeclaration ParseEnumDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private EnumDeclaration ParseEnumDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -8248,7 +8709,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         NodeArray<EnumMember>? members;
         if (ParseExpected(SyntaxKind.OpenBraceToken))
         {
-            members = DoOutsideOfYieldAndAwaitContext(() => ParseDelimitedList(ParsingContext.EnumMembers, ParseEnumMember));
+            members = DoOutsideOfYieldAndAwaitContext(() => ParseDelimitedList(
+                ParsingContext.EnumMembers,
+                ParseEnumMember));
             ParseExpected(SyntaxKind.CloseBraceToken);
         }
         else
@@ -8339,7 +8802,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private ModuleDeclaration ParseModuleDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiersIn)
+    private ModuleDeclaration ParseModuleDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiersIn)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -8367,8 +8833,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
     private bool IsExternalModuleReference()
     {
-        return Token() == SyntaxKind.RequireKeyword &&
-            LookAhead(NextTokenIsOpenParen);
+        return Token() == SyntaxKind.RequireKeyword && LookAhead(NextTokenIsOpenParen);
     }
 
     private bool NextTokenIsOpenParen()
@@ -8463,7 +8928,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         if (identifier != null || // import id
             Token() == SyntaxKind.AsteriskToken || // import *
             Token() == SyntaxKind.OpenBraceToken // import {
-        )
+           )
         {
             importClause = ParseImportClause(identifier!, pos, isTypeOnly, skipJsDocLeadingAsterisks);
             ParseExpected(SyntaxKind.FromKeyword);
@@ -8475,8 +8940,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
     private ImportAttributes TryParseImportAttributes()
     {
         var currentToken = Token();
-        if ((currentToken == SyntaxKind.WithKeyword || currentToken == SyntaxKind.AssertKeyword)
-            && !_scanner.HasPrecedingLineBreak())
+        if ((currentToken == SyntaxKind.WithKeyword || currentToken == SyntaxKind.AssertKeyword) &&
+            !_scanner.HasPrecedingLineBreak())
         {
             return ParseImportAttributes(currentToken);
         }
@@ -8489,7 +8954,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
         var pos = GetNodePos();
-        IDeclarationName name = TokenIsIdentifierOrKeyword(Token()) ? ParseIdentifierName()
+        IDeclarationName name = TokenIsIdentifierOrKeyword(Token())
+            ? ParseIdentifierName()
             : ParseLiteralLikeNode<StringLiteral>(SyntaxKind.StringLiteral);
         ParseExpected(SyntaxKind.ColonToken);
         var value = ParseAssignmentExpressionOrHigher(allowReturnTypeInArrowFunction: true);
@@ -8574,15 +9040,15 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         // If there was no default import or if there is comma token after default import
         // parse namespace or named imports
         INamedImportBindings? namedBindings = null;
-        if (identifier == null ||
-            ParseOptional(SyntaxKind.CommaToken))
+        if (identifier == null || ParseOptional(SyntaxKind.CommaToken))
         {
             if (skipJsDocLeadingAsterisks)
             {
                 _scanner.SetSkipJsDocLeadingAsterisks(true);
             }
 
-            namedBindings = Token() == SyntaxKind.AsteriskToken ? ParseNamespaceImport()
+            namedBindings = Token() == SyntaxKind.AsteriskToken
+                ? ParseNamespaceImport()
                 : (INamedImportBindings)ParseNamedImportsOrExports(SyntaxKind.NamedImports);
             if (skipJsDocLeadingAsterisks)
             {
@@ -8650,8 +9116,7 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
 
     private bool CanParseModuleExportName()
     {
-        return TokenIsIdentifierOrKeyword(Token()) ||
-            Token() == SyntaxKind.StringLiteral;
+        return TokenIsIdentifierOrKeyword(Token()) || Token() == SyntaxKind.StringLiteral;
     }
 
     private IModuleExportName ParseModuleExportName(Func<Identifier> parseName)
@@ -8676,16 +9141,18 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         //  ImportSpecifier
         //  ImportsList, ImportSpecifier
         INamedImportsOrExports node = kind == SyntaxKind.NamedImports
-            ? new NamedImports(ParseBracketedList(
-                ParsingContext.ImportOrExportSpecifiers,
-                ParseImportSpecifier,
-                SyntaxKind.OpenBraceToken,
-                SyntaxKind.CloseBraceToken))
-            : new NamedExports(ParseBracketedList(
-                ParsingContext.ImportOrExportSpecifiers,
-                ParseExportSpecifier,
-                SyntaxKind.OpenBraceToken,
-                SyntaxKind.CloseBraceToken));
+            ? new NamedImports(
+                ParseBracketedList(
+                    ParsingContext.ImportOrExportSpecifiers,
+                    ParseImportSpecifier,
+                    SyntaxKind.OpenBraceToken,
+                    SyntaxKind.CloseBraceToken))
+            : new NamedExports(
+                ParseBracketedList(
+                    ParsingContext.ImportOrExportSpecifiers,
+                    ParseExportSpecifier,
+                    SyntaxKind.OpenBraceToken,
+                    SyntaxKind.CloseBraceToken));
 
         return FinishNode(node, pos);
     }
@@ -8791,8 +9258,13 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             if (name.Kind != SyntaxKind.Identifier)
             {
                 // ImportSpecifier casts "name" to Identifier below, so make sure it's an identifier
-                ParseErrorAt(SkipTrivia(_sourceText!, name.Pos ?? 0) ?? 0, name.End ?? 0, Diagnostics._identifierExpected);
-                var missingNode = CreateMissingNode<Identifier>(SyntaxKind.Identifier, /*reportAtCurrentPosition*/ false);
+                ParseErrorAt(
+                    SkipTrivia(_sourceText!, name.Pos ?? 0) ?? 0,
+                    name.End ?? 0,
+                    Diagnostics._identifierExpected);
+                var missingNode = CreateMissingNode<Identifier>(
+                    SyntaxKind.Identifier, /*reportAtCurrentPosition*/
+                    false);
                 SetTextRangePosEnd(missingNode, name.Pos ?? 0, name.Pos ?? 0);
                 name = missingNode;
             }
@@ -8825,7 +9297,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return FinishNode(new NamespaceExport(ParseModuleExportName(() => ParseIdentifierName())), pos);
     }
 
-    private ExportDeclaration ParseExportDeclaration(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private ExportDeclaration ParseExportDeclaration(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 
@@ -8852,8 +9327,8 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
             // It is not uncommon to accidentally omit the 'from' keyword. Additionally, in editing scenarios,
             // the 'from' keyword can be parsed as a named export when the export clause is unterminated (i.e. `export { from "moduleName";`)
             // If we don't have a 'from' keyword, see if we have a string literal such that ASI won't take effect.
-            if (Token() == SyntaxKind.FromKeyword || (Token() == SyntaxKind.StringLiteral &&
-                !_scanner.HasPrecedingLineBreak()))
+            if (Token() == SyntaxKind.FromKeyword ||
+                (Token() == SyntaxKind.StringLiteral && !_scanner.HasPrecedingLineBreak()))
             {
                 ParseExpected(SyntaxKind.FromKeyword);
                 moduleSpecifier = ParseModuleSpecifier();
@@ -8861,8 +9336,9 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         }
 
         var currentToken = Token();
-        if (moduleSpecifier != null && (currentToken == SyntaxKind.WithKeyword ||
-            currentToken == SyntaxKind.AssertKeyword) && !_scanner.HasPrecedingLineBreak())
+        if (moduleSpecifier != null &&
+            (currentToken == SyntaxKind.WithKeyword || currentToken == SyntaxKind.AssertKeyword) &&
+            !_scanner.HasPrecedingLineBreak())
         {
             attributes = ParseImportAttributes(currentToken);
         }
@@ -8874,7 +9350,10 @@ static bool TypeHasArrowFunctionBlockingParseError(ITypeNode node)
         return WithJSDoc(FinishNode(node, pos), hasJSDoc);
     }
 
-    private ExportAssignment ParseExportAssignment(int pos, bool hasJSDoc, NodeArray<IModifierLike> modifiers)
+    private ExportAssignment ParseExportAssignment(
+        int pos,
+        bool hasJSDoc,
+        NodeArray<IModifierLike> modifiers)
     {
         using var recursion = _budget.Enter(_scanner.GetTokenStart());
 

@@ -45,7 +45,9 @@ public sealed class ImpactAnalyzerConcurrencyTests
                 .Setup(candidate => candidate.CreateDbContextAsync(ct))
                 .ReturnsAsync(() => new SharpSenseDbContext(readerOptions));
             var analyzer = new ImpactAnalyzer(factory.Object);
-            var analysis = analyzer.Analyze(new ImpactAnalysisQuery(KnowledgeGraphFixture.TargetFullyQualifiedName), ct);
+            var analysis = analyzer.Analyze(
+                new ImpactAnalysisQuery(KnowledgeGraphFixture.TargetFullyQualifiedName),
+                ct);
 
             try
             {
@@ -62,8 +64,10 @@ public sealed class ImpactAnalyzerConcurrencyTests
             var result = await analysis;
 
             result.ImpactedNodes.Should().Contain(node => node.Id == KnowledgeGraphFixture.DirectCallerNodeId);
-            result.Dependencies.Should().Contain(edge => edge.CallerId == KnowledgeGraphFixture.DirectCallerCanonicalId);
-            (await writer.GraphNodes.AnyAsync(node => node.Id == KnowledgeGraphFixture.DirectCallerNodeId, ct)).Should().BeFalse();
+            result.Dependencies.Should()
+                .Contain(edge => edge.CallerId == KnowledgeGraphFixture.DirectCallerCanonicalId);
+            (await writer.GraphNodes.AnyAsync(node => node.Id == KnowledgeGraphFixture.DirectCallerNodeId, ct)).Should()
+                .BeFalse();
         }
         finally
         {

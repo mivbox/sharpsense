@@ -5,10 +5,9 @@ public class VariableDeclaration(
     ExclamationToken? exclamationToken,
     ITypeNode? type,
     IExpression? initializer)
-
     : NamedDeclaration<IBindingName>(SyntaxKind.VariableDeclaration, name),
-    IVariableLikeDeclaration,
-    IGetRestChildren
+      IVariableLikeDeclaration,
+      IGetRestChildren
 {
     public ExclamationToken? ExclamationToken { get; } = exclamationToken;
 

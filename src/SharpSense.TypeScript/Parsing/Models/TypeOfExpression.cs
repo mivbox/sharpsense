@@ -3,7 +3,7 @@ namespace SharpSense.TypeScript.Parsing.Models;
 public class TypeOfExpression(IExpression expression)
     : UnaryExpressionBase(SyntaxKind.TypeOfExpression), IGetRestChildren
 {
-    public /*UnaryExpression*/IExpression Expression { get; } = expression;
+    public /*UnaryExpression*/ IExpression Expression { get; } = expression;
 
     public IEnumerable<INode?> GetRestChildren()
     {

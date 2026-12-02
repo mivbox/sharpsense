@@ -83,7 +83,8 @@ public sealed class PersistenceRegressionTests
         context.ChangeTracker.Clear();
 
         (await context.CodeNodes.ToDictionaryAsync(node => node.FullyQualifiedName, node => node.Id, ct))
-            .Should().BeEquivalentTo(originalIds);
+            .Should()
+            .BeEquivalentTo(originalIds);
         var retainedMemory = await context.MemoryNodes.SingleAsync(ct);
         retainedMemory.Id.Should().Be(memory.Id);
         retainedMemory.Content.Should().Be(memory.Content);
@@ -92,23 +93,27 @@ public sealed class PersistenceRegressionTests
             .Select(node => node.Id)
             .SingleAsync(ct);
         (await context.CodeNodes
-            .Select(node => node.ProjectNodeId)
-            .ToArrayAsync(ct))
-            .Should().OnlyContain(id => id == currentProjectId);
+                .Select(node => node.ProjectNodeId)
+                .ToArrayAsync(ct))
+            .Should()
+            .OnlyContain(id => id == currentProjectId);
         (await context.GraphNodes
-            .Select(node => node.CanonicalId)
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo(renamedProject.Id, movedWidget.CanonicalId, movedCaller.CanonicalId);
+                .Select(node => node.CanonicalId)
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo(renamedProject.Id, movedWidget.CanonicalId, movedCaller.CanonicalId);
         var edge = await context.DependencyEdges.SingleAsync(ct);
         edge.CallerNodeId.Should().Be(originalIds[caller.FullyQualifiedName]);
         edge.CalleeNodeId.Should().Be(originalIds[widget.FullyQualifiedName]);
         (await context.Database.SqlQuery<string>($"SELECT CanonicalId AS Value FROM CodeNodeSearch")
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo(movedWidget.CanonicalId, movedCaller.CanonicalId);
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo(movedWidget.CanonicalId, movedCaller.CanonicalId);
         (await context.Documents
-            .Select(document => document.RelativePath)
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo(newProjectPath, newSourcePath, caller.RelativeFilePath);
+                .Select(document => document.RelativePath)
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo(newProjectPath, newSourcePath, caller.RelativeFilePath);
 
         await repository.ReplaceWorkspace(updated, ct);
         (await context.MemoryNodes.CountAsync(ct)).Should().Be(1);
@@ -124,14 +129,8 @@ public sealed class PersistenceRegressionTests
         var repository = new KnowledgeGraphRepository(factory.CreateDbContextFactory());
         var project = new IndexedProject("project:app", "App", "app/App.csproj", "project-hash");
         var obsoleteProject = new IndexedProject("project:old", "Old", "old/Old.csproj", "old-hash");
-        var survivor = Node("survivor", "old/Survivor.cs") with
-        {
-            ProjectId = project.Id
-        };
-        var removed = Node("removed", "old/Removed.cs") with
-        {
-            ProjectId = obsoleteProject.Id
-        };
+        var survivor = Node("survivor", "old/Survivor.cs") with { ProjectId = project.Id };
+        var removed = Node("removed", "old/Removed.cs") with { ProjectId = obsoleteProject.Id };
         await repository.ReplaceWorkspace(new([project, obsoleteProject], [survivor, removed], [], []), ct);
 
         await using var context = await factory.GetContext(ct);
@@ -173,15 +172,18 @@ public sealed class PersistenceRegressionTests
         (await context.CodeNodes.CountAsync(ct)).Should().Be(2);
         (await context.GraphNodes.CountAsync(ct)).Should().Be(3);
         (await context.Documents
-            .Select(document => document.RelativePath)
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo("app/App.csproj", "app/Survivor.cs", "app/Added.cs");
+                .Select(document => document.RelativePath)
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo("app/App.csproj", "app/Survivor.cs", "app/Added.cs");
         (await context.Directories
-            .Select(directory => directory.Path)
-            .ToArrayAsync(ct))
-            .Should().BeEquivalentTo("", "app");
+                .Select(directory => directory.Path)
+                .ToArrayAsync(ct))
+            .Should()
+            .BeEquivalentTo("", "app");
         (await context.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM CodeNodeSearch")
-            .SingleAsync(ct)).Should().Be(2);
+                .SingleAsync(ct)).Should()
+            .Be(2);
 
         await repository.ReplaceWorkspace(new([], [], [], []), ct);
         (await context.CodeNodes.CountAsync(ct)).Should().Be(0);
@@ -202,13 +204,14 @@ public sealed class PersistenceRegressionTests
         var projectId = ProjectId.CreateNewId();
         var a = DocumentId.CreateNewId(projectId);
         var b = DocumentId.CreateNewId(projectId);
-        var solution = workspace.CurrentSolution.AddProject(ProjectInfo.Create(
-            projectId,
-            VersionStamp.Create(),
-            "App",
-            "App",
-            LanguageNames.CSharp,
-            filePath: "/repo/App.csproj"))
+        var solution = workspace.CurrentSolution.AddProject(
+                ProjectInfo.Create(
+                    projectId,
+                    VersionStamp.Create(),
+                    "App",
+                    "App",
+                    LanguageNames.CSharp,
+                    filePath: "/repo/App.csproj"))
             .AddMetadataReference(projectId, MetadataReference.CreateFromFile(typeof(object).Assembly.Location))
             .AddDocument(
                 a,
@@ -220,10 +223,11 @@ public sealed class PersistenceRegressionTests
                 "B.cs",
                 SourceText.From("public partial class Shared { public void B() {} }"),
                 filePath: "/repo/B.cs");
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
-        });
+        var fileSystem = new MockFileSystem(
+            new Dictionary<string, MockFileData>
+            {
+                ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
+            });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
         var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
@@ -243,7 +247,9 @@ public sealed class PersistenceRegressionTests
         await repository.ReplaceWorkspace(Map(modified), ct);
         (await repository.GetPersistedCodeNodes(ct)).Should().Contain(node => node.FullyQualifiedName == "Shared.A()");
         (await repository.GetPersistedCodeNodes(ct)).Should().Contain(node => node.FullyQualifiedName == "Shared.C()");
-        (await repository.GetPersistedCodeNodes(ct)).Single(node => node.NodeType == NodeType.Class).RelativeFilePath.Should().Be("A.cs");
+        (await repository.GetPersistedCodeNodes(ct)).Single(node => node.NodeType == NodeType.Class)
+            .RelativeFilePath.Should()
+            .Be("A.cs");
         (await context.CodeNodes.SingleAsync(node => node.Id == classId, ct)).NodeType.Should().Be(NodeType.Class);
 
         solution = solution.RemoveDocument(a);
@@ -251,8 +257,11 @@ public sealed class PersistenceRegressionTests
         await repository.ReplaceWorkspace(Map(deleted), ct);
         context.ChangeTracker.Clear();
         (await context.CodeNodes.SingleAsync(node => node.Id == classId, ct)).NodeType.Should().Be(NodeType.Class);
-        (await repository.GetPersistedCodeNodes(ct)).Should().NotContain(node => node.FullyQualifiedName == "Shared.A()");
-        (await repository.GetPersistedCodeNodes(ct)).Single(node => node.NodeType == NodeType.Class).RelativeFilePath.Should().Be("B.cs");
+        (await repository.GetPersistedCodeNodes(ct)).Should()
+            .NotContain(node => node.FullyQualifiedName == "Shared.A()");
+        (await repository.GetPersistedCodeNodes(ct)).Single(node => node.NodeType == NodeType.Class)
+            .RelativeFilePath.Should()
+            .Be("B.cs");
         (await context.MemoryNodes.CountAsync(ct)).Should().Be(1);
     }
 

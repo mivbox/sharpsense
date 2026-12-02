@@ -1,12 +1,11 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class JsxNamespacedName(Identifier name, Identifier @namespace)
-
     : Node(SyntaxKind.JsxNamespacedName),
-    IJsxTagNameExpression,
-    IJsxAttributeName,
-    IHasNameProperty,
-    IGetRestChildren
+      IJsxTagNameExpression,
+      IJsxAttributeName,
+      IHasNameProperty,
+      IGetRestChildren
 {
     public Identifier Name { get; } = name;
 

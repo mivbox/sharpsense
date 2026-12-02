@@ -16,8 +16,9 @@ internal sealed class TypeScriptLanguageExtractor(
     TypeScriptProjectResolver? projectResolver = null)
     : ILanguageExtractor
 {
-    private readonly TypeScriptProjectResolver _projectResolver = projectResolver
-        ?? new TypeScriptProjectResolver(sourceDiscoverer.RepositoryWorkspace, fileSystem);
+    private readonly TypeScriptProjectResolver _projectResolver =
+        projectResolver ?? new TypeScriptProjectResolver(sourceDiscoverer.RepositoryWorkspace, fileSystem);
+
     public WorkspaceSourceKind SourceKind => WorkspaceSourceKind.TypeScript;
 
     public async Task<Result<ExtractedNodes>> Extract(
@@ -30,15 +31,17 @@ internal sealed class TypeScriptLanguageExtractor(
 
         if (!fileSystem.Directory.Exists(context.TargetPath) && !fileSystem.File.Exists(context.TargetPath))
         {
-            return Result.Fail(new ServiceError(
-                ServiceErrorCode.ThirdPartyError,
-                $"Selected TypeScript source '{context.TargetPath}' does not exist."));
+            return Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.ThirdPartyError,
+                    $"Selected TypeScript source '{context.TargetPath}' does not exist."));
         }
 
-        context.Progress?.Report(new Application.Shared.Models.IndexingProgress(
-            "Discovering TypeScript files...",
-            0,
-            1));
+        context.Progress?.Report(
+            new Application.Shared.Models.IndexingProgress(
+                "Discovering TypeScript files...",
+                0,
+                1));
 
         IReadOnlyList<TypeScriptParsedFile> parsedFiles;
         try
@@ -50,8 +53,11 @@ internal sealed class TypeScriptLanguageExtractor(
             sourceDiscoverer.ClearCache();
             throw;
         }
-        catch (Exception exception) when (exception is TypeScriptSourceException or IOException
-            or UnauthorizedAccessException or JsonException or InvalidDataException)
+        catch (Exception exception) when (exception is TypeScriptSourceException or
+                                              IOException or
+                                              UnauthorizedAccessException or
+                                              JsonException or
+                                              InvalidDataException)
         {
             var error = new ServiceError(
                 ServiceErrorCode.ThirdPartyError,
@@ -97,10 +103,11 @@ internal sealed class TypeScriptLanguageExtractor(
             }
 
             completedSteps++;
-            progress?.Report(new Application.Shared.Models.IndexingProgress(
-                $"Parsing {discoveredFile.RelativeFilePath}...",
-                completedSteps,
-                totalSteps));
+            progress?.Report(
+                new Application.Shared.Models.IndexingProgress(
+                    $"Parsing {discoveredFile.RelativeFilePath}...",
+                    completedSteps,
+                    totalSteps));
         }
 
         ct.ThrowIfCancellationRequested();
@@ -116,34 +123,36 @@ internal sealed class TypeScriptLanguageExtractor(
             ct.ThrowIfCancellationRequested();
             extractionPass.Execute(passContext);
             completedSteps++;
-            progress?.Report(new Application.Shared.Models.IndexingProgress(
-                GetPassDescription(extractionPass),
-                completedSteps,
-                totalSteps));
+            progress?.Report(
+                new Application.Shared.Models.IndexingProgress(
+                    GetPassDescription(extractionPass),
+                    completedSteps,
+                    totalSteps));
         }
 
-        return Result.Ok(new ExtractedNodes(
-            projectResolution.Projects,
-            [
-                .. passContext.CodeNodes
-                    .OrderBy(static codeNode => codeNode.FullyQualifiedName, StringComparer.Ordinal)
-                    .ThenBy(static codeNode => codeNode.CanonicalId, StringComparer.Ordinal)
-            ],
-            [
-                .. passContext.Edges
-                    .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
-                    .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
-                    .ThenBy(static edge => edge.EdgeType)
-            ],
-            [.. passContext.Diagnostics],
-            [
-                .. parsedFiles
-                    .Select(static file => file.DiscoveredFile.AbsolutePath)
-                    .Concat(sourceDiscoverer.ResolutionInputPaths)
-                    .Concat(projectResolution.ProjectInputPaths)
-                    .Distinct(FileSystemPaths.Comparer)
-            ],
-            CanReuseForDocumentationChanges: true));
+        return Result.Ok(
+            new ExtractedNodes(
+                projectResolution.Projects,
+                [
+                    .. passContext.CodeNodes
+                        .OrderBy(static codeNode => codeNode.FullyQualifiedName, StringComparer.Ordinal)
+                        .ThenBy(static codeNode => codeNode.CanonicalId, StringComparer.Ordinal)
+                ],
+                [
+                    .. passContext.Edges
+                        .OrderBy(static edge => edge.CallerId, StringComparer.Ordinal)
+                        .ThenBy(static edge => edge.CalleeId, StringComparer.Ordinal)
+                        .ThenBy(static edge => edge.EdgeType)
+                ],
+                [.. passContext.Diagnostics],
+                [
+                    .. parsedFiles
+                        .Select(static file => file.DiscoveredFile.AbsolutePath)
+                        .Concat(sourceDiscoverer.ResolutionInputPaths)
+                        .Concat(projectResolution.ProjectInputPaths)
+                        .Distinct(FileSystemPaths.Comparer)
+                ],
+                CanReuseForDocumentationChanges: true));
     }
 
     private static int GetPassOrder(ITypeScriptExtractionPass extractionPass)

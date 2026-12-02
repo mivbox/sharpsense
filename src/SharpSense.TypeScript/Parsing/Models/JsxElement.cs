@@ -4,11 +4,10 @@ public class JsxElement(
     IJsxHasTagName openingElement,
     NodeArray<IJsxChild> children,
     IJsxHasTagName closingElement)
-
     : PrimaryExpressionBase(SyntaxKind.JsxElement),
-    IJsxElementOrSelfClosingOrFragment,
-    IJsxAttributeValue,
-    IGetRestChildren
+      IJsxElementOrSelfClosingOrFragment,
+      IJsxAttributeValue,
+      IGetRestChildren
 {
     public IJsxHasTagName OpeningElement { get; } = openingElement;
 

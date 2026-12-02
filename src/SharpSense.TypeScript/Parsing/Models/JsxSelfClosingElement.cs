@@ -4,13 +4,12 @@ public class JsxSelfClosingElement(
     IJsxTagNameExpression tagName,
     NodeArray<ITypeNode>? typeArguments,
     JsxAttributes attributes)
-
     : PrimaryExpressionBase(SyntaxKind.JsxSelfClosingElement),
-    IJsxOpeningLikeElement,
-    IJsxHasTagName,
-    IJsxElementOrSelfClosingOrFragment,
-    IJsxAttributeValue,
-    IGetRestChildren
+      IJsxOpeningLikeElement,
+      IJsxHasTagName,
+      IJsxElementOrSelfClosingOrFragment,
+      IJsxAttributeValue,
+      IGetRestChildren
 {
     public IJsxTagNameExpression TagName { get; } = tagName;
 

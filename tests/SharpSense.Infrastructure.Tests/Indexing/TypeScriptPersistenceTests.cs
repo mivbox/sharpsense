@@ -34,7 +34,10 @@ public sealed class TypeScriptPersistenceTests
             new(
                 [],
                 [first, second],
-                [new(first.CanonicalId, target, edgeType, metadata), new(second.CanonicalId, target, edgeType, metadata)],
+                [
+                    new(first.CanonicalId, target, edgeType, metadata),
+                    new(second.CanonicalId, target, edgeType, metadata)
+                ],
                 []),
             ct);
         await using var db = await factory.GetContext(ct);
@@ -47,14 +50,11 @@ public sealed class TypeScriptPersistenceTests
         await repository.ReplaceWorkspace(
             new(
                 [],
+                [first with { Summary = "changed" }, second],
                 [
-                    first with
-                    {
-                        Summary = "changed"
-                    },
-                    second
+                    new(first.CanonicalId, target, edgeType, metadata),
+                    new(second.CanonicalId, target, edgeType, metadata)
                 ],
-                [new(first.CanonicalId, target, edgeType, metadata), new(second.CanonicalId, target, edgeType, metadata)],
                 []),
             ct);
         db.ChangeTracker.Clear();
@@ -92,11 +92,13 @@ public sealed class TypeScriptPersistenceTests
             new(UseMigrations: true, LoadVectorExtension: true));
         var repository = new KnowledgeGraphRepository(factory.CreateDbContextFactory());
         var caller = Node("loadUsers", "src/client.ts");
+
         ExtractedNodes Snapshot(string metadata) => new(
             [],
             [caller],
             [new(caller.CanonicalId, target, edgeType, metadata)],
             []);
+
         await repository.ReplaceWorkspace(Snapshot("first"), ct);
         await repository.ReplaceWorkspace(Snapshot("second"), ct);
         await using var db = await factory.GetContext(ct);
@@ -140,10 +142,7 @@ public sealed class TypeScriptPersistenceTests
             options => new SharpSenseDbContext(options),
             new(UseMigrations: true, LoadVectorExtension: true));
         var repository = new KnowledgeGraphRepository(factory.CreateDbContextFactory());
-        var caller = Node("App", "src/App.tsx") with
-        {
-            NodeType = NodeType.Component
-        };
+        var caller = Node("App", "src/App.tsx") with { NodeType = NodeType.Component };
         await repository.ReplaceWorkspace(
             new(
                 [],
@@ -156,16 +155,17 @@ public sealed class TypeScriptPersistenceTests
             .Select(node => node.Id)
             .SingleAsync(ct);
         var memoryId = Guid.NewGuid();
-        db.MemoryNodes.Add(new MemoryNodeRecord
-        {
-            Id = memoryId,
-            TargetCodeNodeId = originalId,
-            TargetCodeHash = "body",
-            Content = "Keep this authored context",
-            ContentHash = "memory",
-            TagsJson = "[]",
-            CreatedAt = DateTimeOffset.UtcNow
-        });
+        db.MemoryNodes.Add(
+            new MemoryNodeRecord
+            {
+                Id = memoryId,
+                TargetCodeNodeId = originalId,
+                TargetCodeHash = "body",
+                Content = "Keep this authored context",
+                ContentHash = "memory",
+                TagsJson = "[]",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
         await db.SaveChangesAsync(ct);
 
         await repository.ReplaceWorkspace(

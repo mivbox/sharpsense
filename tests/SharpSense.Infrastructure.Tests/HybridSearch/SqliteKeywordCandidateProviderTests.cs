@@ -78,7 +78,9 @@ public sealed class SqliteKeywordCandidateProviderTests
 
         result.Value.Hits.Should().NotBeEmpty();
         result.Value.Hits
-            .Select(static hit => hit.Id).Should().Contain(KnowledgeGraphFixture.TargetNodeId);
+            .Select(static hit => hit.Id)
+            .Should()
+            .Contain(KnowledgeGraphFixture.TargetNodeId);
     }
 
     [Theory]
@@ -136,11 +138,11 @@ public sealed class SqliteKeywordCandidateProviderTests
         await connection.OpenAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            CREATE VIRTUAL TABLE SearchFixture USING fts5(DisplayName, FullyQualifiedName, SearchText, RelativeFilePath);
-            INSERT INTO SearchFixture VALUES ('Payment', 'Example.Payment', 'charge card', 'src/Payment.cs');
-            INSERT INTO SearchFixture VALUES ('Other', 'Example.Other', 'Payment audit', 'src/Other.cs');
-            INSERT INTO SearchFixture VALUES ('Unused', 'Example.Unused', 'nothing', 'src/Unused.ts');
-            """;
+                              CREATE VIRTUAL TABLE SearchFixture USING fts5(DisplayName, FullyQualifiedName, SearchText, RelativeFilePath);
+                              INSERT INTO SearchFixture VALUES ('Payment', 'Example.Payment', 'charge card', 'src/Payment.cs');
+                              INSERT INTO SearchFixture VALUES ('Other', 'Example.Other', 'Payment audit', 'src/Other.cs');
+                              INSERT INTO SearchFixture VALUES ('Unused', 'Example.Unused', 'nothing', 'src/Unused.ts');
+                              """;
         await command.ExecuteNonQueryAsync(ct);
 
         var query = await new SqliteKeywordCandidateProvider().GetMatchQuery(new(searchText), ct);
@@ -158,7 +160,8 @@ public sealed class SqliteKeywordCandidateProviderTests
     [InlineData("()[]:*")]
     public async Task WhenOnlyPunctuationRemains_ThenSearchReturnsNoHitsWithoutGeneratingAnEmbedding(string searchText)
     {
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         var embeddings = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         var searcher = new HybridSearcher(
             factory.CreateDbContextFactory(),

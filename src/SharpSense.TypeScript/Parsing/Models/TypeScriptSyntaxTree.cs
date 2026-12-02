@@ -5,7 +5,10 @@ public sealed class TypeScriptSyntaxTree
 {
     private readonly int[] _lineStarts;
 
-    internal TypeScriptSyntaxTree(SourceFile root, string sourceText, CancellationToken cancellationToken)
+    internal TypeScriptSyntaxTree(
+        SourceFile root,
+        string sourceText,
+        CancellationToken cancellationToken)
     {
         Root = root;
         SourceText = sourceText;

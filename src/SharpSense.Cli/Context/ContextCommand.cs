@@ -54,10 +54,13 @@ internal sealed class ContextCommand : AbstractAsyncCommand<ContextCommand.Setti
                 return ValidationResult.Error("--limit must be between 1 and 50.");
             }
 
-            if (SectionsRaw is { Length: > 0 }
-                && SectionsRaw.Any(static raw => !Enum.TryParse<ContextSection>(raw, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed)))
+            if (SectionsRaw is { Length: > 0 } &&
+                SectionsRaw.Any(static raw
+                    => !Enum.TryParse<ContextSection>(raw, ignoreCase: true, out var parsed) ||
+                    !Enum.IsDefined(parsed)))
             {
-                return ValidationResult.Error("--section values must be one of: Callers, Implementers, Callees, Inherits, Parents, Children.");
+                return ValidationResult.Error(
+                    "--section values must be one of: Callers, Implementers, Callees, Inherits, Parents, Children.");
             }
 
             return base.Validate();
@@ -85,7 +88,8 @@ internal sealed class ContextCommand : AbstractAsyncCommand<ContextCommand.Setti
     {
         await using var scope = host.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
-        var contextHandler = services.GetRequiredService<IQueryHandler<GetNodeContextQuery, Result<Context360Result>>>();
+        var contextHandler =
+            services.GetRequiredService<IQueryHandler<GetNodeContextQuery, Result<Context360Result>>>();
         var sections = settings.SectionsRaw is { Length: > 0 }
             ? settings.SectionsRaw
                 .Select(static raw => Enum.Parse<ContextSection>(raw, ignoreCase: true))

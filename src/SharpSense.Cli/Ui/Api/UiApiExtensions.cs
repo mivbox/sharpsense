@@ -16,15 +16,24 @@ internal static class UiApiExtensions
             var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
             var status = exception switch
             {
-                WorkspaceBusyException or WorkspaceIndexBusyException or WorkspaceDefinitionChangedException or GraphRevisionChangedException => 409,
-                ArgumentException or BadHttpRequestException or DirectoryNotFoundException or FileNotFoundException or InvalidOperationException => 400,
+                WorkspaceBusyException or
+                    WorkspaceIndexBusyException or
+                    WorkspaceDefinitionChangedException or
+                    GraphRevisionChangedException => 409,
+                ArgumentException or
+                    BadHttpRequestException or
+                    DirectoryNotFoundException or
+                    FileNotFoundException or
+                    InvalidOperationException => 400,
                 KeyNotFoundException => 404,
                 _ => 500
             };
             await Results.Problem(
-                statusCode: status,
-                title: status == 500 ? "Request failed" : "Invalid request",
-                detail: status == 500 ? "An unexpected error occurred. Check the SharpSense server log." : exception?.Message)
+                    statusCode: status,
+                    title: status == 500 ? "Request failed" : "Invalid request",
+                    detail: status == 500
+                        ? "An unexpected error occurred. Check the SharpSense server log."
+                        : exception?.Message)
                 .ExecuteAsync(context);
         }));
         app.UseWorkspaceRequests();

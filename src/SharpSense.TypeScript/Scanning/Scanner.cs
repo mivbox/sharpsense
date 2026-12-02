@@ -77,7 +77,8 @@ internal sealed partial class Scanner
 
     public bool IsIdentifier() => _token == SyntaxKind.Identifier || _token > SyntaxKindMarker.LastReservedWord;
 
-    public bool IsReservedWord() => _token >= SyntaxKindMarker.FirstReservedWord && _token <= SyntaxKindMarker.LastReservedWord;
+    public bool IsReservedWord()
+        => _token >= SyntaxKindMarker.FirstReservedWord && _token <= SyntaxKindMarker.LastReservedWord;
 
     public bool IsUnterminated() => (_tokenFlags & TokenFlags.Unterminated) != 0;
 
@@ -87,7 +88,11 @@ internal sealed partial class Scanner
 
     internal TokenFlags GetTokenFlags() => _tokenFlags;
 
-    private void Error(DiagnosticMessage message, int? errPos = null, int length = 0, object? arg0 = null)
+    private void Error(
+        DiagnosticMessage message,
+        int? errPos = null,
+        int length = 0,
+        object? arg0 = null)
     {
         if (_onError != null)
         {
@@ -196,7 +201,9 @@ internal sealed partial class Scanner
                 // NonOctalDecimalIntegerLiteral, emit error later
                 // Separators in decimal and exponent parts are still allowed according to the spec
                 _tokenFlags |= TokenFlags.ContainsLeadingZero;
-                mainFragment = "" + (long.TryParse(_tokenValue, out var v) ? v.ToString(CultureInfo.InvariantCulture) : _tokenValue);
+                mainFragment =
+                    "" +
+                    (long.TryParse(_tokenValue, out var v) ? v.ToString(CultureInfo.InvariantCulture) : _tokenValue);
             }
             else if (string.IsNullOrEmpty(_tokenValue))
             {
@@ -372,7 +379,10 @@ internal sealed partial class Scanner
         return ScanHexDigits(minCount: count, scanAsManyAsPossible: true, canHaveSeparators);
     }
 
-    private string ScanHexDigits(int minCount, bool scanAsManyAsPossible, bool canHaveSeparators)
+    private string ScanHexDigits(
+        int minCount,
+        bool scanAsManyAsPossible,
+        bool canHaveSeparators)
     {
         var valueChars = new StringBuilder();
         var allowSeparator = false;
@@ -405,7 +415,9 @@ internal sealed partial class Scanner
             allowSeparator = canHaveSeparators;
             if (ch >= CharacterCodes.UppercaseA && ch <= CharacterCodes.UppercaseF)
             {
-                ch = (char)(ch + CharacterCodes.LowercaseA - CharacterCodes.UppercaseA); // standardize hex literals to lowercase
+                ch = (char)(ch +
+                    CharacterCodes.LowercaseA -
+                    CharacterCodes.UppercaseA); // standardize hex literals to lowercase
             }
             else if (
                 !((ch >= CharacterCodes.Digit0 && ch <= CharacterCodes.Digit9) ||
@@ -472,13 +484,14 @@ internal sealed partial class Scanner
             {
                 result ??= new();
                 result.Append(_text, start, _pos - start);
-                ScanEscapeSequence(result, EscapeSequenceScanningFlags.String | EscapeSequenceScanningFlags.ReportErrors);
+                ScanEscapeSequence(
+                    result,
+                    EscapeSequenceScanningFlags.String | EscapeSequenceScanningFlags.ReportErrors);
                 start = _pos;
                 continue;
             }
 
-            if ((ch == CharacterCodes.LineFeed || ch == CharacterCodes.CarriageReturn) &&
-                !jsxAttributeString)
+            if ((ch == CharacterCodes.LineFeed || ch == CharacterCodes.CarriageReturn) && !jsxAttributeString)
             {
                 _tokenFlags |= TokenFlags.Unterminated;
                 Error(Diagnostics._unterminatedStringLiteral);
@@ -516,7 +529,9 @@ internal sealed partial class Scanner
                 contents.Append(_text, start, _pos - start);
                 _tokenFlags |= TokenFlags.Unterminated;
                 Error(Diagnostics._unterminatedTemplateLiteral);
-                resultingToken = startedWithBacktick ? SyntaxKind.NoSubstitutionTemplateLiteral : SyntaxKind.TemplateTail;
+                resultingToken = startedWithBacktick
+                    ? SyntaxKind.NoSubstitutionTemplateLiteral
+                    : SyntaxKind.TemplateTail;
                 break;
             }
 
@@ -527,7 +542,9 @@ internal sealed partial class Scanner
             {
                 contents.Append(_text, start, _pos - start);
                 _pos++;
-                resultingToken = startedWithBacktick ? SyntaxKind.NoSubstitutionTemplateLiteral : SyntaxKind.TemplateTail;
+                resultingToken = startedWithBacktick
+                    ? SyntaxKind.NoSubstitutionTemplateLiteral
+                    : SyntaxKind.TemplateTail;
                 break;
             }
 
@@ -546,7 +563,8 @@ internal sealed partial class Scanner
                 contents.Append(_text, start, _pos - start);
                 ScanEscapeSequence(
                     contents,
-                    EscapeSequenceScanningFlags.String | (shouldEmitInvalidEscapeError ? EscapeSequenceScanningFlags.ReportErrors : 0));
+                    EscapeSequenceScanningFlags.String |
+                    (shouldEmitInvalidEscapeError ? EscapeSequenceScanningFlags.ReportErrors : 0));
                 start = _pos;
                 continue;
             }
@@ -617,6 +635,7 @@ internal sealed partial class Scanner
 
                     return;
                 }
+
                 goto label_characterCodes_8_9;
 
             // '\01', '\011'
@@ -629,6 +648,7 @@ internal sealed partial class Scanner
                 {
                     _pos++;
                 }
+
                 goto label_characterCodes_8_9;
 
             // '\17', '\177'
@@ -642,6 +662,7 @@ internal sealed partial class Scanner
                 {
                     _pos++;
                 }
+
                 // '\47'
                 _tokenFlags |= TokenFlags.ContainsInvalidEscape;
                 if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
@@ -652,7 +673,8 @@ internal sealed partial class Scanner
                         ch != CharacterCodes.Digit0)
                     {
                         Error(
-                            Diagnostics._octalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClassIfThisWasIntendedAsAnEscapeSequenceUseTheSyntax0Instead,
+                            Diagnostics
+                                ._octalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClassIfThisWasIntendedAsAnEscapeSequenceUseTheSyntax0Instead,
                             start,
                             _pos - start,
                             "\\x" + Convert.ToString(code, 16).PadLeft(2, '0'));
@@ -670,6 +692,7 @@ internal sealed partial class Scanner
 
                     return;
                 }
+
                 sb.Append(_text[start.._pos]);
                 return;
 
@@ -683,7 +706,10 @@ internal sealed partial class Scanner
                     if (flags.HasFlag(EscapeSequenceScanningFlags.RegularExpression) &&
                         !flags.HasFlag(EscapeSequenceScanningFlags.AtomEscape))
                     {
-                        Error(Diagnostics._decimalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClass, start, _pos - start);
+                        Error(
+                            Diagnostics._decimalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClass,
+                            start,
+                            _pos - start);
                     }
                     else
                     {
@@ -694,6 +720,7 @@ internal sealed partial class Scanner
 
                     return;
                 }
+
                 sb.Append(_text[start.._pos]);
                 return;
 
@@ -734,14 +761,16 @@ internal sealed partial class Scanner
                 {
                     // '\u{DDDDDD}'
                     _pos -= 2;
-                    var result = ScanExtendedUnicodeEscape((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0);
+                    var result = ScanExtendedUnicodeEscape(
+                        (flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0);
                     if ((flags & EscapeSequenceScanningFlags.AllowExtendedUnicodeEscape) == 0)
                     {
                         _tokenFlags |= TokenFlags.ContainsInvalidEscape;
                         if ((flags & EscapeSequenceScanningFlags.ReportInvalidEscapeErrors) != 0)
                         {
                             Error(
-                                Diagnostics._unicodeEscapeSequencesAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet,
+                                Diagnostics
+                                    ._unicodeEscapeSequencesAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet,
                                 start,
                                 _pos - start);
                         }
@@ -751,6 +780,7 @@ internal sealed partial class Scanner
 
                     return;
                 }
+
                 // '\uDDDD'
                 for (; _pos < start + 6; _pos++)
                 {
@@ -768,12 +798,15 @@ internal sealed partial class Scanner
                         return;
                     }
                 }
+
                 _tokenFlags |= TokenFlags.UnicodeEscape;
                 var escapedValue = Convert.ToUInt32(_text[(start + 2).._pos], 16);
                 var escapedValueString = (char)escapedValue;
                 if (flags.HasFlag(EscapeSequenceScanningFlags.AnyUnicodeMode) &&
-                    escapedValue >= 0xD800 && escapedValue <= 0xDBFF &&
-                    _pos + 6 < _end && _text[_pos..(_pos + 2)] == "\\u" &&
+                    escapedValue >= 0xD800 &&
+                    escapedValue <= 0xDBFF &&
+                    _pos + 6 < _end &&
+                    _text[_pos..(_pos + 2)] == "\\u" &&
                     _text[_pos + 2] != CharacterCodes.OpenBrace)
                 {
                     // For regular expressions in any Unicode mode, \u HexLeadSurrogate \u HexTrailSurrogate is treated as a single character
@@ -802,6 +835,7 @@ internal sealed partial class Scanner
                         return;
                     }
                 }
+
                 sb.Append(escapedValueString);
                 return;
 
@@ -823,6 +857,7 @@ internal sealed partial class Scanner
                         return;
                     }
                 }
+
                 _tokenFlags |= TokenFlags.HexEscape;
                 sb.Append((char)Convert.ToUInt32(_text[(start + 2).._pos], 16));
                 return;
@@ -834,20 +869,24 @@ internal sealed partial class Scanner
                 {
                     _pos++;
                 }
+
                 return;
+
             // falls through
             case CharacterCodes.LineFeed:
             case CharacterCodes.LineSeparator:
             case CharacterCodes.ParagraphSeparator:
                 return;
+
             default:
-                if (flags.HasFlag(EscapeSequenceScanningFlags.AnyUnicodeMode)
-                    || flags.HasFlag(EscapeSequenceScanningFlags.RegularExpression)
-                        && !(flags.HasFlag(EscapeSequenceScanningFlags.AnnexB))
-                        && IsIdentifierPart(ch, _languageVersion))
+                if (flags.HasFlag(EscapeSequenceScanningFlags.AnyUnicodeMode) ||
+                    flags.HasFlag(EscapeSequenceScanningFlags.RegularExpression) &&
+                    !(flags.HasFlag(EscapeSequenceScanningFlags.AnnexB)) &&
+                    IsIdentifierPart(ch, _languageVersion))
                 {
                     Error(Diagnostics._thisCharacterCannotBeEscapedInARegularExpression, _pos - 2, 2);
                 }
+
                 sb.Append(ch);
                 return;
         }
@@ -1094,10 +1133,10 @@ internal sealed partial class Scanner
             var numericValue = (_tokenFlags & TokenFlags.BinarySpecifier) != 0
                 ? Convert.ToInt64(_tokenValue[2..], 2) // skip "0b"
                 : (_tokenFlags & TokenFlags.OctalSpecifier) != 0
-                ? Convert.ToInt64(_tokenValue[2..], 8) // skip "0o"
-                : (_tokenValue.Length > 1 && _tokenValue[1] == 'x')
-                ? Convert.ToInt64(_tokenValue[2..], 16)
-                : double.Parse(_tokenValue);
+                    ? Convert.ToInt64(_tokenValue[2..], 8) // skip "0o"
+                    : (_tokenValue.Length > 1 && _tokenValue[1] == 'x')
+                        ? Convert.ToInt64(_tokenValue[2..], 16)
+                        : double.Parse(_tokenValue);
             _tokenValue = "" + numericValue.ToString(CultureInfo.InvariantCulture);
 
             return SyntaxKind.NumericLiteral;
@@ -1148,7 +1187,9 @@ internal sealed partial class Scanner
                     }
                     else
                     {
-                        if (ch == CharacterCodes.CarriageReturn && _pos + 1 < _end && _text[_pos + 1] == CharacterCodes.LineFeed)
+                        if (ch == CharacterCodes.CarriageReturn &&
+                            _pos + 1 < _end &&
+                            _text[_pos + 1] == CharacterCodes.LineFeed)
                         {
                             // consume both CR and LF
                             _pos += 2;
@@ -1213,6 +1254,7 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.ExclamationEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.ExclamationToken;
 
@@ -1222,7 +1264,7 @@ internal sealed partial class Scanner
                     return _token = SyntaxKind.StringLiteral;
 
                 case CharacterCodes.Backtick:
-                    return _token = ScanTemplateAndSetTokenValue(/*shouldEmitInvalidEscapeError*/ false);
+                    return _token = ScanTemplateAndSetTokenValue( /*shouldEmitInvalidEscapeError*/ false);
 
                 case CharacterCodes.Percent:
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Equals)
@@ -1231,6 +1273,7 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.PercentEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.PercentToken;
 
@@ -1248,12 +1291,14 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.AmpersandAmpersandToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Equals)
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.AmpersandEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.AmpersandToken;
 
@@ -1272,6 +1317,7 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.AsteriskEqualsToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Asterisk)
                     {
                         if (_pos + 2 < _end && _text[_pos + 2] == CharacterCodes.Equals)
@@ -1285,6 +1331,7 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.AsteriskAsteriskToken;
                     }
+
                     _pos++;
                     if (_skipJsDocLeadingAsterisks > 0 &&
                         !_tokenFlags.HasFlag(TokenFlags.PrecedingJSDocLeadingAsterisks) &&
@@ -1294,6 +1341,7 @@ internal sealed partial class Scanner
                         _tokenFlags |= TokenFlags.PrecedingJSDocLeadingAsterisks;
                         continue;
                     }
+
                     return _token = SyntaxKind.AsteriskToken;
 
                 case CharacterCodes.Plus:
@@ -1303,12 +1351,14 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.PlusPlusToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Equals)
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.PlusEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.PlusToken;
 
@@ -1323,12 +1373,14 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.MinusMinusToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Equals)
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.MinusEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.MinusToken;
 
@@ -1339,12 +1391,16 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.NumericLiteral;
                     }
-                    if (_pos + 2 < _end && _text[_pos + 1] == CharacterCodes.Dot && _text[_pos + 2] == CharacterCodes.Dot)
+
+                    if (_pos + 2 < _end &&
+                        _text[_pos + 1] == CharacterCodes.Dot &&
+                        _text[_pos + 2] == CharacterCodes.Dot)
                     {
                         _pos += 3;
 
                         return _token = SyntaxKind.DotDotDotToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.DotToken;
 
@@ -1369,8 +1425,7 @@ internal sealed partial class Scanner
                             _commentDirectives,
                             _text[_tokenStart.._pos],
                             _commentDirectiveRegExSingleLine,
-                            _tokenStart
-                        );
+                            _tokenStart);
 
                         if (_skipTrivia)
                         {
@@ -1381,11 +1436,14 @@ internal sealed partial class Scanner
                             return _token = SyntaxKind.SingleLineCommentTrivia;
                         }
                     }
+
                     // Multi-line comment
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Asterisk)
                     {
                         _pos += 2;
-                        var isJSDoc = _pos < _end && _text[_pos] == CharacterCodes.Asterisk && (_pos + 1 >= _end || _text[_pos + 1] != CharacterCodes.Slash);
+                        var isJSDoc = _pos < _end &&
+                            _text[_pos] == CharacterCodes.Asterisk &&
+                            (_pos + 1 >= _end || _text[_pos + 1] != CharacterCodes.Slash);
 
                         var commentClosed = false;
                         var lastLineStart = _tokenStart;
@@ -1394,7 +1452,9 @@ internal sealed partial class Scanner
                             _cancellationToken.ThrowIfCancellationRequested();
                             ch = _text[_pos];
 
-                            if (ch == CharacterCodes.Asterisk && _pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Slash)
+                            if (ch == CharacterCodes.Asterisk &&
+                                _pos + 1 < _end &&
+                                _text[_pos + 1] == CharacterCodes.Slash)
                             {
                                 _pos += 2;
                                 commentClosed = true;
@@ -1452,7 +1512,8 @@ internal sealed partial class Scanner
                     return _token = SyntaxKind.SlashToken;
 
                 case CharacterCodes.Digit0:
-                    if (_pos + 2 < _end && (_text[_pos + 1] == CharacterCodes.UppercaseX || _text[_pos + 1] == CharacterCodes.LowercaseX))
+                    if (_pos + 2 < _end &&
+                        (_text[_pos + 1] == CharacterCodes.UppercaseX || _text[_pos + 1] == CharacterCodes.LowercaseX))
                     {
                         _pos += 2;
                         _tokenValue = ScanMinimumNumberOfHexDigits(1, canHaveSeparators: true);
@@ -1467,7 +1528,9 @@ internal sealed partial class Scanner
 
                         return _token = CheckBigIntSuffix();
                     }
-                    else if (_pos + 2 < _end && (_text[_pos + 1] == CharacterCodes.UppercaseB || _text[_pos + 1] == CharacterCodes.LowercaseB))
+                    else if (_pos + 2 < _end &&
+                             (_text[_pos + 1] == CharacterCodes.UppercaseB ||
+                                 _text[_pos + 1] == CharacterCodes.LowercaseB))
                     {
                         _pos += 2;
                         _tokenValue = ScanBinaryOrOctalDigits(@base: 2);
@@ -1482,7 +1545,9 @@ internal sealed partial class Scanner
 
                         return _token = CheckBigIntSuffix();
                     }
-                    else if (_pos + 2 < _end && (_text[_pos + 1] == CharacterCodes.UppercaseO || _text[_pos + 1] == CharacterCodes.LowercaseO))
+                    else if (_pos + 2 < _end &&
+                             (_text[_pos + 1] == CharacterCodes.UppercaseO ||
+                                 _text[_pos + 1] == CharacterCodes.LowercaseO))
                     {
                         _pos += 2;
                         _tokenValue = ScanBinaryOrOctalDigits(@base: 8);
@@ -1497,6 +1562,7 @@ internal sealed partial class Scanner
 
                         return _token = CheckBigIntSuffix();
                     }
+
                     goto characterCodes1;
 
                 // falls through
@@ -1556,13 +1622,15 @@ internal sealed partial class Scanner
                     }
 
                     if (_languageVariant == LanguageVariant.JSX &&
-                        _pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Slash &&
+                        _pos + 1 < _end &&
+                        _text[_pos + 1] == CharacterCodes.Slash &&
                         (_pos + 2 >= _end || _text[_pos + 2] != CharacterCodes.Asterisk))
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.LessThanSlashToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.LessThanToken;
 
@@ -1593,12 +1661,14 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.EqualsEqualsToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.GreaterThan)
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.EqualsGreaterThanToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.EqualsToken;
 
@@ -1620,7 +1690,9 @@ internal sealed partial class Scanner
                     return _token = SyntaxKind.GreaterThanToken;
 
                 case CharacterCodes.Question:
-                    if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Dot && (_pos + 2 >= _end || !IsDigit(_text[_pos + 2])))
+                    if (_pos + 1 < _end &&
+                        _text[_pos + 1] == CharacterCodes.Dot &&
+                        (_pos + 2 >= _end || !IsDigit(_text[_pos + 2])))
                     {
                         _pos += 2;
 
@@ -1659,6 +1731,7 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.CaretEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.CaretToken;
 
@@ -1693,12 +1766,14 @@ internal sealed partial class Scanner
 
                         return _token = SyntaxKind.BarBarToken;
                     }
+
                     if (_pos + 1 < _end && _text[_pos + 1] == CharacterCodes.Equals)
                     {
                         _pos += 2;
 
                         return _token = SyntaxKind.BarEqualsToken;
                     }
+
                     _pos++;
                     return _token = SyntaxKind.BarToken;
 
@@ -1718,7 +1793,8 @@ internal sealed partial class Scanner
                     var extendedCookedChar = PeekExtendedUnicodeEscape();
                     if (extendedCookedChar >= 0 && IsIdentifierStart(extendedCookedChar, _languageVersion))
                     {
-                        _tokenValue = ScanExtendedUnicodeEscape(shouldEmitInvalidEscapeError: true) + ScanIdentifierParts();
+                        _tokenValue = ScanExtendedUnicodeEscape(shouldEmitInvalidEscapeError: true) +
+                            ScanIdentifierParts();
 
                         return _token = GetIdentifierToken();
                     }
@@ -1753,7 +1829,10 @@ internal sealed partial class Scanner
                         extendedCookedChar = PeekExtendedUnicodeEscape();
                         if (extendedCookedChar >= 0 && IsIdentifierStart((char)extendedCookedChar, _languageVersion))
                         {
-                            _tokenValue = "#" + ScanExtendedUnicodeEscape(shouldEmitInvalidEscapeError: true) + ScanIdentifierParts();
+                            _tokenValue =
+                                "#" +
+                                ScanExtendedUnicodeEscape(shouldEmitInvalidEscapeError: true) +
+                                ScanIdentifierParts();
 
                             return _token = SyntaxKind.PrivateIdentifier;
                         }
@@ -1786,6 +1865,7 @@ internal sealed partial class Scanner
                         _tokenValue = "#";
                         Error(Diagnostics._invalidCharacter, _pos++, CharSize(ch));
                     }
+
                     return _token = SyntaxKind.PrivateIdentifier;
 
                 case CharacterCodes.ReplacementCharacter:
@@ -1810,6 +1890,7 @@ internal sealed partial class Scanner
                         _pos += CharSize(ch);
                         continue;
                     }
+
                     var size = CharSize(ch);
                     Error(Diagnostics._invalidCharacter, _pos, size);
                     _pos += size;
@@ -1824,6 +1905,7 @@ internal sealed partial class Scanner
         {
             case JSDocParsingMode.ParseAll:
                 return true;
+
             case JSDocParsingMode.ParseNone:
                 return false;
         }
@@ -1941,10 +2023,10 @@ internal sealed partial class Scanner
     }
 
     /*
-    * Returns the code point for the character at the given position within `text`. This
-    * should only be used when pos is guaranteed to be within the bounds of `text` as this
-    * function does not perform bounds checks.
-    */
+     * Returns the code point for the character at the given position within `text`. This
+     * should only be used when pos is guaranteed to be within the bounds of `text` as this
+     * function does not perform bounds checks.
+     */
     private int CodePointUnchecked(int pos)
     {
         return CodePointAt(_text, pos);
@@ -2041,15 +2123,15 @@ internal sealed partial class Scanner
                 {
                     inCharacterClass = false;
                 }
-                else if (!inCharacterClass
-                   && ch == CharacterCodes.OpenParen
-                   && _pos < _text.Length - 2
-                   && _text[_pos + 1] == CharacterCodes.Question
-                   && _text[_pos + 2] == CharacterCodes.LessThan
-                   && (_pos >= _text.Length - 3 ||
-                       (_text[_pos + 3] != CharacterCodes.Equals
-                        && _text[_pos + 3] != CharacterCodes.Exclamation))
-                )
+                else if (!inCharacterClass &&
+                         ch == CharacterCodes.OpenParen &&
+                         _pos < _text.Length - 2 &&
+                         _text[_pos + 1] == CharacterCodes.Question &&
+                         _text[_pos + 2] == CharacterCodes.LessThan &&
+                         (_pos >= _text.Length - 3 ||
+                             (_text[_pos + 3] != CharacterCodes.Equals &&
+                                 _text[_pos + 3] != CharacterCodes.Exclamation))
+                        )
                 {
                     namedCaptureGroups = true;
                 }
@@ -2107,7 +2189,9 @@ internal sealed partial class Scanner
                             {
                                 groupDepth--;
                             }
-                            else if (ch == CharacterCodes.CloseParen || ch == CharacterCodes.CloseBracket || ch == CharacterCodes.CloseBrace)
+                            else if (ch == CharacterCodes.CloseParen ||
+                                     ch == CharacterCodes.CloseBracket ||
+                                     ch == CharacterCodes.CloseBrace)
                             {
                                 // We encountered an unbalanced bracket outside a character class. Treat this position as the end of regex.
                                 break;
@@ -2119,7 +2203,8 @@ internal sealed partial class Scanner
                 }
 
                 // Whitespaces and semicolons at the end are not likely to be part of the regex
-                while (IsWhiteSpaceLike(CharCodeChecked(_pos - 1)) || CharCodeChecked(_pos - 1) == CharacterCodes.Semicolon)
+                while (IsWhiteSpaceLike(CharCodeChecked(_pos - 1)) ||
+                       CharCodeChecked(_pos - 1) == CharacterCodes.Semicolon)
                 {
                     _cancellationToken.ThrowIfCancellationRequested();
                     _pos--;
@@ -2153,9 +2238,13 @@ internal sealed partial class Scanner
                         {
                             Error(Diagnostics._duplicateRegularExpressionFlag, _pos, size);
                         }
-                        else if (((regExpFlags | flag) & RegularExpressionFlags.AnyUnicodeMode) == RegularExpressionFlags.AnyUnicodeMode)
+                        else if (((regExpFlags | flag) & RegularExpressionFlags.AnyUnicodeMode) ==
+                                 RegularExpressionFlags.AnyUnicodeMode)
                         {
-                            Error(Diagnostics._theUnicodeUFlagAndTheUnicodeSetsVFlagCannotBeSetSimultaneously, _pos, size);
+                            Error(
+                                Diagnostics._theUnicodeUFlagAndTheUnicodeSetsVFlagCannotBeSetSimultaneously,
+                                _pos,
+                                size);
                         }
                         else
                         {
@@ -2188,8 +2277,10 @@ internal sealed partial class Scanner
         return _token;
     }
 
-
-    private void ScanRegularExpressionWorker(RegularExpressionFlags regExpFlags, bool annexB, bool namedCaptureGroups)
+    private void ScanRegularExpressionWorker(
+        RegularExpressionFlags regExpFlags,
+        bool annexB,
+        bool namedCaptureGroups)
     {
         /* Grammar parameter */
         var unicodeSetsMode = regExpFlags.HasFlag(RegularExpressionFlags.UnicodeSets);
@@ -2279,11 +2370,13 @@ internal sealed partial class Scanner
                 {
                     case CharacterCodes.EndOfFile:
                         return;
+
                     case CharacterCodes.Caret:
                     case CharacterCodes.Dollar:
                         _pos++;
                         isPreviousTermQuantifiable = false;
                         break;
+
                     case CharacterCodes.Backslash:
                         _pos++;
                         switch ((int)CharCodeChecked(_pos))
@@ -2293,12 +2386,15 @@ internal sealed partial class Scanner
                                 _pos++;
                                 isPreviousTermQuantifiable = false;
                                 break;
+
                             default:
                                 ScanAtomEscape();
                                 isPreviousTermQuantifiable = true;
                                 break;
                         }
+
                         break;
+
                     case CharacterCodes.OpenParen:
                         _pos++;
                         if (CharCodeChecked(_pos) == CharacterCodes.Question)
@@ -2312,6 +2408,7 @@ internal sealed partial class Scanner
                                     // In Annex B, `(?=Disjunction)` and `(?!Disjunction)` are quantifiable
                                     isPreviousTermQuantifiable = !anyUnicodeModeOrNonAnnexB;
                                     break;
+
                                 case CharacterCodes.LessThan:
                                     var groupNameStart = _pos;
                                     _pos++;
@@ -2322,21 +2419,26 @@ internal sealed partial class Scanner
                                             _pos++;
                                             isPreviousTermQuantifiable = false;
                                             break;
+
                                         default:
                                             ScanGroupName(isReference: false);
                                             ScanExpectedChar(CharacterCodes.GreaterThan);
                                             if (_languageVersion < ScriptTarget.ES2018)
                                             {
                                                 Error(
-                                                    Diagnostics._namedCapturingGroupsAreOnlyAvailableWhenTargetingES2018OrLater,
+                                                    Diagnostics
+                                                        ._namedCapturingGroupsAreOnlyAvailableWhenTargetingES2018OrLater,
                                                     groupNameStart,
                                                     _pos - groupNameStart);
                                             }
+
                                             numberOfCapturingGroups++;
                                             isPreviousTermQuantifiable = true;
                                             break;
                                     }
+
                                     break;
+
                                 default:
                                     start = _pos;
                                     var setFlags = ScanPatternModifiers(RegularExpressionFlags.None);
@@ -2346,9 +2448,13 @@ internal sealed partial class Scanner
                                         ScanPatternModifiers(setFlags);
                                         if (_pos == start + 1)
                                         {
-                                            Error(Diagnostics._subpatternFlagsMustBePresentWhenThereIsAMinusSign, start, _pos - start);
+                                            Error(
+                                                Diagnostics._subpatternFlagsMustBePresentWhenThereIsAMinusSign,
+                                                start,
+                                                _pos - start);
                                         }
                                     }
+
                                     ScanExpectedChar(CharacterCodes.Colon);
                                     isPreviousTermQuantifiable = true;
                                     break;
@@ -2359,9 +2465,11 @@ internal sealed partial class Scanner
                             numberOfCapturingGroups++;
                             isPreviousTermQuantifiable = true;
                         }
-                        ScanDisjunction(/*isInGroup*/ true);
+
+                        ScanDisjunction( /*isInGroup*/ true);
                         ScanExpectedChar(CharacterCodes.CloseParen);
                         break;
+
                     case CharacterCodes.OpenBrace:
                         _pos++;
                         var digitsStart = _pos;
@@ -2372,6 +2480,7 @@ internal sealed partial class Scanner
                             isPreviousTermQuantifiable = true;
                             break;
                         }
+
                         if (CharCodeChecked(_pos) == CharacterCodes.Comma)
                         {
                             _pos++;
@@ -2390,8 +2499,10 @@ internal sealed partial class Scanner
                                     break;
                                 }
                             }
-                            else if (!string.IsNullOrEmpty(max) && int.Parse(min, CultureInfo.InvariantCulture) >
-                                int.Parse(max, CultureInfo.InvariantCulture) && (anyUnicodeModeOrNonAnnexB || CharCodeChecked(_pos) == CharacterCodes.CloseBrace))
+                            else if (!string.IsNullOrEmpty(max) &&
+                                     int.Parse(min, CultureInfo.InvariantCulture) >
+                                     int.Parse(max, CultureInfo.InvariantCulture) &&
+                                     (anyUnicodeModeOrNonAnnexB || CharCodeChecked(_pos) == CharacterCodes.CloseBrace))
                             {
                                 Error(Diagnostics._numbersOutOfOrderInQuantifier, digitsStart, _pos - digitsStart);
                             }
@@ -2406,6 +2517,7 @@ internal sealed partial class Scanner
                             isPreviousTermQuantifiable = true;
                             break;
                         }
+
                         if (CharCodeChecked(_pos) != CharacterCodes.CloseBrace)
                         {
                             if (anyUnicodeModeOrNonAnnexB)
@@ -2419,7 +2531,9 @@ internal sealed partial class Scanner
                                 break;
                             }
                         }
+
                         goto asteriskPlusQuestion;
+
                     // falls through
                     case CharacterCodes.Asterisk:
                     case CharacterCodes.Plus:
@@ -2431,16 +2545,20 @@ internal sealed partial class Scanner
                             // Non-greedy
                             _pos++;
                         }
+
                         if (!isPreviousTermQuantifiable)
                         {
                             Error(Diagnostics._thereIsNothingAvailableForRepetition, start, _pos - start);
                         }
+
                         isPreviousTermQuantifiable = false;
                         break;
+
                     case CharacterCodes.Dot:
                         _pos++;
                         isPreviousTermQuantifiable = true;
                         break;
+
                     case CharacterCodes.OpenBracket:
                         _pos++;
                         if (unicodeSetsMode)
@@ -2451,15 +2569,19 @@ internal sealed partial class Scanner
                         {
                             ScanClassRanges();
                         }
+
                         ScanExpectedChar(CharacterCodes.CloseBracket);
                         isPreviousTermQuantifiable = true;
                         break;
+
                     case CharacterCodes.CloseParen:
                         if (isInGroup)
                         {
                             return;
                         }
+
                         goto closeBracketBrace;
+
                     // falls through
                     case CharacterCodes.CloseBracket:
                     case CharacterCodes.CloseBrace:
@@ -2468,12 +2590,15 @@ internal sealed partial class Scanner
                         {
                             Error(Diagnostics._unexpected0DidYouMeanToEscapeItWithBackslash, _pos, 1, ch);
                         }
+
                         _pos++;
                         isPreviousTermQuantifiable = true;
                         break;
+
                     case CharacterCodes.Slash:
                     case CharacterCodes.Bar:
                         return;
+
                     default:
                         ScanSourceCharacter();
                         isPreviousTermQuantifiable = true;
@@ -2490,8 +2615,7 @@ internal sealed partial class Scanner
             {
                 _cancellationToken.ThrowIfCancellationRequested();
                 var ch = CodePointChecked(_pos);
-                if (ch == CharacterCodes.EndOfFile ||
-                    !IsIdentifierPart(ch, _languageVersion))
+                if (ch == CharacterCodes.EndOfFile || !IsIdentifierPart(ch, _languageVersion))
                 {
                     break;
                 }
@@ -2546,7 +2670,9 @@ internal sealed partial class Scanner
                     {
                         Error(Diagnostics._kMustBeFollowedByACapturingGroupNameEnclosedInAngleBrackets, _pos - 2, 2);
                     }
+
                     break;
+
                 case CharacterCodes.LowercaseQ:
                     if (unicodeSetsMode)
                     {
@@ -2554,12 +2680,17 @@ internal sealed partial class Scanner
                         Error(Diagnostics._qIsOnlyAvailableInsideCharacterClass, _pos - 2, 2);
                         break;
                     }
+
                     goto default;
+
                 // falls through
                 default:
                     // The scanEscapeSequence call in scanCharacterEscape must return non-empty strings
                     // since there must not be line breaks in a regex literal
-                    Debug.Assert(ScanCharacterClassEscape() || ScanDecimalEscape() || !string.IsNullOrEmpty(ScanCharacterEscape(atomEscape: true)));
+                    Debug.Assert(
+                        ScanCharacterClassEscape() ||
+                        ScanDecimalEscape() ||
+                        !string.IsNullOrEmpty(ScanCharacterEscape(atomEscape: true)));
                     break;
             }
         }
@@ -2575,12 +2706,13 @@ internal sealed partial class Scanner
             {
                 var start = _pos;
                 ScanDigits();
-                (decimalEscapes ??= []).Append(new()
-                {
-                    Pos = start,
-                    End = _pos,
-                    Value = decimal.Parse(_tokenValue, CultureInfo.InvariantCulture)
-                });
+                (decimalEscapes ??= []).Append(
+                    new()
+                    {
+                        Pos = start,
+                        End = _pos,
+                        Value = decimal.Parse(_tokenValue, CultureInfo.InvariantCulture)
+                    });
 
                 return true;
             }
@@ -2606,6 +2738,7 @@ internal sealed partial class Scanner
                 case CharacterCodes.EndOfFile:
                     Error(Diagnostics._undeterminedCharacterEscape, _pos - 1, 1);
                     return "\\";
+
                 case CharacterCodes.LowercaseC:
                     _pos++;
                     ch = CharCodeChecked(_pos);
@@ -2615,6 +2748,7 @@ internal sealed partial class Scanner
 
                         return ((char)(ch & 0x1f)).ToString();
                     }
+
                     if (anyUnicodeModeOrNonAnnexB)
                     {
                         Error(Diagnostics._cMustBeFollowedByAnASCIILetter, _pos - 2, 2);
@@ -2630,7 +2764,9 @@ internal sealed partial class Scanner
 
                         return "\\";
                     }
+
                     return ((char)ch).ToString();
+
                 case CharacterCodes.Caret:
                 case CharacterCodes.Dollar:
                 case CharacterCodes.Slash:
@@ -2648,16 +2784,16 @@ internal sealed partial class Scanner
                 case CharacterCodes.Bar:
                     _pos++;
                     return ((char)ch).ToString();
+
                 default:
                     _pos--;
                     var sb = new StringBuilder();
                     ScanEscapeSequence(
                         sb,
-                        EscapeSequenceScanningFlags.RegularExpression
-                            | (annexB ? EscapeSequenceScanningFlags.AnnexB : 0)
-                            | (anyUnicodeMode ? EscapeSequenceScanningFlags.AnyUnicodeMode : 0)
-                            | (atomEscape ? EscapeSequenceScanningFlags.AtomEscape : 0)
-                    );
+                        EscapeSequenceScanningFlags.RegularExpression |
+                        (annexB ? EscapeSequenceScanningFlags.AnnexB : 0) |
+                        (anyUnicodeMode ? EscapeSequenceScanningFlags.AnyUnicodeMode : 0) |
+                        (atomEscape ? EscapeSequenceScanningFlags.AtomEscape : 0));
                     return sb.ToString();
             }
         }
@@ -2675,15 +2811,16 @@ internal sealed partial class Scanner
             }
             else if (isReference)
             {
-                (groupNameReferences ??= []).Add(new()
-                {
-                    Pos = _tokenStart,
-                    End = _pos,
-                    Name = _tokenValue
-                });
+                (groupNameReferences ??= []).Add(
+                    new()
+                    {
+                        Pos = _tokenStart,
+                        End = _pos,
+                        Name = _tokenValue
+                    });
             }
             else if (topNamedCapturingGroupsScope?.Contains(_tokenValue) == true ||
-                namedCapturingGroupsScopeStack.Any(group => group?.Contains(_tokenValue) == true))
+                     namedCapturingGroupsScopeStack.Any(group => group?.Contains(_tokenValue) == true))
             {
                 Error(
                     Diagnostics._namedCapturingGroupsWithTheSameNameMustBeMutuallyExclusiveToEachOther,
@@ -2736,14 +2873,20 @@ internal sealed partial class Scanner
 
                     if (string.IsNullOrEmpty(minCharacter) && anyUnicodeModeOrNonAnnexB)
                     {
-                        Error(Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass, minStart, _pos - 1 - minStart);
+                        Error(
+                            Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass,
+                            minStart,
+                            _pos - 1 - minStart);
                     }
 
                     var maxStart = _pos;
                     var maxCharacter = ScanClassAtom();
                     if (string.IsNullOrEmpty(maxCharacter) && anyUnicodeModeOrNonAnnexB)
                     {
-                        Error(Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass, maxStart, _pos - maxStart);
+                        Error(
+                            Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass,
+                            maxStart,
+                            _pos - maxStart);
                         continue;
                     }
 
@@ -2808,6 +2951,7 @@ internal sealed partial class Scanner
                     Error(Diagnostics._expectedAClassSetOperand);
                     mayContainStrings = false;
                     break;
+
                 default:
                     operand = ScanClassSetOperand();
                     break;
@@ -2821,7 +2965,8 @@ internal sealed partial class Scanner
                         if (isCharacterComplement && mayContainStrings)
                         {
                             Error(
-                                Diagnostics._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
+                                Diagnostics
+                                    ._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
                                 start,
                                 _pos - start);
                         }
@@ -2832,7 +2977,9 @@ internal sealed partial class Scanner
 
                         return;
                     }
+
                     break;
+
                 case CharacterCodes.Ampersand:
                     if (CharCodeChecked(_pos + 1) == CharacterCodes.Ampersand)
                     {
@@ -2840,7 +2987,8 @@ internal sealed partial class Scanner
                         if (isCharacterComplement && mayContainStrings)
                         {
                             Error(
-                                Diagnostics._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
+                                Diagnostics
+                                    ._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
                                 start,
                                 _pos - start);
                         }
@@ -2854,15 +3002,19 @@ internal sealed partial class Scanner
                     {
                         Error(Diagnostics._unexpected0DidYouMeanToEscapeItWithBackslash, _pos, 1, (char)ch);
                     }
+
                     break;
+
                 default:
                     if (isCharacterComplement && mayContainStrings)
                     {
                         Error(
-                            Diagnostics._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
+                            Diagnostics
+                                ._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
                             start,
                             _pos - start);
                     }
+
                     expressionMayContainStrings = mayContainStrings;
                     break;
             }
@@ -2887,10 +3039,14 @@ internal sealed partial class Scanner
 
                             return;
                         }
+
                         if (ch == CharacterCodes.Minus)
                         {
                             _pos++;
-                            Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos - 2, 2);
+                            Error(
+                                Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                                _pos - 2,
+                                2);
                             start = _pos - 2;
                             operand = _text[start.._pos];
                             continue;
@@ -2899,7 +3055,10 @@ internal sealed partial class Scanner
                         {
                             if (string.IsNullOrEmpty(operand))
                             {
-                                Error(Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass, start, _pos - 1 - start);
+                                Error(
+                                    Diagnostics._aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass,
+                                    start,
+                                    _pos - 1 - start);
                             }
 
                             var secondStart = _pos;
@@ -2907,7 +3066,8 @@ internal sealed partial class Scanner
                             if (isCharacterComplement && mayContainStrings)
                             {
                                 Error(
-                                    Diagnostics._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
+                                    Diagnostics
+                                        ._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
                                     secondStart,
                                     _pos - secondStart);
                             }
@@ -2930,21 +3090,26 @@ internal sealed partial class Scanner
                             var minCharacterValue = CodePointAt(operand!, 0);
                             var maxCharacterValue = CodePointAt(secondOperand, 0);
                             if (
-                                 operand!.Length == CharSize(minCharacterValue) &&
-                                 secondOperand.Length == CharSize(maxCharacterValue) &&
+                                operand!.Length == CharSize(minCharacterValue) &&
+                                secondOperand.Length == CharSize(maxCharacterValue) &&
                                 minCharacterValue > maxCharacterValue)
                             {
                                 Error(Diagnostics._rangeOutOfOrderInCharacterClass, start, _pos - start);
                             }
                         }
+
                         break;
+
                     case CharacterCodes.Ampersand:
                         start = _pos;
                         _pos++;
                         if (CharCodeChecked(_pos) == CharacterCodes.Ampersand)
                         {
                             _pos++;
-                            Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos - 2, 2);
+                            Error(
+                                Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                                _pos - 2,
+                                2);
                             if (CharCodeChecked(_pos) == CharacterCodes.Ampersand)
                             {
                                 Error(Diagnostics._unexpected0DidYouMeanToEscapeItWithBackslash, _pos, 1, (char)ch);
@@ -2955,6 +3120,7 @@ internal sealed partial class Scanner
                         {
                             Error(Diagnostics._unexpected0DidYouMeanToEscapeItWithBackslash, _pos - 1, 1, (char)ch);
                         }
+
                         operand = _text[start.._pos];
                         continue;
                 }
@@ -2966,13 +3132,18 @@ internal sealed partial class Scanner
 
                 start = _pos;
                 switch (_text[_pos..(_pos + 2)])
-                { // TODO: don't use slice
+                {
+                    // TODO: don't use slice
                     case "--":
                     case "&&":
-                        Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos, 2);
+                        Error(
+                            Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                            _pos,
+                            2);
                         _pos += 2;
                         operand = _text[start.._pos];
                         break;
+
                     default:
                         operand = ScanClassSetOperand();
                         break;
@@ -3006,14 +3177,23 @@ internal sealed partial class Scanner
                             _pos++;
                             if (expressionType != ClassSetExpressionType.ClassSubtraction)
                             {
-                                Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos - 2, 2);
+                                Error(
+                                    Diagnostics
+                                        ._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                                    _pos - 2,
+                                    2);
                             }
                         }
                         else
                         {
-                            Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos - 1, 1);
+                            Error(
+                                Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                                _pos - 1,
+                                1);
                         }
+
                         break;
+
                     case CharacterCodes.Ampersand:
                         _pos++;
                         if (CharCodeChecked(_pos) == CharacterCodes.Ampersand)
@@ -3021,7 +3201,11 @@ internal sealed partial class Scanner
                             _pos++;
                             if (expressionType != ClassSetExpressionType.ClassIntersection)
                             {
-                                Error(Diagnostics._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead, _pos - 2, 2);
+                                Error(
+                                    Diagnostics
+                                        ._operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead,
+                                    _pos - 2,
+                                    2);
                             }
 
                             if (CharCodeChecked(_pos) == CharacterCodes.Ampersand)
@@ -3034,19 +3218,24 @@ internal sealed partial class Scanner
                         {
                             Error(Diagnostics._unexpected0DidYouMeanToEscapeItWithBackslash, _pos - 1, 1, ch);
                         }
+
                         break;
+
                     default:
                         switch (expressionType)
                         {
                             case ClassSetExpressionType.ClassSubtraction:
                                 Error(Diagnostics._argument0Expected, _pos, 0, "--");
                                 break;
+
                             case ClassSetExpressionType.ClassIntersection:
                                 Error(Diagnostics._argument0Expected, _pos, 0, "&&");
                                 break;
+
                             default:
                                 break;
                         }
+
                         break;
                 }
 
@@ -3079,11 +3268,13 @@ internal sealed partial class Scanner
             {
                 case CharacterCodes.EndOfFile:
                     return "";
+
                 case CharacterCodes.OpenBracket:
                     _pos++;
                     ScanClassSetExpression();
                     ScanExpectedChar(CharacterCodes.CloseBracket);
                     return "";
+
                 case CharacterCodes.Backslash:
                     _pos++;
                     if (ScanCharacterClassEscape())
@@ -3108,8 +3299,10 @@ internal sealed partial class Scanner
                             return "q";
                         }
                     }
+
                     _pos--;
                     goto default;
+
                 // falls through
                 default:
                     return ScanClassSetCharacter();
@@ -3131,20 +3324,25 @@ internal sealed partial class Scanner
                 {
                     case CharacterCodes.EndOfFile:
                         return;
+
                     case CharacterCodes.CloseBrace:
                         if (characterCount != 1)
                         {
                             mayContainStrings = true;
                         }
+
                         return;
+
                     case CharacterCodes.Bar:
                         if (characterCount != 1)
                         {
                             mayContainStrings = true;
                         }
+
                         _pos++;
                         characterCount = 0;
                         break;
+
                     default:
                         ScanClassSetCharacter();
                         characterCount++;
@@ -3176,6 +3374,7 @@ internal sealed partial class Scanner
                     case CharacterCodes.LowercaseB:
                         _pos++;
                         return "\b";
+
                     case CharacterCodes.Ampersand:
                     case CharacterCodes.Minus:
                     case CharacterCodes.Exclamation:
@@ -3192,6 +3391,7 @@ internal sealed partial class Scanner
                     case CharacterCodes.Tilde:
                         _pos++;
                         return ch.ToString();
+
                     default:
                         return ScanCharacterEscape(atomEscape: false).ToString();
                 }
@@ -3218,7 +3418,8 @@ internal sealed partial class Scanner
                     case CharacterCodes.Backtick:
                     case CharacterCodes.Tilde:
                         Error(
-                            Diagnostics._aCharacterClassMustNotContainAReservedDoublePunctuatorDidYouMeanToEscapeItWithBackslash,
+                            Diagnostics
+                                ._aCharacterClassMustNotContainAReservedDoublePunctuatorDidYouMeanToEscapeItWithBackslash,
                             _pos,
                             2);
                         _pos += 2;
@@ -3266,14 +3467,17 @@ internal sealed partial class Scanner
                     case CharacterCodes.LowercaseB:
                         _pos++;
                         return "\b";
+
                     case CharacterCodes.Minus:
                         _pos++;
                         return ch.ToString();
+
                     default:
                         if (ScanCharacterClassEscape())
                         {
                             return "";
                         }
+
                         return ScanCharacterEscape(atomEscape: false).ToString();
                 }
             }
@@ -3304,9 +3508,11 @@ internal sealed partial class Scanner
                 case CharacterCodes.UppercaseW:
                     _pos++;
                     return true;
+
                 case CharacterCodes.UppercaseP:
                     isCharacterComplement = true;
                     goto charactercodesP;
+
                 // falls through
                 case CharacterCodes.LowercaseP:
                 charactercodesP:
@@ -3318,14 +3524,20 @@ internal sealed partial class Scanner
                         var propertyNameOrValue = ScanWordCharacters();
                         if (CharCodeChecked(_pos) == CharacterCodes.Equals)
                         {
-                            var propertyName = _nonBinaryUnicodeProperties.TryGetValue(propertyNameOrValue, out string? value) ? value : null;
+                            var propertyName =
+                                _nonBinaryUnicodeProperties.TryGetValue(propertyNameOrValue, out string? value)
+                                    ? value
+                                    : null;
                             if (_pos == propertyNameOrValueStart)
                             {
                                 Error(Diagnostics._expectedAUnicodePropertyName);
                             }
                             else if (propertyName == null)
                             {
-                                Error(Diagnostics._unknownUnicodePropertyName, propertyNameOrValueStart, _pos - propertyNameOrValueStart);
+                                Error(
+                                    Diagnostics._unknownUnicodePropertyName,
+                                    propertyNameOrValueStart,
+                                    _pos - propertyNameOrValueStart);
                             }
 
                             _pos++;
@@ -3336,10 +3548,13 @@ internal sealed partial class Scanner
                                 Error(Diagnostics._expectedAUnicodePropertyValue);
                             }
                             else if (propertyName != null &&
-                                (!_valuesOfNonBinaryUnicodeProperties.TryGetValue(propertyName, out var x) ||
-                                 x?.Contains(propertyValue) != true))
+                                     (!_valuesOfNonBinaryUnicodeProperties.TryGetValue(propertyName, out var x) ||
+                                         x?.Contains(propertyValue) != true))
                             {
-                                Error(Diagnostics._unknownUnicodePropertyValue, propertyValueStart, _pos - propertyValueStart);
+                                Error(
+                                    Diagnostics._unknownUnicodePropertyValue,
+                                    propertyValueStart,
+                                    _pos - propertyValueStart);
                             }
                         }
                         else
@@ -3353,14 +3568,16 @@ internal sealed partial class Scanner
                                 if (!unicodeSetsMode)
                                 {
                                     Error(
-                                        Diagnostics._anyUnicodePropertyThatWouldPossiblyMatchMoreThanASingleCharacterIsOnlyAvailableWhenTheUnicodeSetsVFlagIsSet,
+                                        Diagnostics
+                                            ._anyUnicodePropertyThatWouldPossiblyMatchMoreThanASingleCharacterIsOnlyAvailableWhenTheUnicodeSetsVFlagIsSet,
                                         propertyNameOrValueStart,
                                         _pos - propertyNameOrValueStart);
                                 }
                                 else if (isCharacterComplement)
                                 {
                                     Error(
-                                        Diagnostics._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
+                                        Diagnostics
+                                            ._anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass,
                                         propertyNameOrValueStart,
                                         _pos - propertyNameOrValueStart);
                                 }
@@ -3369,8 +3586,9 @@ internal sealed partial class Scanner
                                     mayContainStrings = true;
                                 }
                             }
-                            else if (!_valuesOfNonBinaryUnicodeProperties["General_Category"].Contains(propertyNameOrValue) &&
-                                !_binaryUnicodeProperties.Contains(propertyNameOrValue))
+                            else if (!_valuesOfNonBinaryUnicodeProperties["General_Category"]
+                                         .Contains(propertyNameOrValue) &&
+                                     !_binaryUnicodeProperties.Contains(propertyNameOrValue))
                             {
                                 Error(
                                     Diagnostics._unknownUnicodePropertyNameOrValue,
@@ -3383,14 +3601,19 @@ internal sealed partial class Scanner
                         if (!anyUnicodeMode)
                         {
                             Error(
-                                Diagnostics._unicodePropertyValueExpressionsAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet,
+                                Diagnostics
+                                    ._unicodePropertyValueExpressionsAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet,
                                 start,
                                 _pos - start);
                         }
                     }
                     else if (anyUnicodeModeOrNonAnnexB)
                     {
-                        Error(Diagnostics._argument0MustBeFollowedByAUnicodePropertyValueExpressionEnclosedInBraces, _pos - 2, 2, ch);
+                        Error(
+                            Diagnostics._argument0MustBeFollowedByAUnicodePropertyValueExpressionEnclosedInBraces,
+                            _pos - 2,
+                            2,
+                            ch);
                     }
                     else
                     {
@@ -3398,6 +3621,7 @@ internal sealed partial class Scanner
 
                         return false;
                     }
+
                     return true;
             }
 
@@ -3473,7 +3697,8 @@ internal sealed partial class Scanner
                 if (numberOfCapturingGroups != 0)
                 {
                     Error(
-                        Diagnostics._thisBackreferenceRefersToAGroupThatDoesNotExistThereAreOnly0CapturingGroupsInThisRegularExpression,
+                        Diagnostics
+                            ._thisBackreferenceRefersToAGroupThatDoesNotExistThereAreOnly0CapturingGroupsInThisRegularExpression,
                         escape.Pos,
                         (escape.End ?? 0) - (escape.Pos ?? 0),
                         numberOfCapturingGroups);
@@ -3481,7 +3706,8 @@ internal sealed partial class Scanner
                 else
                 {
                     Error(
-                        Diagnostics._thisBackreferenceRefersToAGroupThatDoesNotExistThereAreNoCapturingGroupsInThisRegularExpression,
+                        Diagnostics
+                            ._thisBackreferenceRefersToAGroupThatDoesNotExistThereAreNoCapturingGroupsInThisRegularExpression,
                         escape.Pos,
                         (escape.End ?? 0) - (escape.Pos ?? 0));
                 }
@@ -3491,7 +3717,9 @@ internal sealed partial class Scanner
 
     private void CheckRegularExpressionFlagAvailability(RegularExpressionFlags flag, int size)
     {
-        var availableFrom = _regExpFlagToFirstAvailableLanguageVersion.TryGetValue(flag, out var v) ? (ScriptTarget)v : (ScriptTarget?)null;
+        var availableFrom = _regExpFlagToFirstAvailableLanguageVersion.TryGetValue(flag, out var v)
+            ? (ScriptTarget)v
+            : (ScriptTarget?)null;
         if (availableFrom != null && _languageVersion < availableFrom)
         {
             Error(
@@ -3693,8 +3921,9 @@ internal sealed partial class Scanner
         {
             case CharacterCodes.DoubleQuote:
             case CharacterCodes.SingleQuote:
-                _tokenValue = ScanString(/*jsxAttributeString*/ true);
+                _tokenValue = ScanString( /*jsxAttributeString*/ true);
                 return _token = SyntaxKind.StringLiteral;
+
             default:
                 // If this Scans anything other than `{`, it's a parse error.
                 return Scan();
@@ -3717,7 +3946,9 @@ internal sealed partial class Scanner
             return _token = SyntaxKind.EndOfFileToken;
         }
 
-        for (var ch = _text[_pos]; _pos < _end && (!IsLineBreak(ch) && ch != CharacterCodes.Backtick); ch = CharCodeUnchecked(++_pos))
+        for (var ch = _text[_pos];
+             _pos < _end && (!IsLineBreak(ch) && ch != CharacterCodes.Backtick);
+             ch = CharCodeUnchecked(++_pos))
         {
             _cancellationToken.ThrowIfCancellationRequested();
             if (!inBackticks)
@@ -3727,9 +3958,10 @@ internal sealed partial class Scanner
                     break;
                 }
                 else if (
-                    ch == CharacterCodes.At
-                    && _pos - 1 >= 0 && IsWhiteSpaceSingleLine(_text[_pos - 1])
-                    && !(_pos + 1 < _end && IsWhiteSpaceLike(_text[_pos + 1]))
+                    ch == CharacterCodes.At &&
+                    _pos - 1 >= 0 &&
+                    IsWhiteSpaceSingleLine(_text[_pos - 1]) &&
+                    !(_pos + 1 < _end && IsWhiteSpaceLike(_text[_pos + 1]))
                 )
                 {
                     // @ doesn't start a new tag inside ``, and elsewhere, only after whitespace and before non-whitespace
@@ -3770,14 +4002,18 @@ internal sealed partial class Scanner
                     _cancellationToken.ThrowIfCancellationRequested();
                     _pos++;
                 }
+
                 return _token = SyntaxKind.WhitespaceTrivia;
+
             case CharacterCodes.At:
                 return _token = SyntaxKind.AtToken;
+
             case CharacterCodes.CarriageReturn:
                 if (_text[_pos] == CharacterCodes.LineFeed)
                 {
                     _pos++;
                 }
+
                 _tokenFlags |= TokenFlags.PrecedingLineBreak;
                 return _token = SyntaxKind.NewLineTrivia;
 
@@ -3846,6 +4082,7 @@ internal sealed partial class Scanner
 
                     return _token = GetIdentifierToken();
                 }
+
                 _pos++;
                 return _token = SyntaxKind.Unknown;
         }
@@ -3853,7 +4090,8 @@ internal sealed partial class Scanner
         if (IsIdentifierStart(ch, _languageVersion))
         {
             var ch2 = ch;
-            while (_pos < _end && IsIdentifierPart(ch2 = _text[_pos], _languageVersion) || _text[_pos] == CharacterCodes.Minus)
+            while (_pos < _end && IsIdentifierPart(ch2 = _text[_pos], _languageVersion) ||
+                   _text[_pos] == CharacterCodes.Minus)
             {
                 _cancellationToken.ThrowIfCancellationRequested();
                 _pos += CharSize(ch2);
@@ -3909,7 +4147,10 @@ internal sealed partial class Scanner
         return SpeculationHelper<T>(callback, isLookahead: true);
     }
 
-    private T ScanRange<T>(int start, int length, Func<T> callback)
+    private T ScanRange<T>(
+        int start,
+        int length,
+        Func<T> callback)
     {
         var saveEnd = _end;
         var savePos = _pos;
@@ -3952,7 +4193,10 @@ internal sealed partial class Scanner
         _onError = errorCallback;
     }
 
-    public void SetText(string? newText, int? start = null, int? length = null)
+    public void SetText(
+        string? newText,
+        int? start = null,
+        int? length = null)
     {
         _text = newText ?? "";
         _end = length == null ? _text.Length : (start ?? 0) + (length ?? 0);

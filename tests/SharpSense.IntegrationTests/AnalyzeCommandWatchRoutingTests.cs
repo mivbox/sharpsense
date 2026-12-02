@@ -47,11 +47,13 @@ public sealed class AnalyzeCommandWatchRoutingTests
                     services.AddScoped<IWorkspaceDatabaseInitializer, NoDatabaseInitializer>();
                     services.RemoveAll<IHostedService>();
                     services.RemoveAll<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
-                    services.RemoveAll<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
+                    services
+                        .RemoveAll<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>();
                     services.RemoveAll<IWorkspaceWatcher>();
                     services.AddSingleton<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(index);
                     services
-                        .AddSingleton<ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>(update);
+                        .AddSingleton<
+                            ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>>(update);
                     services.AddSingleton<IWorkspaceWatcher>(watcher);
                 },
                 enableFileLogging: false);
@@ -64,7 +66,9 @@ public sealed class AnalyzeCommandWatchRoutingTests
             watcher.Calls.Should().Be(1);
             if (initialFailure || recoveryFailure)
             {
-                console.Output[(console.Output.LastIndexOf("ERROR", StringComparison.Ordinal) + 1)..].Should().NotContain("Indexing complete.");
+                console.Output[(console.Output.LastIndexOf("ERROR", StringComparison.Ordinal) + 1)..]
+                    .Should()
+                    .NotContain("Indexing complete.");
                 console.Output.Should().NotContain("Watch mode recovery completed.");
             }
         }
@@ -92,9 +96,10 @@ public sealed class AnalyzeCommandWatchRoutingTests
                     services.RemoveAll<IHostedService>();
                     services.RemoveAll<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
                     services
-                        .AddSingleton<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(new IndexHandler(
-                            true,
-                            false));
+                        .AddSingleton<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(
+                            new IndexHandler(
+                                true,
+                                false));
                 },
                 enableFileLogging: false);
             var exit = await app.RunAsync(
@@ -130,9 +135,10 @@ public sealed class AnalyzeCommandWatchRoutingTests
                 services.RemoveAll<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>();
                 services.RemoveAll<IWorkspaceWatcher>();
                 services
-                    .AddSingleton<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(new IndexHandler(
-                        false,
-                        false));
+                    .AddSingleton<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(
+                        new IndexHandler(
+                            false,
+                            false));
                 services
                     .AddSingleton<IWorkspaceWatcher>(provider =>
                     {
@@ -187,8 +193,10 @@ public sealed class AnalyzeCommandWatchRoutingTests
                 {
                     await initialize(ct);
                 }
+
                 onReady?.Invoke();
-                ((Action)(() => catalog.AcquireIndexLease(selection))).Should().ThrowExactly<WorkspaceIndexBusyException>();
+                ((Action)(() => catalog.AcquireIndexLease(selection))).Should()
+                    .ThrowExactly<WorkspaceIndexBusyException>();
                 lifetime.StopApplication();
                 await Task.Delay(Timeout.InfiniteTimeSpan, ct);
             }
@@ -209,32 +217,40 @@ public sealed class AnalyzeCommandWatchRoutingTests
         bool recoveryFailure) : ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>
     {
         public int Calls { get; private set; }
+
         public Task<Result<IndexWorkspaceOutcome>> Handle(IndexWorkspaceCommand command, CancellationToken ct)
         {
             Calls++;
 
-            return Task.FromResult((Calls == 1 ? initialFailure : recoveryFailure)
-                ? Result.Fail<IndexWorkspaceOutcome>("[fixture] failed")
-                : Result.Ok(new IndexWorkspaceOutcome(0, 0, 0, 0)));
+            return Task.FromResult(
+                (Calls == 1 ? initialFailure : recoveryFailure)
+                    ? Result.Fail<IndexWorkspaceOutcome>("[fixture] failed")
+                    : Result.Ok(new IndexWorkspaceOutcome(0, 0, 0, 0)));
         }
     }
-    private sealed class UpdateHandler(bool failed) : ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>
+
+    private sealed class UpdateHandler(bool failed)
+        : ICommandHandler<UpdateWorkspaceFilesCommand, Result<UpdateWorkspaceFilesOutcome>>
     {
         public int Calls { get; private set; }
+
         public Task<Result<UpdateWorkspaceFilesOutcome>> Handle(
             UpdateWorkspaceFilesCommand command,
             CancellationToken ct)
         {
             Calls++;
 
-            return Task.FromResult(failed
-                ? Result.Fail<UpdateWorkspaceFilesOutcome>("incremental failed")
-                : Result.Ok(new UpdateWorkspaceFilesOutcome(0, 0, 0)));
+            return Task.FromResult(
+                failed
+                    ? Result.Fail<UpdateWorkspaceFilesOutcome>("incremental failed")
+                    : Result.Ok(new UpdateWorkspaceFilesOutcome(0, 0, 0)));
         }
     }
+
     private sealed class Watcher : IWorkspaceWatcher
     {
         public int Calls { get; private set; }
+
         public async Task Watch(
             string repositoryRoot,
             Func<IReadOnlyList<WorkspaceFileChange>, CancellationToken, Task> onBatchChanged,

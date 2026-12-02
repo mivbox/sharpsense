@@ -32,6 +32,7 @@ public sealed class WorkspaceInteractionsTests
         {
             args = [.. args, "--help"];
         }
+
         var exit = await app.RunAsync(args, TestContext.Current.CancellationToken);
 
         // Spectre reports a missing subcommand with help and exit code 1.
@@ -66,7 +67,8 @@ public sealed class WorkspaceInteractionsTests
         var setup = new WorkspaceSetup(fixture.Catalog, fixture.Interactions.Object);
 
         await ((Func<Task>)(() =>
-            setup.SelectForAnalysis(selector, "/repo", TestContext.Current.CancellationToken))).Should().ThrowAsync<ArgumentException>();
+                setup.SelectForAnalysis(selector, "/repo", TestContext.Current.CancellationToken))).Should()
+            .ThrowAsync<ArgumentException>();
 
         fixture.Interactions.VerifyNoOtherCalls();
     }
@@ -81,7 +83,8 @@ public sealed class WorkspaceInteractionsTests
 
         var setup = new WorkspaceSetup(fixture.Catalog, fixture.Interactions.Object);
         var error = (await ((Func<Task>)(() =>
-            setup.SelectForAnalysis(null, "/repo", TestContext.Current.CancellationToken))).Should().ThrowExactlyAsync<InvalidOperationException>()).Which;
+                setup.SelectForAnalysis(null, "/repo", TestContext.Current.CancellationToken))).Should()
+            .ThrowExactlyAsync<InvalidOperationException>()).Which;
 
         error.Message.Should().Contain("workspace use");
         fixture.Interactions.Verify(
@@ -121,7 +124,9 @@ public sealed class WorkspaceInteractionsTests
     {
         var fixture = new Fixture();
         string[] command = alias ? ["configure"] : ["workspace", "create"];
-        var result = await fixture.Run(TestContext.Current.CancellationToken, [.. command, "--repo-root", "/repo", "--json"]);
+        var result = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            [.. command, "--repo-root", "/repo", "--json"]);
         result.Exit.Should().Be(1);
         result.Output.Should().Contain("JSON mode requires");
         fixture.Interactions.Verify(x => x.ReadName(It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -140,15 +145,7 @@ public sealed class WorkspaceInteractionsTests
 
         var result = await fixture.Run(
             TestContext.Current.CancellationToken,
-            [
-                .. command,
-                "explicit",
-                "--repo-root",
-                "/repo",
-                "--csharp",
-                "Api.csproj",
-                .. outputOptions
-            ]);
+            [.. command, "explicit", "--repo-root", "/repo", "--csharp", "Api.csproj", .. outputOptions]);
 
         result.Exit.Should().Be(0);
         fixture.Catalog.List().Should().ContainSingle();
@@ -166,7 +163,9 @@ public sealed class WorkspaceInteractionsTests
             .Returns(false);
         string[] command = alias ? ["configure"] : ["workspace", "create"];
 
-        var result = await fixture.Run(TestContext.Current.CancellationToken, [.. command, "incomplete", "--repo-root", "/repo"]);
+        var result = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            [.. command, "incomplete", "--repo-root", "/repo"]);
 
         result.Exit.Should().Be(1);
         result.Output.Should().Contain("Provide a workspace name");
@@ -189,7 +188,8 @@ public sealed class WorkspaceInteractionsTests
         var setup = new WorkspaceSetup(fixture.Catalog, fixture.Interactions.Object);
         var selected = await setup.SelectForAnalysis(null, "/repo", ct);
         selected!.Definition.Id.Should().Be(second.Definition.Id);
-        await ((Func<Task>)(() => setup.SelectForAnalysis("missing", "/repo", ct))).Should().ThrowExactlyAsync<InvalidOperationException>();
+        await ((Func<Task>)(() => setup.SelectForAnalysis("missing", "/repo", ct))).Should()
+            .ThrowExactlyAsync<InvalidOperationException>();
         fixture.Interactions.Verify(
             x => x.SelectWorkspace(It.IsAny<IReadOnlyList<WorkspaceSelection>>(), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -217,19 +217,32 @@ public sealed class WorkspaceInteractionsTests
         var fixture = new Fixture();
         var original = fixture.Catalog.Create("old", "/repo", [new(WorkspaceSourceKind.Markdown, "docs/*.md")]);
         fixture.FileSystem.AddFile(original.Workspace.DatabasePath, new MockFileData("preserved graph"));
-        var result = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "old", "new", "--json");
+        var result = await fixture.Run(
+            TestContext.Current.CancellationToken,
+            "workspace",
+            "rename",
+            "old",
+            "new",
+            "--json");
         result.Exit.Should().Be(0);
         var renamed = fixture.Catalog.Resolve("new");
         renamed.Definition.Id.Should().Be(original.Definition.Id);
         fixture.FileSystem.File.ReadAllText(renamed.Workspace.DatabasePath).Should().Be("preserved graph");
         fixture.Catalog.Create("taken", "/repo", []);
-        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "new", "taken")).Exit.Should().Be(1);
+        (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "new", "taken")).Exit.Should()
+            .Be(1);
         using (fixture.Catalog.AcquireIndexLease(renamed))
         {
-            var locked = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "new", "blocked");
+            var locked = await fixture.Run(
+                TestContext.Current.CancellationToken,
+                "workspace",
+                "rename",
+                "new",
+                "blocked");
             locked.Exit.Should().Be(1);
             locked.Output.Should().Contain("already being indexed or watched");
         }
+
         fixture.Catalog.ResolveById(original.Definition.Id).Definition.Name.Should().Be("new");
     }
 
@@ -246,7 +259,8 @@ public sealed class WorkspaceInteractionsTests
         discovered.WorkspaceRoot.Should().Be("/repo");
         discovered.Sources.Count.Should().Be(3);
         discovered.Sources.Should().Contain(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/*.md"));
-        discovered.Sources.Should().NotContain(source => source.Path.StartsWith("node_modules") || source.Path.StartsWith("obj"));
+        discovered.Sources.Should()
+            .NotContain(source => source.Path.StartsWith("node_modules") || source.Path.StartsWith("obj"));
     }
 
     private sealed class Fixture
@@ -259,6 +273,7 @@ public sealed class WorkspaceInteractionsTests
                 ["/repo/docs/guide.md"] = new("# Guide")
             },
             "/repo");
+
         public WorkspaceCatalog Catalog { get; }
         public Mock<IWorkspaceInteractions> Interactions { get; } = new(MockBehavior.Strict);
 
@@ -280,10 +295,7 @@ public sealed class WorkspaceInteractionsTests
                 .ReturnsAsync("/repo/docs");
             Interactions
                 .Setup(x => x.SelectSources("/repo/docs", It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new[]
-                {
-                    new WorkspaceSource(WorkspaceSourceKind.Markdown, "/repo/docs/*.md")
-                });
+                .ReturnsAsync(new[] { new WorkspaceSource(WorkspaceSourceKind.Markdown, "/repo/docs/*.md") });
             Interactions
                 .Setup(x => x.ShowConfiguration(
                     "guided",

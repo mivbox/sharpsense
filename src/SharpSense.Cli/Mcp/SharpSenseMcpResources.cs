@@ -53,7 +53,8 @@ internal sealed class SharpSenseMcpResources
         Name = "workspace_stats",
         Title = "Workspace graph statistics",
         MimeType = "application/json")]
-    [Description("Read workspace graph statistics, language and embedding coverage, the last successful index, indexing phase timings, and actionable diagnostics. Does not modify missing or incompatible databases.")]
+    [Description(
+        "Read workspace graph statistics, language and embedding coverage, the last successful index, indexing phase timings, and actionable diagnostics. Does not modify missing or incompatible databases.")]
     public static async Task<TextResourceContents> GetWorkspaceStats(
         IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot> handler,
         CancellationToken ct = default)
@@ -85,7 +86,8 @@ internal sealed class SharpSenseMcpResources
         Name = "workspace_memories",
         Title = "Workspace semantic memories",
         MimeType = "text/plain")]
-    [Description("Compact summary of up to 100 persisted semantic memories in the workspace, ordered newest first. Fetch full Markdown with get_memory or get_memories.")]
+    [Description(
+        "Compact summary of up to 100 persisted semantic memories in the workspace, ordered newest first. Fetch full Markdown with get_memory or get_memories.")]
     public static async Task<TextResourceContents> GetWorkspaceMemories(
         IQueryHandler<ListMemoriesQuery, Result<ListMemoriesResult>> handler,
         CancellationToken ct = default)
@@ -124,7 +126,8 @@ internal sealed class SharpSenseMcpResources
         Name = "stale_memories",
         Title = "Stale workspace memories",
         MimeType = "text/plain")]
-    [Description("Compact summary of up to 100 persisted semantic memories whose target symbol hash changed since the note was recorded.")]
+    [Description(
+        "Compact summary of up to 100 persisted semantic memories whose target symbol hash changed since the note was recorded.")]
     public static async Task<TextResourceContents> GetStaleMemories(
         IQueryHandler<ListMemoriesQuery, Result<ListMemoriesResult>> handler,
         CancellationToken ct = default)
@@ -164,11 +167,13 @@ internal sealed class SharpSenseMcpResources
         Name = "node_context",
         Title = "Node architectural context",
         MimeType = "text/plain")]
-    [Description("Compact 360-degree architectural snapshot (immediate callers, callees, inheritance, hierarchy, and attached memory metadata) for a persisted integer node ID.")]
+    [Description(
+        "Compact 360-degree architectural snapshot (immediate callers, callees, inheritance, hierarchy, and attached memory metadata) for a persisted integer node ID.")]
     public static async Task<TextResourceContents> GetNodeContext(
         IQueryHandler<GetNodeContextQuery, Result<Context360Result>> handler,
         IQueryHandler<GetNodeMemoriesQuery, Result<MemoryNode[]>> memoryHandler,
-        [Description("The persisted integer ID of the target node.")] int nodeId,
+        [Description("The persisted integer ID of the target node.")]
+        int nodeId,
         CancellationToken ct = default)
     {
         var uri = $"{NodeContextPrefix}{nodeId.ToString(CultureInfo.InvariantCulture)}{NodeContextSuffix}";

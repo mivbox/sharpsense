@@ -30,17 +30,19 @@ public sealed class MemoryIdentitySearchTests
         {
             node.VectorEmbedding = null;
         }
-        db.MemoryNodes.Add(new MemoryNodeRecord
-        {
-            Id = Guid.NewGuid(),
-            TargetCodeNodeId = KnowledgeGraphFixture.DirectCallerNodeId,
-            TargetCodeHash = "hash",
-            Content = "AuthoredMarker",
-            ContentHash = "memory-hash",
-            TagsJson = "[\"identity\"]",
-            CreatedAt = DateTimeOffset.UtcNow,
-            VectorEmbedding = vector ? [1f, 0f] : null
-        });
+
+        db.MemoryNodes.Add(
+            new MemoryNodeRecord
+            {
+                Id = Guid.NewGuid(),
+                TargetCodeNodeId = KnowledgeGraphFixture.DirectCallerNodeId,
+                TargetCodeHash = "hash",
+                Content = "AuthoredMarker",
+                ContentHash = "memory-hash",
+                TagsJson = "[\"identity\"]",
+                CreatedAt = DateTimeOffset.UtcNow,
+                VectorEmbedding = vector ? [1f, 0f] : null
+            });
         await db.SaveChangesAsync(ct);
         var owner = await db.CodeNodes.SingleAsync(node => node.Id == KnowledgeGraphFixture.DirectCallerNodeId, ct);
         owner.FullyQualifiedName = "Fixture.RenamedOwner.Execute()";
@@ -66,7 +68,8 @@ public sealed class MemoryIdentitySearchTests
         hit.Id.Should().Be(KnowledgeGraphFixture.DirectCallerNodeId);
         hit.FullyQualifiedName.Should().Be(owner.FullyQualifiedName);
         (await searcher.Search(
-            new HybridSearchQuery(searchText, IncludeMemories: false),
-            ct)).Value.Hits.Should().BeEmpty();
+                new HybridSearchQuery(searchText, IncludeMemories: false),
+                ct)).Value.Hits.Should()
+            .BeEmpty();
     }
 }

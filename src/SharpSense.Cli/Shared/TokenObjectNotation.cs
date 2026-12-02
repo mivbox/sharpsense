@@ -16,14 +16,15 @@ internal static class TokenObjectNotation
     {
         ArgumentNullException.ThrowIfNull(results);
 
-        return SerializeGroupedNodes(results
-            .Select(static result => new ToonNode(
-                result.Id,
-                result.NodeType,
-                result.DisplayName,
-                result.RelativeFilePath,
-                result.StartLine,
-                result.EndLine)));
+        return SerializeGroupedNodes(
+            results
+                .Select(static result => new ToonNode(
+                    result.Id,
+                    result.NodeType,
+                    result.DisplayName,
+                    result.RelativeFilePath,
+                    result.StartLine,
+                    result.EndLine)));
     }
 
     public static string SerializeCalleeTrace(
@@ -85,8 +86,7 @@ internal static class TokenObjectNotation
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
         var callersByCalleeId = dependencies
             .Where(edge =>
-                nodeByCanonicalId.ContainsKey(edge.CallerId) &&
-                nodeByCanonicalId.ContainsKey(edge.CalleeId))
+                nodeByCanonicalId.ContainsKey(edge.CallerId) && nodeByCanonicalId.ContainsKey(edge.CalleeId))
             .GroupBy(static edge => edge.CalleeId, StringComparer.Ordinal)
             .ToDictionary(
                 static group => group.Key,
@@ -98,14 +98,8 @@ internal static class TokenObjectNotation
                     .ToArray(),
                 StringComparer.Ordinal);
         var chains = new List<CodeNodeResult[]>();
-        var currentPath = new List<CodeNodeResult>
-        {
-            rootNode
-        };
-        var visitedCanonicalIds = new HashSet<string>(StringComparer.Ordinal)
-        {
-            rootNode.CanonicalId
-        };
+        var currentPath = new List<CodeNodeResult> { rootNode };
+        var visitedCanonicalIds = new HashSet<string>(StringComparer.Ordinal) { rootNode.CanonicalId };
 
         BuildCallerChains(
             rootNode.CanonicalId,
@@ -327,6 +321,7 @@ internal static class TokenObjectNotation
             builder.Append(SerializeMemoryBlock(memory, prefix: "  "));
             builder.AppendLine();
         }
+
         builder.Length -= Environment.NewLine.Length;
 
         return builder.ToString();
@@ -418,6 +413,7 @@ internal static class TokenObjectNotation
                 .Append(line.TrimEnd('\r'))
                 .AppendLine();
         }
+
         if (memory.IsStale)
         {
             builder.AppendLine()
@@ -461,8 +457,9 @@ internal static class TokenObjectNotation
         builder.Append("  block_count: ")
             .AppendLine(result.BlockCount.ToString());
         builder.Append("  truncated: ")
-            .AppendLine(result.Truncated.ToString()
-                .ToLowerInvariant());
+            .AppendLine(
+                result.Truncated.ToString()
+                    .ToLowerInvariant());
         builder.Append("summary: ")
             .AppendLine(result.Summary);
 
@@ -503,9 +500,13 @@ internal static class TokenObjectNotation
         ArgumentException.ThrowIfNullOrWhiteSpace(command);
         ArgumentException.ThrowIfNullOrWhiteSpace(errorMessage);
 
-        return "command: " + command + Environment.NewLine +
-            "status: error" + Environment.NewLine +
-            "error_message: " + errorMessage;
+        return "command: " +
+            command +
+            Environment.NewLine +
+            "status: error" +
+            Environment.NewLine +
+            "error_message: " +
+            errorMessage;
     }
 
     private static string SerializeGroupedNodes(IEnumerable<ToonNode> results)
@@ -634,10 +635,10 @@ internal static class TokenObjectNotation
         if (!callersByCalleeId.TryGetValue(currentCalleeId, out var callerIds) || callerIds.Length == 0)
         {
             chains.Add(
-                [
-                    .. currentPath.AsEnumerable()
-                        .Reverse()
-                ]);
+            [
+                .. currentPath.AsEnumerable()
+                    .Reverse()
+            ]);
 
             return;
         }
@@ -752,9 +753,7 @@ internal static class TokenObjectNotation
         int nodeId,
         IReadOnlyDictionary<int, MemoryNode[]>? memoriesByNodeId)
     {
-        if (memoriesByNodeId is null ||
-            !memoriesByNodeId.TryGetValue(nodeId, out var memories) ||
-            memories.Length == 0)
+        if (memoriesByNodeId is null || !memoriesByNodeId.TryGetValue(nodeId, out var memories) || memories.Length == 0)
         {
             return;
         }
@@ -835,8 +834,7 @@ internal static class TokenObjectNotation
             .ToDictionary(static group => group.Key, static group => group.First(), StringComparer.Ordinal);
         var calleesByCallerId = dependencies
             .Where(edge =>
-                nodeByCanonicalId.ContainsKey(edge.CallerId) &&
-                nodeByCanonicalId.ContainsKey(edge.CalleeId))
+                nodeByCanonicalId.ContainsKey(edge.CallerId) && nodeByCanonicalId.ContainsKey(edge.CalleeId))
             .GroupBy(static edge => edge.CallerId, StringComparer.Ordinal)
             .ToDictionary(
                 static group => group.Key,
@@ -848,10 +846,7 @@ internal static class TokenObjectNotation
                     .ToArray(),
                 StringComparer.Ordinal);
         var distances = ComputeShortestDistances(rootNode.CanonicalId, calleesByCallerId);
-        var visited = new HashSet<string>(StringComparer.Ordinal)
-        {
-            rootNode.CanonicalId
-        };
+        var visited = new HashSet<string>(StringComparer.Ordinal) { rootNode.CanonicalId };
 
         AppendCalleeChildren(
             builder,
@@ -864,9 +859,9 @@ internal static class TokenObjectNotation
             memoriesByNodeId);
 
         foreach (var remaining in callees
-            .Where(callee => visited.Add(callee.CanonicalId))
-            .OrderBy(static callee => callee.FullyQualifiedName, StringComparer.Ordinal)
-            .ThenBy(static callee => callee.Id))
+                     .Where(callee => visited.Add(callee.CanonicalId))
+                     .OrderBy(static callee => callee.FullyQualifiedName, StringComparer.Ordinal)
+                     .ThenBy(static callee => callee.Id))
         {
             builder.AppendLine();
             AppendTraceLine(builder, 1, remaining, memoriesByNodeId);
@@ -877,10 +872,7 @@ internal static class TokenObjectNotation
         string rootCanonicalId,
         IReadOnlyDictionary<string, string[]> calleesByCallerId)
     {
-        var distances = new Dictionary<string, int>(StringComparer.Ordinal)
-        {
-            [rootCanonicalId] = 0
-        };
+        var distances = new Dictionary<string, int>(StringComparer.Ordinal) { [rootCanonicalId] = 0 };
         var queue = new Queue<string>();
         queue.Enqueue(rootCanonicalId);
 

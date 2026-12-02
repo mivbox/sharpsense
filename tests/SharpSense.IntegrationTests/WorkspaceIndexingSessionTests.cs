@@ -42,10 +42,11 @@ public sealed class WorkspaceIndexingSessionTests
                 [new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/second.md")]);
             var services = new ServiceCollection();
             services.AddLogging();
-            services.AddWorkspaceUi(new WorkspaceUiOptions(
-                null,
-                repositoryRoot,
-                new Uri("http://localhost:50069")));
+            services.AddWorkspaceUi(
+                new WorkspaceUiOptions(
+                    null,
+                    repositoryRoot,
+                    new Uri("http://localhost:50069")));
             services.AddSingleton<IWorkspaceCatalog>(catalog);
             services.AddSingleton(Mock.Of<IHostApplicationLifetime>());
             services.AddIndexing();
@@ -53,11 +54,12 @@ public sealed class WorkspaceIndexingSessionTests
             services.AddEmbeddingsInfrastructure();
             services.AddIndexRunRecording();
             services.AddWorkspaceIndexing();
-            await using var provider = services.BuildServiceProvider(new ServiceProviderOptions
-            {
-                ValidateScopes = true,
-                ValidateOnBuild = true
-            });
+            await using var provider = services.BuildServiceProvider(
+                new ServiceProviderOptions
+                {
+                    ValidateScopes = true,
+                    ValidateOnBuild = true
+                });
             var coordinator = provider.GetRequiredService<WorkspaceIndexingCoordinator>();
 
             coordinator.Start(first, new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
@@ -95,7 +97,10 @@ public sealed class WorkspaceIndexingSessionTests
             .ToArrayAsync(ct);
     }
 
-    private static async Task WaitForCompletion(WorkspaceIndexingCoordinator coordinator, Guid id, CancellationToken ct)
+    private static async Task WaitForCompletion(
+        WorkspaceIndexingCoordinator coordinator,
+        Guid id,
+        CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));

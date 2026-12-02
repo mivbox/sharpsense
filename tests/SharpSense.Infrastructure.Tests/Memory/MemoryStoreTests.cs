@@ -19,7 +19,8 @@ public sealed class MemoryStoreTests
     public async Task WhenMemoryOwnersExceedSqliteParameterLimit_ThenReturnsNotesAndEmptyOwners()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await factory.GetContext(ct);
         var memories = await SeedMemories(context, ct);
         var ownerIds = memories
@@ -51,7 +52,8 @@ public sealed class MemoryStoreTests
     public async Task WhenMemoryIdsExceedSqliteParameterLimit_ThenReturnsNotesAndPreservesMissingIds()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await factory.GetContext(ct);
         var memories = await SeedMemories(context, ct);
         var missingId = Guid.NewGuid();

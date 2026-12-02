@@ -36,9 +36,12 @@ public sealed class HybridSearcherTests
         var result = await searcher.Search(new HybridSearchQuery(expression), ct);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().ContainSingle()
-            .Which.Should().BeOfType<ServiceError>()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ServiceError>()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         embeddings.VerifyNoOtherCalls();
     }
 
@@ -63,7 +66,8 @@ public sealed class HybridSearcherTests
         var action = () => searcher.Search(new HybridSearchQuery("Message"), ct);
 
         (await action.Should().ThrowExactlyAsync<SqliteException>())
-            .Which.Message.Should().Contain("no such table: CodeNodeSearch");
+            .Which.Message.Should()
+            .Contain("no such table: CodeNodeSearch");
     }
 
     [Fact]
@@ -154,16 +158,17 @@ public sealed class HybridSearcherTests
                 TagsJson = "[\"security\"]",
                 CreatedAt = DateTimeOffset.Parse("2026-05-14T00:00:00+00:00")
             });
-        context.MemoryNodes.Add(new MemoryNodeRecord
-        {
-            Id = Guid.NewGuid(),
-            TargetCodeNodeId = KnowledgeGraphFixture.TargetNodeId,
-            TargetCodeHash = "hash-2",
-            Content = "Security review note with a different tag",
-            ContentHash = "memory-hash-2",
-            TagsJson = "[\"performance\"]",
-            CreatedAt = DateTimeOffset.UtcNow
-        });
+        context.MemoryNodes.Add(
+            new MemoryNodeRecord
+            {
+                Id = Guid.NewGuid(),
+                TargetCodeNodeId = KnowledgeGraphFixture.TargetNodeId,
+                TargetCodeHash = "hash-2",
+                Content = "Security review note with a different tag",
+                ContentHash = "memory-hash-2",
+                TagsJson = "[\"performance\"]",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
         await context.SaveChangesAsync(ct);
 
         var embeddings = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
@@ -206,16 +211,17 @@ public sealed class HybridSearcherTests
                 node => node.VectorEmbedding,
                 (float[]?)null),
             ct);
-        context.MemoryNodes.Add(new MemoryNodeRecord
-        {
-            Id = Guid.NewGuid(),
-            TargetCodeNodeId = KnowledgeGraphFixture.DirectCallerNodeId,
-            TargetCodeHash = "hash-1",
-            Content = "Security review note",
-            ContentHash = "memory-hash",
-            TagsJson = "[\"security\"]",
-            CreatedAt = DateTimeOffset.UtcNow
-        });
+        context.MemoryNodes.Add(
+            new MemoryNodeRecord
+            {
+                Id = Guid.NewGuid(),
+                TargetCodeNodeId = KnowledgeGraphFixture.DirectCallerNodeId,
+                TargetCodeHash = "hash-1",
+                Content = "Security review note",
+                ContentHash = "memory-hash",
+                TagsJson = "[\"security\"]",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
         await context.SaveChangesAsync(ct);
         var embeddings = new Mock<IEmbeddingGenerator>();
         embeddings
@@ -341,7 +347,9 @@ public sealed class HybridSearcherTests
             ct);
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Hits.Should().ContainSingle()
-            .Which.RelativeFilePath.Should().Be("src/SharpSense.UI/src/GraphCanvas.tsx");
+        result.Value.Hits.Should()
+            .ContainSingle()
+            .Which.RelativeFilePath.Should()
+            .Be("src/SharpSense.UI/src/GraphCanvas.tsx");
     }
 }

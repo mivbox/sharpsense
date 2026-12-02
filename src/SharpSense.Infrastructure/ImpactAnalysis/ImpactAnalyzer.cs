@@ -19,7 +19,8 @@ internal sealed class ImpactAnalyzer(IDbContextFactory<SharpSenseDbContext> dbCo
 
         await using var context = await dbContextFactory.CreateDbContextAsync(ct);
         await context.Database.OpenConnectionAsync(ct);
-        await using var snapshot = ((SqliteConnection)context.Database.GetDbConnection()).BeginTransaction(deferred: true);
+        await using var snapshot =
+            ((SqliteConnection)context.Database.GetDbConnection()).BeginTransaction(deferred: true);
         await using var transaction = await context.Database.UseTransactionAsync(snapshot, ct);
 
         var rootNode = await CodeNodeNavigationQueries.FindRootNode(context, query.Identifier, ct);
@@ -36,14 +37,8 @@ internal sealed class ImpactAnalyzer(IDbContextFactory<SharpSenseDbContext> dbCo
             : 1;
         var impactedNodeIds = new HashSet<int>();
         var impactedEdges = new HashSet<(int CallerNodeId, int CalleeNodeId, EdgeType EdgeType)>();
-        var visitedNodeIds = new HashSet<int>
-        {
-            rootNode.Id
-        };
-        var frontierNodeIds = new[]
-        {
-            rootNode.Id
-        };
+        var visitedNodeIds = new HashSet<int> { rootNode.Id };
+        var frontierNodeIds = new[] { rootNode.Id };
 
         for (var depth = 0; depth < maxTraversalDepth && frontierNodeIds.Length > 0; depth++)
         {
@@ -75,20 +70,16 @@ internal sealed class ImpactAnalyzer(IDbContextFactory<SharpSenseDbContext> dbCo
         var orderedImpactedNodes = impactedNodeIds.Count == 0
             ? []
             : await CodeNodeNavigationQueries.ProjectCodeNodes(
-                context,
-                context.CodeNodes
-                    .AsNoTracking()
-                    .Where(codeNode => EF.Parameter(impactedNodeIds)
-                        .Contains(codeNode.Id))
-                    .OrderBy(codeNode => codeNode.FullyQualifiedName)
-                    .ThenBy(codeNode => codeNode.Id))
+                    context,
+                    context.CodeNodes
+                        .AsNoTracking()
+                        .Where(codeNode => EF.Parameter(impactedNodeIds)
+                            .Contains(codeNode.Id))
+                        .OrderBy(codeNode => codeNode.FullyQualifiedName)
+                        .ThenBy(codeNode => codeNode.Id))
                 .ToArrayAsync(ct);
         var edgeNodeIds = impactedEdges
-            .SelectMany(static edge => new[]
-            {
-                edge.CallerNodeId,
-                edge.CalleeNodeId
-            })
+            .SelectMany(static edge => new[] { edge.CallerNodeId, edge.CalleeNodeId })
             .Distinct()
             .ToArray();
         var canonicalIdsByNodeId = edgeNodeIds.Length == 0
@@ -102,11 +93,10 @@ internal sealed class ImpactAnalyzer(IDbContextFactory<SharpSenseDbContext> dbCo
             .OrderBy(edge => canonicalIdsByNodeId[edge.CallerNodeId], StringComparer.Ordinal)
             .ThenBy(edge => canonicalIdsByNodeId[edge.CalleeNodeId], StringComparer.Ordinal)
             .ThenBy(static edge => edge.EdgeType)
-            .Select(
-                edge => new ImpactedDependencyEdge(
-                    canonicalIdsByNodeId[edge.CallerNodeId],
-                    canonicalIdsByNodeId[edge.CalleeNodeId],
-                    edge.EdgeType))
+            .Select(edge => new ImpactedDependencyEdge(
+                canonicalIdsByNodeId[edge.CallerNodeId],
+                canonicalIdsByNodeId[edge.CalleeNodeId],
+                edge.EdgeType))
             .ToArray();
 
         return new ImpactAnalysisResult(

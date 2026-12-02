@@ -25,25 +25,29 @@ public sealed class TypeScriptRestorationTests
             .Should()
             .BeEquivalentTo("ts:a.ts::load", "ts:b.ts::load");
         before.CodeNodes
-            .Single(node => node.RelativeFilePath == "a.ts").Summary
+            .Single(node => node.RelativeFilePath == "a.ts")
+            .Summary
             .Should()
             .Be("Loads customer data.");
         before.CodeNodes.Should().OnlyContain(node => node.BodyHash != null && node.BodyHash.Length == 64);
         fs.File.WriteAllText(
             Absolute("/repo/a.ts"),
             "/** Loads customer data. */\nexport function load() { return 3; }");
-        var after = Value(await extractor.Extract(
-            new ExtractionContext(
-                Absolute("/repo/tsconfig.json"),
-                Progress: null,
-                ChangedFiles: [new(WorkspaceFileChangeAction.Modified, NewPath: Absolute("/repo/a.ts"))]),
-            _ct));
+        var after = Value(
+            await extractor.Extract(
+                new ExtractionContext(
+                    Absolute("/repo/tsconfig.json"),
+                    Progress: null,
+                    ChangedFiles: [new(WorkspaceFileChangeAction.Modified, NewPath: Absolute("/repo/a.ts"))]),
+                _ct));
         after.CodeNodes
-            .Single(node => node.RelativeFilePath == "a.ts").BodyHash
+            .Single(node => node.RelativeFilePath == "a.ts")
+            .BodyHash
             .Should()
             .NotBe(before.CodeNodes.Single(node => node.RelativeFilePath == "a.ts").BodyHash);
         after.CodeNodes
-            .Single(node => node.RelativeFilePath == "b.ts").BodyHash
+            .Single(node => node.RelativeFilePath == "b.ts")
+            .BodyHash
             .Should()
             .Be(before.CodeNodes.Single(node => node.RelativeFilePath == "b.ts").BodyHash);
     }
@@ -55,7 +59,8 @@ public sealed class TypeScriptRestorationTests
             ("tsconfig.json", "{}"),
             ("leaf.ts", "function original() { return 1; } export { original as renamed }; export default () => 2;"),
             ("barrel.ts", "export { renamed as publicName, default } from './leaf.js';"),
-            ("app.ts", "import callDefault, { publicName } from './barrel.js'; export function app() { return publicName() + callDefault(); }"));
+            ("app.ts",
+                "import callDefault, { publicName } from './barrel.js'; export function app() { return publicName() + callDefault(); }"));
         var result = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
         result.Edges
             .Where(edge => edge.CallerId == "code:ts:app.ts:app" && edge.EdgeType == EdgeType.Import)
@@ -64,11 +69,14 @@ public sealed class TypeScriptRestorationTests
             .BeEquivalentTo(
                 "code:ts:leaf.ts:original",
                 "code:ts:leaf.ts:default");
-        result.CodeNodes.Should().Contain(node => node.CanonicalId == "code:ts:leaf.ts:default" && node.NodeType == NodeType.Method);
+        result.CodeNodes.Should()
+            .Contain(node => node.CanonicalId == "code:ts:leaf.ts:default" && node.NodeType == NodeType.Method);
     }
 
     [Theory]
-    [InlineData("import { original as local } from './leaf'; export { local as renamed }; export default local;", "original")]
+    [InlineData(
+        "import { original as local } from './leaf'; export { local as renamed }; export default local;",
+        "original")]
     [InlineData("import local from './leaf'; export { local as renamed }; export default local;", "default")]
     public async Task WhenBindingsAreReexported_ThenNamedAndDefaultBarrelsResolve(string barrel, string declaration)
     {
@@ -85,7 +93,8 @@ public sealed class TypeScriptRestorationTests
         result.Edges
             .Where(edge => edge.EdgeType == EdgeType.Import)
             .Should()
-            .HaveCount(2).And
+            .HaveCount(2)
+            .And
             .OnlyContain(edge => edge.CalleeId == $"code:ts:leaf.ts:{declaration}");
     }
 
@@ -95,19 +104,21 @@ public sealed class TypeScriptRestorationTests
         var (_, extractor) = Fixture(
             ("tsconfig.json", "{}"),
             ("api.ts", """
-            export interface Options { name: string; run(): void; }
-            export type State = 'ready' | 'waiting';
-            export enum Mode { Read, Write }
-            export class Client { request() { return fetch('/api'); } }
-            export const load = () => { const hidden = () => 1; return hidden(); };
-            """));
+                       export interface Options { name: string; run(): void; }
+                       export type State = 'ready' | 'waiting';
+                       export enum Mode { Read, Write }
+                       export class Client { request() { return fetch('/api'); } }
+                       export const load = () => { const hidden = () => 1; return hidden(); };
+                       """));
         var result = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
-        result.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "ts:api.ts::Options" && node.NodeType == NodeType.Interface);
+        result.CodeNodes.Should()
+            .Contain(node => node.FullyQualifiedName == "ts:api.ts::Options" && node.NodeType == NodeType.Interface);
         result.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "ts:api.ts::State");
         result.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "ts:api.ts::Mode");
         result.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "ts:api.ts::Client.request");
         result.CodeNodes.Should().NotContain(node => node.DisplayName.Contains("hidden", StringComparison.Ordinal));
-        result.Edges.Should().Contain(edge => edge.CallerId == "code:ts:api.ts:Client.request" && edge.EdgeType == EdgeType.HttpRequest);
+        result.Edges.Should()
+            .Contain(edge => edge.CallerId == "code:ts:api.ts:Client.request" && edge.EdgeType == EdgeType.HttpRequest);
     }
 
     [Fact]
@@ -137,16 +148,19 @@ public sealed class TypeScriptRestorationTests
         var (_, extractor) = Fixture(
             ("client/tsconfig.json", """{ "files": [], "references": [{ "path": "./tsconfig.app.json" }] }"""),
             ("client/tsconfig.app.json", """
-                { "include": ["src"], "compilerOptions": { "paths": { "@shared/*": ["../shared/*"] } } }
-                """),
-            ("client/src/app.ts", "import { wrapper } from '../../shared/wrapper.js'; export function app() { return wrapper(); }"),
+                                         { "include": ["src"], "compilerOptions": { "paths": { "@shared/*": ["../shared/*"] } } }
+                                         """),
+            ("client/src/app.ts",
+                "import { wrapper } from '../../shared/wrapper.js'; export function app() { return wrapper(); }"),
             ("shared/wrapper.ts", "import { api } from '@shared/api'; export function wrapper() { return api(); }"),
             ("shared/api.ts", "export function api() { return 1; }"));
 
         var result = Value(await extractor.Extract(new(Absolute(target), null), _ct));
 
-        result.Edges.Should().Contain(edge => edge.CallerId == "code:ts:shared/wrapper.ts:wrapper" &&
-            edge.CalleeId == "code:ts:shared/api.ts:api" && edge.EdgeType == EdgeType.Import);
+        result.Edges.Should()
+            .Contain(edge => edge.CallerId == "code:ts:shared/wrapper.ts:wrapper" &&
+                edge.CalleeId == "code:ts:shared/api.ts:api" &&
+                edge.EdgeType == EdgeType.Import);
         result.Edges.Should().NotContain(edge => edge.CalleeId.StartsWith("package:", StringComparison.Ordinal));
     }
 
@@ -174,21 +188,22 @@ public sealed class TypeScriptRestorationTests
     {
         var (_, extractor) = Fixture(
             ("tsconfig.json", """
-                { "include": ["app.ts"], "references": [{ "path": "./shared/tsconfig.app.json" }],
-                  "compilerOptions": { "paths": { "@api": ["wrong.ts"] } } }
-                """),
+                              { "include": ["app.ts"], "references": [{ "path": "./shared/tsconfig.app.json" }],
+                                "compilerOptions": { "paths": { "@api": ["wrong.ts"] } } }
+                              """),
             ("app.ts", "import { wrapper } from './shared/wrapper.js'; export function app() { return wrapper(); }"),
             ("wrong.ts", "export function api() {}"),
             ("shared/tsconfig.app.json", """
-                { "include": ["wrapper.ts"], "compilerOptions": { "paths": { "@api": ["api.ts"] } } }
-                """),
+                                         { "include": ["wrapper.ts"], "compilerOptions": { "paths": { "@api": ["api.ts"] } } }
+                                         """),
             ("shared/wrapper.ts", "import { api } from '@api'; export function wrapper() { return api(); }"),
             ("shared/api.ts", "export function api() {}"));
 
         var result = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
 
-        result.Edges.Should().Contain(edge => edge.CallerId == "code:ts:shared/wrapper.ts:wrapper" &&
-            edge.CalleeId == "code:ts:shared/api.ts:api");
+        result.Edges.Should()
+            .Contain(edge => edge.CallerId == "code:ts:shared/wrapper.ts:wrapper" &&
+                edge.CalleeId == "code:ts:shared/api.ts:api");
         result.CodeNodes.Should().NotContain(node => node.RelativeFilePath == "wrong.ts");
     }
 
@@ -197,26 +212,31 @@ public sealed class TypeScriptRestorationTests
     {
         var (fs, extractor) = Fixture(
             ("app/tsconfig.json", """{ "include": ["src"] }"""),
-            ("app/src/app.ts", "import { shared } from '../../shared/api.js'; export function app() { return shared(); }"),
+            ("app/src/app.ts",
+                "import { shared } from '../../shared/api.js'; export function app() { return shared(); }"),
             ("shared/api.ts", "export function shared() { return 1; }"));
         var initial = Value(await extractor.Extract(new(Absolute("/repo/app/tsconfig.json"), null), _ct));
         initial.CodeNodes.Should().HaveCount(2);
         fs.File.WriteAllText(Absolute("/repo/shared/api.ts"), "export function shared() { return 2; }");
-        var changed = Value(await extractor.Extract(
-            new ExtractionContext(
-                Absolute("/repo/app/tsconfig.json"),
-                Progress: null,
-                ChangedFiles: [new(WorkspaceFileChangeAction.Modified, NewPath: Absolute("/repo/shared/api.ts"))]),
-            _ct));
+        var changed = Value(
+            await extractor.Extract(
+                new ExtractionContext(
+                    Absolute("/repo/app/tsconfig.json"),
+                    Progress: null,
+                    ChangedFiles: [new(WorkspaceFileChangeAction.Modified, NewPath: Absolute("/repo/shared/api.ts"))]),
+                _ct));
         changed.CodeNodes.Should().HaveCount(2);
-        changed.Edges.Should().Contain(edge => edge.CallerId == "code:ts:app/src/app.ts:app" && edge.CalleeId == "code:ts:shared/api.ts:shared");
+        changed.Edges.Should()
+            .Contain(edge
+                => edge.CallerId == "code:ts:app/src/app.ts:app" && edge.CalleeId == "code:ts:shared/api.ts:shared");
         fs.File.Delete(Absolute("/repo/shared/api.ts"));
-        var deleted = Value(await extractor.Extract(
-            new ExtractionContext(
-                Absolute("/repo/app/tsconfig.json"),
-                Progress: null,
-                ChangedFiles: [new(WorkspaceFileChangeAction.Deleted, OldPath: Absolute("/repo/shared/api.ts"))]),
-            _ct));
+        var deleted = Value(
+            await extractor.Extract(
+                new ExtractionContext(
+                    Absolute("/repo/app/tsconfig.json"),
+                    Progress: null,
+                    ChangedFiles: [new(WorkspaceFileChangeAction.Deleted, OldPath: Absolute("/repo/shared/api.ts"))]),
+                _ct));
         deleted.CodeNodes.Should().ContainSingle();
         deleted.Edges.Where(static edge => edge.EdgeType != EdgeType.ParentOf).Should().BeEmpty();
     }
@@ -225,7 +245,9 @@ public sealed class TypeScriptRestorationTests
     public async Task WhenMalformedSource_ThenReturnsFailureInsteadOfPartialReplacement()
     {
         var (fs, extractor) = Fixture(("tsconfig.json", "{}"), ("app.ts", "export function app() { return 1; }"));
-        Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct)).CodeNodes.Should().ContainSingle();
+        Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct))
+            .CodeNodes.Should()
+            .ContainSingle();
         fs.File.WriteAllText(Absolute("/repo/app.ts"), "export function app( {");
         var failed = await extractor.Extract(
             new ExtractionContext(
@@ -235,8 +257,8 @@ public sealed class TypeScriptRestorationTests
             _ct);
         failed.IsFailed.Should().BeTrue();
         failed.Errors.Should().Contain(error => error.Message.Contains("parser error", StringComparison.Ordinal));
-        failed.Errors.Should().Contain(error => error.Metadata.ContainsKey("filePath") &&
-            Equals(error.Metadata["filePath"], "app.ts"));
+        failed.Errors.Should()
+            .Contain(error => error.Metadata.ContainsKey("filePath") && Equals(error.Metadata["filePath"], "app.ts"));
     }
 
     [Fact]
@@ -247,7 +269,8 @@ public sealed class TypeScriptRestorationTests
             ("app.ts", "export function first() { return 1; } export function second() { return fetch('/api'); }"));
         var result = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
         result.Edges
-            .Single(edge => edge.EdgeType == EdgeType.HttpRequest).CallerId
+            .Single(edge => edge.EdgeType == EdgeType.HttpRequest)
+            .CallerId
             .Should()
             .Be("code:ts:app.ts:second");
     }
@@ -258,18 +281,20 @@ public sealed class TypeScriptRestorationTests
         var (fs, extractor) = Fixture(
             ("tsconfig.json", "{}"),
             ("api.ts", """
-            export function load(id: string): unknown;
-            export function load(id: number): unknown;
-            export function load(id: string | number) { return fetch('/load'); }
-            export class Client {
-                get(id: string): unknown;
-                get(id: number): unknown;
-                get(id: string | number) { return fetch('/get'); }
-            }
-            """));
+                       export function load(id: string): unknown;
+                       export function load(id: number): unknown;
+                       export function load(id: string | number) { return fetch('/load'); }
+                       export class Client {
+                           get(id: string): unknown;
+                           get(id: number): unknown;
+                           get(id: string | number) { return fetch('/get'); }
+                       }
+                       """));
         var before = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
-        before.Edges.Should().Contain(edge => edge.CallerId == "code:ts:api.ts:load" && edge.EdgeType == EdgeType.HttpRequest);
-        before.Edges.Should().Contain(edge => edge.CallerId == "code:ts:api.ts:Client.get" && edge.EdgeType == EdgeType.HttpRequest);
+        before.Edges.Should()
+            .Contain(edge => edge.CallerId == "code:ts:api.ts:load" && edge.EdgeType == EdgeType.HttpRequest);
+        before.Edges.Should()
+            .Contain(edge => edge.CallerId == "code:ts:api.ts:Client.get" && edge.EdgeType == EdgeType.HttpRequest);
         fs.File.WriteAllText(
             Absolute("/repo/api.ts"),
             fs.File.ReadAllText(Absolute("/repo/api.ts"))
@@ -279,7 +304,8 @@ public sealed class TypeScriptRestorationTests
         foreach (var name in new[] { "load", "Client.get" })
         {
             after.CodeNodes
-                .Single(node => node.CanonicalId == $"code:ts:api.ts:{name}").BodyHash
+                .Single(node => node.CanonicalId == $"code:ts:api.ts:{name}")
+                .BodyHash
                 .Should()
                 .NotBe(before.CodeNodes.Single(node => node.CanonicalId == $"code:ts:api.ts:{name}").BodyHash);
         }
@@ -306,15 +332,15 @@ public sealed class TypeScriptRestorationTests
     public async Task WhenClassMembersAreDistinct_ThenEachOwnsItsHashesAndHttpCalls(string member, string url)
     {
         const string source = """
-            export class Client {
-                static run() { return fetch('/static'); }
-                run() { return fetch('/instance'); }
-                get value() { fetch('/get'); return 1; }
-                set value(input: number) { fetch('/set'); }
-                static get value() { fetch('/static-get'); return 1; }
-                static set value(input: number) { fetch('/static-set'); }
-            }
-            """;
+                              export class Client {
+                                  static run() { return fetch('/static'); }
+                                  run() { return fetch('/instance'); }
+                                  get value() { fetch('/get'); return 1; }
+                                  set value(input: number) { fetch('/set'); }
+                                  static get value() { fetch('/static-get'); return 1; }
+                                  static set value(input: number) { fetch('/static-set'); }
+                              }
+                              """;
         var (fs, extractor) = Fixture(
             ("tsconfig.json", "{}"),
             ("api.ts", source),
@@ -330,14 +356,17 @@ public sealed class TypeScriptRestorationTests
         before.Edges
             .Where(edge => edge.EdgeType == EdgeType.HttpRequest)
             .Should()
-            .HaveCount(6).And
+            .HaveCount(6)
+            .And
             .OnlyContain(edge => edge.CallerId != "code:ts:api.ts:Client");
-        before.Edges.Should().Contain(edge => edge.CallerId == memberId && edge.Metadata == $"/{url}" &&
-            edge.EdgeType == EdgeType.HttpRequest);
+        before.Edges.Should()
+            .Contain(edge
+                => edge.CallerId == memberId && edge.Metadata == $"/{url}" && edge.EdgeType == EdgeType.HttpRequest);
         before.Edges
             .Where(edge => edge.EdgeType == EdgeType.Import)
             .Should()
-            .ContainSingle().Which.CalleeId
+            .ContainSingle()
+            .Which.CalleeId
             .Should()
             .Be("code:ts:api.ts:Client");
 
@@ -350,12 +379,14 @@ public sealed class TypeScriptRestorationTests
         var after = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
 
         after.CodeNodes
-            .Where(node => node.BodyHash != before.CodeNodes.Single(old => old.CanonicalId == node.CanonicalId).BodyHash)
+            .Where(node => node.BodyHash !=
+                before.CodeNodes.Single(old => old.CanonicalId == node.CanonicalId).BodyHash)
             .Select(node => node.CanonicalId)
             .Should()
             .BeEquivalentTo("code:ts:api.ts:Client", memberId);
-        after.Edges.Should().Contain(edge => edge.CallerId == memberId && edge.Metadata == "/changed" &&
-            edge.EdgeType == EdgeType.HttpRequest);
+        after.Edges.Should()
+            .Contain(edge
+                => edge.CallerId == memberId && edge.Metadata == "/changed" && edge.EdgeType == EdgeType.HttpRequest);
     }
 
     [Theory]
@@ -379,7 +410,8 @@ public sealed class TypeScriptRestorationTests
         result.Edges
             .Where(edge => edge.EdgeType == EdgeType.Import)
             .Should()
-            .ContainSingle().Which.CalleeId
+            .ContainSingle()
+            .Which.CalleeId
             .Should()
             .Be("code:ts:leaf.ts:foo");
     }
@@ -405,7 +437,8 @@ public sealed class TypeScriptRestorationTests
         result.Edges
             .Where(edge => edge.EdgeType == EdgeType.Import)
             .Should()
-            .ContainSingle().Which.CalleeId
+            .ContainSingle()
+            .Which.CalleeId
             .Should()
             .Be("code:ts:b.ts:foo");
     }
@@ -417,7 +450,8 @@ public sealed class TypeScriptRestorationTests
     {
         var (_, extractor) = Fixture(
             ("tsconfig.json", "{}"),
-            (path, "export declare function load(): void; export declare class Client { run(): void; } export declare const version: string;"),
+            (path,
+                "export declare function load(): void; export declare class Client { run(): void; } export declare const version: string;"),
             ("app.ts", "import { load, Client, version } from './api'; export function app() {}"));
 
         var result = Value(await extractor.Extract(new(Absolute("/repo/tsconfig.json"), null), _ct));
@@ -450,12 +484,10 @@ public sealed class TypeScriptRestorationTests
         return result.Value;
     }
 
-    private static (MockFileSystem Files, TypeScriptLanguageExtractor Extractor) Fixture(params (string Path, string Content)[] files)
+    private static (MockFileSystem Files, TypeScriptLanguageExtractor Extractor) Fixture(
+        params (string Path, string Content)[] files)
     {
-        var data = new Dictionary<string, MockFileData>
-        {
-            [Absolute("/repo/.git/HEAD")] = new("ref: refs/heads/main")
-        };
+        var data = new Dictionary<string, MockFileData> { [Absolute("/repo/.git/HEAD")] = new("ref: refs/heads/main") };
         foreach (var file in files)
         {
             data[Path.Combine(Absolute("/repo"), file.Path)] = new(file.Content);
@@ -473,6 +505,10 @@ public sealed class TypeScriptRestorationTests
         return (fs, new(
             discoverer,
             fs,
-            [new CodeNodeExtractionPass(), new ImportDependencyPass(resolver, workspace), new HttpEdgeExtractionPass()]));
+            [
+                new CodeNodeExtractionPass(),
+                new ImportDependencyPass(resolver, workspace),
+                new HttpEdgeExtractionPass()
+            ]));
     }
 }

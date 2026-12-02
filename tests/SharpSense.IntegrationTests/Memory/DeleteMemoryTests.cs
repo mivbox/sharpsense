@@ -27,40 +27,44 @@ public sealed class DeleteMemoryTests
 
         const int nodeId = 1;
         const string fqdn = "Sample.Namespace.Greeter";
-        dbContext.Directories.Add(new DirectoryRecord
-        {
-            Id = 1,
-            Path = "Sample",
-            Name = "Sample"
-        });
-        dbContext.Documents.Add(new DocumentRecord
-        {
-            Id = 1,
-            DirectoryId = 1,
-            FileName = "Greeter.cs",
-            Extension = ".cs",
-            RelativePath = "Sample/Greeter.cs",
-            Kind = DocumentKind.Source
-        });
-        dbContext.GraphNodes.Add(new GraphNodeRecord
-        {
-            Id = nodeId,
-            CanonicalId = fqdn,
-            Kind = GraphNodeKind.Code
-        });
-        dbContext.CodeNodes.Add(new CodeNodeRecord
-        {
-            Id = nodeId,
-            DocumentId = 1,
-            FullyQualifiedName = fqdn,
-            DisplayName = "Greeter",
-            NodeType = NodeType.Class,
-            StartLine = 1,
-            EndLine = 10,
-            Summary = "Greets the world.",
-            SearchText = "Greeter greet",
-            BodyHash = "hash-v1"
-        });
+        dbContext.Directories.Add(
+            new DirectoryRecord
+            {
+                Id = 1,
+                Path = "Sample",
+                Name = "Sample"
+            });
+        dbContext.Documents.Add(
+            new DocumentRecord
+            {
+                Id = 1,
+                DirectoryId = 1,
+                FileName = "Greeter.cs",
+                Extension = ".cs",
+                RelativePath = "Sample/Greeter.cs",
+                Kind = DocumentKind.Source
+            });
+        dbContext.GraphNodes.Add(
+            new GraphNodeRecord
+            {
+                Id = nodeId,
+                CanonicalId = fqdn,
+                Kind = GraphNodeKind.Code
+            });
+        dbContext.CodeNodes.Add(
+            new CodeNodeRecord
+            {
+                Id = nodeId,
+                DocumentId = 1,
+                FullyQualifiedName = fqdn,
+                DisplayName = "Greeter",
+                NodeType = NodeType.Class,
+                StartLine = 1,
+                EndLine = 10,
+                Summary = "Greets the world.",
+                SearchText = "Greeter greet",
+                BodyHash = "hash-v1"
+            });
         await dbContext.SaveChangesAsync(ct);
 
         var attach = await store.AttachMemory(

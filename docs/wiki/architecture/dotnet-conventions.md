@@ -3,7 +3,7 @@ title: ".NET Build and Code Conventions"
 type: architecture
 tags: [csharp, build, testing]
 created: 2026-09-27
-updated: 2026-10-15
+updated: 2026-12-01
 confidence: high
 ---
 
@@ -19,16 +19,16 @@ The shared props define this repository's backend build conventions. The TypeScr
 
 ## Formatting
 
-- Use four spaces in C# and two in project/props XML. Put usings outside file-scoped namespaces, without a separate System group.
+- Use four spaces in C# and two in project/props/targets/slnx XML, JSON, YAML, and shell scripts. Target a 120-character line width. Put usings outside file-scoped namespaces, without a separate System group.
 - Keep each top-level type in a file named after that type. Nested settings and private implementation records may stay with their owner.
-- Keep simple auto-properties compact, such as `public string Name { get; init; }`. Use Allman braces for method and control-flow bodies, brace control flow, and put statements on separate lines. Separate setup, work, assertions, and the final return with meaningful blank lines.
-- When arguments wrap, put each argument on its own line. Put object initializer assignments on separate lines.
-- Put successive LINQ, EF, DI, and Moq fluent calls on new lines. Keep simple assertions such as `result.Should().BeTrue()` together; wrap longer assertions.
-- Use `_camelCase` for private fields and PascalCase for types and members. Prefer `var`, pattern matching, `nameof`, and nullable annotations to redundant defensive code.
+- Keep simple auto-properties compact, such as `public string Name { get; init; }`. Use Allman braces for method and control-flow bodies, brace control flow, and put statements on separate lines. Separate completed blocks from following statements and separate setup, work, assertions, and the final return with meaningful blank lines.
+- Split method and primary-constructor parameter lists with three or more parameters onto separate lines. Wrap call and attribute argument lists by line width (120 characters) or when already multiline so compact `[InlineData(...)]` and multi-argument attributes stay single-line. Expand object and collection initializers with two or more entries onto separate lines.
+- Keep binary operators (`&&`, `||`, `and`, `or`) at the end of wrapped lines. Keep the subject and first fluent call on the same line, putting subsequent wrapped LINQ, EF, DI, and Moq calls on separate lines. Keep simple assertions such as `result.Should().BeTrue()` together; wrap longer assertions.
+- Use `_camelCase` for private fields, `PascalCase` for constants, types, and members, `camelCase` for locals, and `T`-prefixed PascalCase for generic type parameters. Prefer `var`, pattern matching, `nameof`, and nullable annotations to redundant defensive code.
 - Custom asynchronous methods omit the `Async` suffix. Framework overrides and interface implementations retain the required framework name. Avoid `DTO` and generic `Service` suffixes.
 - Document public contracts and preserve comments that explain a decision or invariant. Use `FluentResults` with typed `ServiceError` values for expected application failures.
 
-`.editorconfig` and SDK analyzers enforce supported rules. Fluent layout is also a review convention; no additional analyzer package is required. Historical EF migration namespace formatting and one existing migration import have narrow exemptions so migration history is not rewritten.
+`.editorconfig`, built-in .NET SDK analyzers (`EnforceCodeStyleInBuild=true` with `TreatWarningsAsErrors=true`), and JetBrains ReSharper Global Tools (`jb`, pinned in `.config/dotnet-tools.json`) enforce these rules together. Generated files and timestamped EF migrations/snapshots are excluded declaratively via `generated_code = true`, `disable_formatter = true`, and `resharper_substitution_for_cleanup_profile = * => skip` so migration history is never rewritten.
 
 ## Visibility and tests
 
@@ -50,7 +50,8 @@ The managed TypeScript parser builds as part of the solution without native arti
 
 ```bash
 dotnet restore SharpSense.sln
-dotnet format SharpSense.sln --no-restore --severity warn --verify-no-changes --exclude src/SharpSense.Infrastructure/Persistence/Migrations
+./format.sh --changed # Format current working-tree C# changes (or ./format.sh for all solutions)
+./format.sh --check   # Clean-tree verification run by CI (dotnet format + jb cleanupcode)
 dotnet build SharpSense.sln --no-restore -c Release -t:Rebuild -p:GeneratePackageOnBuild=false
 dotnet test SharpSense.sln --no-build -c Release
 ```

@@ -27,7 +27,11 @@ internal sealed class WorkspaceMergeCommand : WorkspaceCatalogCommand<WorkspaceM
             : ValidationResult.Success();
     }
 
-    protected override Task<int> Execute(CommandContext context, Settings settings, IHost host, CancellationToken ct)
+    protected override Task<int> Execute(
+        CommandContext context,
+        Settings settings,
+        IHost host,
+        CancellationToken ct)
     {
         var selection = host.Services.GetRequiredService<IWorkspaceCatalog>()
             .Merge(settings.Name, settings.Workspaces);

@@ -24,8 +24,9 @@ internal sealed class CSharpWorkspaceTargetResolver(
 
         // MSBuild documents and source-change paths must use the same physical root,
         // including repositories reached through directory aliases such as macOS /var.
-        return fileSystem.Path.GetFullPath(fileSystem.Path.Combine(
-            repositoryWorkspace.RootPath,
-            repositoryWorkspace.ToRepositoryRelativePath(absolutePath)));
+        return fileSystem.Path.GetFullPath(
+            fileSystem.Path.Combine(
+                repositoryWorkspace.RootPath,
+                repositoryWorkspace.ToRepositoryRelativePath(absolutePath)));
     }
 }

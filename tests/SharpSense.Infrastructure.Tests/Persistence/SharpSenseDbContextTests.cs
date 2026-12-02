@@ -13,7 +13,8 @@ public sealed class SharpSenseDbContextTests
     public async Task WhenSaveChangesAsyncWithNormalizedRelativePaths_ThenPersistsEmbeddingsAndRelativePaths()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
 
         SeedProjectAndCodeDocuments(context, "src/SharpSense.Domain/SharpSense.Domain.csproj");
@@ -75,7 +76,8 @@ public sealed class SharpSenseDbContextTests
     public async Task WhenSaveChangesAsyncWithAbsolutePathValues_ThenDoesNotNormalizeThemInsideDbContext()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         var absolutePath = Path.Combine(
             Path.GetTempPath(),
@@ -126,7 +128,8 @@ public sealed class SharpSenseDbContextTests
     public async Task WhenCreateDbContextAsyncWithSharedInMemoryFactory_ThenSharesPersistedStateAcrossContexts()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         var factory = inMemoryFactory.CreateDbContextFactory();
 
         await using (var writeContext = await factory.CreateDbContextAsync(ct))
@@ -180,7 +183,8 @@ public sealed class SharpSenseDbContextTests
     public async Task WhenSaveChangesAsyncWithNullProjectNodeId_ThenPersistsDocumentNodes()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
 
         SeedDirectories(context);

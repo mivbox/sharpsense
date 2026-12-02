@@ -96,14 +96,16 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
         await using var scope = host.Services.CreateAsyncScope();
         var services = scope.ServiceProvider;
         var traceNavigator = services.GetRequiredService<ITraceNavigator>();
-        var direction = NormalizeDirection(settings.Direction)
-                        ?? throw new InvalidOperationException("Direction validation should have prevented invalid values.");
+        var direction = NormalizeDirection(settings.Direction) ??
+            throw new InvalidOperationException("Direction validation should have prevented invalid values.");
         var includedEdgeTypes = settings.IncludeStructural
             ? KnowledgeGraphEdgeTypes.All
             : null;
-        var rootNode = settings.UseToonFormat || settings.IncludeMemories || (direction == "callee" && settings.MaxDepth > 1)
-            ? await traceNavigator.GetRootNode(settings.Identifier, ct)
-            : null;
+        var rootNode = settings.UseToonFormat ||
+            settings.IncludeMemories ||
+            (direction == "callee" && settings.MaxDepth > 1)
+                ? await traceNavigator.GetRootNode(settings.Identifier, ct)
+                : null;
         CodeNodeResult[] nodes;
         ImpactAnalysisResult? impactResult = null;
         ImpactedDependencyEdge[]? calleeDependencies = null;
@@ -125,6 +127,7 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
                     nodes = ImpactedNodeMapper.Map(impactResult.ImpactedNodes);
                     break;
                 }
+
             case "callee":
                 if (settings.MaxDepth > 1)
                 {
@@ -156,6 +159,7 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
                 }
 
                 break;
+
             default:
                 throw new InvalidOperationException($"Unsupported direction '{direction}'.");
         }
@@ -219,8 +223,7 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
     }
 
     private static string? NormalizeDirection(string direction)
-        => direction.Trim()
-            .ToLowerInvariant() switch
+        => direction.Trim().ToLowerInvariant() switch
         {
             "caller" => "caller",
             "callee" => "callee",

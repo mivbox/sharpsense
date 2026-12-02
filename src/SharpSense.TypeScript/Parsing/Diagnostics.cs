@@ -14,7 +14,11 @@ internal static class Diagnostics
         "VarianceModifierAlreadySeen",
         "'{0}' modifier already seen.");
 
-    private static DiagnosticMessage Diag(int code, DiagnosticCategory category, string key, string message)
+    private static DiagnosticMessage Diag(
+        int code,
+        DiagnosticCategory category,
+        string key,
+        string message)
     {
         return new()
         {
@@ -26,11 +30,12 @@ internal static class Diagnostics
     }
 
     // scanner diagnostics
-    internal static readonly DiagnosticMessage _argument0MustBeFollowedByAUnicodePropertyValueExpressionEnclosedInBraces = Diag(
-        1531,
-        DiagnosticCategory.Error,
-        "_0_must_be_followed_by_a_Unicode_property_value_expression_enclosed_in_braces_1531",
-        "'\\{0}' must be followed by a Unicode property value expression enclosed in braces.");
+    internal static readonly DiagnosticMessage
+        _argument0MustBeFollowedByAUnicodePropertyValueExpressionEnclosedInBraces = Diag(
+            1531,
+            DiagnosticCategory.Error,
+            "_0_must_be_followed_by_a_Unicode_property_value_expression_enclosed_in_braces_1531",
+            "'\\{0}' must be followed by a Unicode property value expression enclosed in braces.");
 
     internal static readonly DiagnosticMessage _aBigintLiteralCannotUseExponentialNotation = Diag(
         1352,
@@ -44,11 +49,12 @@ internal static class Diagnostics
         "A_bigint_literal_must_be_an_integer_1353",
         "A bigint literal must be an integer.");
 
-    internal static readonly DiagnosticMessage _aCharacterClassMustNotContainAReservedDoublePunctuatorDidYouMeanToEscapeItWithBackslash = Diag(
-        1522,
-        DiagnosticCategory.Error,
-        "A_character_class_must_not_contain_a_reserved_double_punctuator_Did_you_mean_to_escape_it_with_backs_1522",
-        "A character class must not contain a reserved double punctuator. Did you mean to escape it with backslash?");
+    internal static readonly DiagnosticMessage
+        _aCharacterClassMustNotContainAReservedDoublePunctuatorDidYouMeanToEscapeItWithBackslash = Diag(
+            1522,
+            DiagnosticCategory.Error,
+            "A_character_class_must_not_contain_a_reserved_double_punctuator_Did_you_mean_to_escape_it_with_backs_1522",
+            "A character class must not contain a reserved double punctuator. Did you mean to escape it with backslash?");
 
     internal static readonly DiagnosticMessage _aCharacterClassRangeMustNotBeBoundedByAnotherCharacterClass = Diag(
         1516,
@@ -68,11 +74,12 @@ internal static class Diagnostics
         "An_identifier_or_keyword_cannot_immediately_follow_a_numeric_literal_1351",
         "An identifier or keyword cannot immediately follow a numeric literal.");
 
-    internal static readonly DiagnosticMessage _anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass = Diag(
-        1518,
-        DiagnosticCategory.Error,
-        "Anything_that_would_possibly_match_more_than_a_single_character_is_invalid_inside_a_negated_characte_1518",
-        "Anything that would possibly match more than a single character is invalid inside a negated character class.");
+    internal static readonly DiagnosticMessage
+        _anythingThatWouldPossiblyMatchMoreThanASingleCharacterIsInvalidInsideANegatedCharacterClass = Diag(
+            1518,
+            DiagnosticCategory.Error,
+            "Anything_that_would_possibly_match_more_than_a_single_character_is_invalid_inside_a_negated_characte_1518",
+            "Anything that would possibly match more than a single character is invalid inside a negated character class.");
 
     internal static readonly DiagnosticMessage _asteriskSlashExpected = Diag(
         1010,
@@ -80,11 +87,13 @@ internal static class Diagnostics
         "Asterisk_Slash_expected_1010",
         "'*/' expected.");
 
-    internal static readonly DiagnosticMessage _anyUnicodePropertyThatWouldPossiblyMatchMoreThanASingleCharacterIsOnlyAvailableWhenTheUnicodeSetsVFlagIsSet = Diag(
-        1528,
-        DiagnosticCategory.Error,
-        "Any_Unicode_property_that_would_possibly_match_more_than_a_single_character_is_only_available_when_t_1528",
-        "Any Unicode property that would possibly match more than a single character is only available when the Unicode Sets (v) flag is set.");
+    internal static readonly DiagnosticMessage
+        _anyUnicodePropertyThatWouldPossiblyMatchMoreThanASingleCharacterIsOnlyAvailableWhenTheUnicodeSetsVFlagIsSet =
+            Diag(
+                1528,
+                DiagnosticCategory.Error,
+                "Any_Unicode_property_that_would_possibly_match_more_than_a_single_character_is_only_available_when_t_1528",
+                "Any Unicode property that would possibly match more than a single character is only available when the Unicode Sets (v) flag is set.");
 
     internal static readonly DiagnosticMessage _binaryDigitExpected = Diag(
         1177,
@@ -104,11 +113,12 @@ internal static class Diagnostics
         "c_must_be_followed_by_an_ASCII_letter_1512",
         "'\\c' must be followed by an ASCII letter.");
 
-    internal static readonly DiagnosticMessage _decimalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClass = Diag(
-        1537,
-        DiagnosticCategory.Error,
-        "Decimal_escape_sequences_and_backreferences_are_not_allowed_in_a_character_class_1537",
-        "Decimal escape sequences and backreferences are not allowed in a character class.");
+    internal static readonly DiagnosticMessage _decimalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClass =
+        Diag(
+            1537,
+            DiagnosticCategory.Error,
+            "Decimal_escape_sequences_and_backreferences_are_not_allowed_in_a_character_class_1537",
+            "Decimal escape sequences and backreferences are not allowed in a character class.");
 
     internal static readonly DiagnosticMessage _decimalsWithLeadingZerosAreNotAllowed = Diag(
         1489,
@@ -212,11 +222,12 @@ internal static class Diagnostics
         "Named_capturing_groups_are_only_available_when_targeting_ES2018_or_later_1503",
         "Named capturing groups are only available when targeting 'ES2018' or later.");
 
-    internal static readonly DiagnosticMessage _namedCapturingGroupsWithTheSameNameMustBeMutuallyExclusiveToEachOther = Diag(
-        1515,
-        DiagnosticCategory.Error,
-        "Named_capturing_groups_with_the_same_name_must_be_mutually_exclusive_to_each_other_1515",
-        "Named capturing groups with the same name must be mutually exclusive to each other.");
+    internal static readonly DiagnosticMessage _namedCapturingGroupsWithTheSameNameMustBeMutuallyExclusiveToEachOther =
+        Diag(
+            1515,
+            DiagnosticCategory.Error,
+            "Named_capturing_groups_with_the_same_name_must_be_mutually_exclusive_to_each_other_1515",
+            "Named capturing groups with the same name must be mutually exclusive to each other.");
 
     internal static readonly DiagnosticMessage _numbersOutOfOrderInQuantifier = Diag(
         1506,
@@ -242,11 +253,13 @@ internal static class Diagnostics
         "Octal_escape_sequences_are_not_allowed_Use_the_syntax_0_1487",
         "Octal escape sequences are not allowed. Use the syntax '{0}'.");
 
-    internal static readonly DiagnosticMessage _octalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClassIfThisWasIntendedAsAnEscapeSequenceUseTheSyntax0Instead = Diag(
-        1536,
-        DiagnosticCategory.Error,
-        "Octal_escape_sequences_and_backreferences_are_not_allowed_in_a_character_class_If_this_was_intended__1536",
-        "Octal escape sequences and backreferences are not allowed in a character class. If this was intended as an escape sequence, use the syntax '{0}' instead.");
+    internal static readonly DiagnosticMessage
+        _octalEscapeSequencesAndBackreferencesAreNotAllowedInACharacterClassIfThisWasIntendedAsAnEscapeSequenceUseTheSyntax0Instead =
+            Diag(
+                1536,
+                DiagnosticCategory.Error,
+                "Octal_escape_sequences_and_backreferences_are_not_allowed_in_a_character_class_If_this_was_intended__1536",
+                "Octal escape sequences and backreferences are not allowed in a character class. If this was intended as an escape sequence, use the syntax '{0}' instead.");
 
     internal static readonly DiagnosticMessage _octalLiteralsAreNotAllowedUseTheSyntax0 = Diag(
         1121,
@@ -254,11 +267,12 @@ internal static class Diagnostics
         "Octal_literals_are_not_allowed_Use_the_syntax_0_1121",
         "Octal literals are not allowed. Use the syntax '{0}'.");
 
-    internal static readonly DiagnosticMessage _operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead = Diag(
-        1519,
-        DiagnosticCategory.Error,
-        "Operators_must_not_be_mixed_within_a_character_class_Wrap_it_in_a_nested_class_instead_1519",
-        "Operators must not be mixed within a character class. Wrap it in a nested class instead.");
+    internal static readonly DiagnosticMessage
+        _operatorsMustNotBeMixedWithinACharacterClassWrapItInANestedClassInstead = Diag(
+            1519,
+            DiagnosticCategory.Error,
+            "Operators_must_not_be_mixed_within_a_character_class_Wrap_it_in_a_nested_class_instead_1519",
+            "Operators must not be mixed within a character class. Wrap it in a nested class instead.");
 
     internal static readonly DiagnosticMessage _qIsOnlyAvailableInsideCharacterClass = Diag(
         1511,
@@ -302,17 +316,19 @@ internal static class Diagnostics
         "The_Unicode_u_flag_and_the_Unicode_Sets_v_flag_cannot_be_set_simultaneously_1502",
         "The Unicode (u) flag and the Unicode Sets (v) flag cannot be set simultaneously.");
 
-    internal static readonly DiagnosticMessage _thisBackreferenceRefersToAGroupThatDoesNotExistThereAreOnly0CapturingGroupsInThisRegularExpression = Diag(
-        1533,
-        DiagnosticCategory.Error,
-        "This_backreference_refers_to_a_group_that_does_not_exist_There_are_only_0_capturing_groups_in_this_r_1533",
-        "This backreference refers to a group that does not exist. There are only {0} capturing groups in this regular expression.");
+    internal static readonly DiagnosticMessage
+        _thisBackreferenceRefersToAGroupThatDoesNotExistThereAreOnly0CapturingGroupsInThisRegularExpression = Diag(
+            1533,
+            DiagnosticCategory.Error,
+            "This_backreference_refers_to_a_group_that_does_not_exist_There_are_only_0_capturing_groups_in_this_r_1533",
+            "This backreference refers to a group that does not exist. There are only {0} capturing groups in this regular expression.");
 
-    internal static readonly DiagnosticMessage _thisBackreferenceRefersToAGroupThatDoesNotExistThereAreNoCapturingGroupsInThisRegularExpression = Diag(
-        1534,
-        DiagnosticCategory.Error,
-        "This_backreference_refers_to_a_group_that_does_not_exist_There_are_no_capturing_groups_in_this_regul_1534",
-        "This backreference refers to a group that does not exist. There are no capturing groups in this regular expression.");
+    internal static readonly DiagnosticMessage
+        _thisBackreferenceRefersToAGroupThatDoesNotExistThereAreNoCapturingGroupsInThisRegularExpression = Diag(
+            1534,
+            DiagnosticCategory.Error,
+            "This_backreference_refers_to_a_group_that_does_not_exist_There_are_no_capturing_groups_in_this_regul_1534",
+            "This backreference refers to a group that does not exist. There are no capturing groups in this regular expression.");
 
     internal static readonly DiagnosticMessage _thisCharacterCannotBeEscapedInARegularExpression = Diag(
         1535,
@@ -356,17 +372,19 @@ internal static class Diagnostics
         "Unexpected_token_Did_you_mean_or_gt_1382",
         "Unexpected token. Did you mean `{'>'}` or `&gt;`?");
 
-    internal static readonly DiagnosticMessage _unicodeEscapeSequencesAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet = Diag(
-        1538,
-        DiagnosticCategory.Error,
-        "Unicode_escape_sequences_are_only_available_when_the_Unicode_u_flag_or_the_Unicode_Sets_v_flag_is_se_1538",
-        "Unicode escape sequences are only available when the Unicode (u) flag or the Unicode Sets (v) flag is set.");
+    internal static readonly DiagnosticMessage
+        _unicodeEscapeSequencesAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet = Diag(
+            1538,
+            DiagnosticCategory.Error,
+            "Unicode_escape_sequences_are_only_available_when_the_Unicode_u_flag_or_the_Unicode_Sets_v_flag_is_se_1538",
+            "Unicode escape sequences are only available when the Unicode (u) flag or the Unicode Sets (v) flag is set.");
 
-    internal static readonly DiagnosticMessage _unicodePropertyValueExpressionsAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet = Diag(
-        1530,
-        DiagnosticCategory.Error,
-        "Unicode_property_value_expressions_are_only_available_when_the_Unicode_u_flag_or_the_Unicode_Sets_v__1530",
-        "Unicode property value expressions are only available when the Unicode (u) flag or the Unicode Sets (v) flag is set.");
+    internal static readonly DiagnosticMessage
+        _unicodePropertyValueExpressionsAreOnlyAvailableWhenTheUnicodeUFlagOrTheUnicodeSetsVFlagIsSet = Diag(
+            1530,
+            DiagnosticCategory.Error,
+            "Unicode_property_value_expressions_are_only_available_when_the_Unicode_u_flag_or_the_Unicode_Sets_v__1530",
+            "Unicode property value expressions are only available when the Unicode (u) flag or the Unicode Sets (v) flag is set.");
 
     internal static readonly DiagnosticMessage _unexpectedTokenDidYouMeanOrRbrace = Diag(
         1381,
@@ -441,17 +459,20 @@ internal static class Diagnostics
         "_0_is_not_allowed_as_a_variable_declaration_name_1389",
         "'{0}' is not allowed as a variable declaration name.");
 
-    internal static readonly DiagnosticMessage _aTypeAssertionExpressionIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses = Diag(
-        17007,
-        DiagnosticCategory.Error,
-        "A_type_assertion_expression_is_not_allowed_in_the_left_hand_side_of_an_exponentiation_expression_Con_17007",
-        "A type assertion expression is not allowed in the left-hand side of an exponentiation expression. Consider enclosing the expression in parentheses.");
+    internal static readonly DiagnosticMessage
+        _aTypeAssertionExpressionIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses =
+            Diag(
+                17007,
+                DiagnosticCategory.Error,
+                "A_type_assertion_expression_is_not_allowed_in_the_left_hand_side_of_an_exponentiation_expression_Con_17007",
+                "A type assertion expression is not allowed in the left-hand side of an exponentiation expression. Consider enclosing the expression in parentheses.");
 
-    internal static readonly DiagnosticMessage _aTypePredicateIsOnlyAllowedInReturnTypePositionForFunctionsAndMethods = Diag(
-        1228,
-        DiagnosticCategory.Error,
-        "A_type_predicate_is_only_allowed_in_return_type_position_for_functions_and_methods_1228",
-        "A type predicate is only allowed in return type position for functions and methods.");
+    internal static readonly DiagnosticMessage _aTypePredicateIsOnlyAllowedInReturnTypePositionForFunctionsAndMethods =
+        Diag(
+            1228,
+            DiagnosticCategory.Error,
+            "A_type_predicate_is_only_allowed_in_return_type_position_for_functions_and_methods_1228",
+            "A type predicate is only allowed in return type position for functions and methods.");
 
     internal static readonly DiagnosticMessage _anAMDModuleCannotHaveMultipleNameAssignments = Diag(
         2458,
@@ -483,11 +504,13 @@ internal static class Diagnostics
         "An_optional_chain_cannot_contain_private_identifiers_18030",
         "An optional chain cannot contain private identifiers.");
 
-    internal static readonly DiagnosticMessage _anUnaryExpressionWithThe0OperatorIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses = Diag(
-        17006,
-        DiagnosticCategory.Error,
-        "An_unary_expression_with_the_0_operator_is_not_allowed_in_the_left_hand_side_of_an_exponentiation_ex_17006",
-        "An unary expression with the '{0}' operator is not allowed in the left-hand side of an exponentiation expression. Consider enclosing the expression in parentheses.");
+    internal static readonly DiagnosticMessage
+        _anUnaryExpressionWithThe0OperatorIsNotAllowedInTheLeftHandSideOfAnExponentiationExpressionConsiderEnclosingTheExpressionInParentheses =
+            Diag(
+                17006,
+                DiagnosticCategory.Error,
+                "An_unary_expression_with_the_0_operator_is_not_allowed_in_the_left_hand_side_of_an_exponentiation_ex_17006",
+                "An unary expression with the '{0}' operator is not allowed in the left-hand side of an exponentiation expression. Consider enclosing the expression in parentheses.");
 
     internal static readonly DiagnosticMessage _argumentExpressionExpected = Diag(
         1135,
@@ -525,11 +548,12 @@ internal static class Diagnostics
         "Constructor_type_notation_must_be_parenthesized_when_used_in_a_union_type_1386",
         "Constructor type notation must be parenthesized when used in a union type.");
 
-    internal static readonly DiagnosticMessage _constructorTypeNotationMustBeParenthesizedWhenUsedInAnIntersectionType = Diag(
-        1388,
-        DiagnosticCategory.Error,
-        "Constructor_type_notation_must_be_parenthesized_when_used_in_an_intersection_type_1388",
-        "Constructor type notation must be parenthesized when used in an intersection type.");
+    internal static readonly DiagnosticMessage _constructorTypeNotationMustBeParenthesizedWhenUsedInAnIntersectionType =
+        Diag(
+            1388,
+            DiagnosticCategory.Error,
+            "Constructor_type_notation_must_be_parenthesized_when_used_in_an_intersection_type_1388",
+            "Constructor type notation must be parenthesized when used in an intersection type.");
 
     internal static readonly DiagnosticMessage _declarationExpected = Diag(
         1146,
@@ -543,11 +567,13 @@ internal static class Diagnostics
         "Declaration_or_statement_expected_1128",
         "Declaration or statement expected.");
 
-    internal static readonly DiagnosticMessage _declarationOrStatementExpectedThisFollowsABlockOfStatementsSoIfYouIntendedToWriteADestructuringAssignmentYouMightNeedToWrapTheWholeAssignmentInParentheses = Diag(
-        2809,
-        DiagnosticCategory.Error,
-        "Declaration_or_statement_expected_This_follows_a_block_of_statements_so_if_you_intended_to_write_a_d_2809",
-        "Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the whole assignment in parentheses.");
+    internal static readonly DiagnosticMessage
+        _declarationOrStatementExpectedThisFollowsABlockOfStatementsSoIfYouIntendedToWriteADestructuringAssignmentYouMightNeedToWrapTheWholeAssignmentInParentheses =
+            Diag(
+                2809,
+                DiagnosticCategory.Error,
+                "Declaration_or_statement_expected_This_follows_a_block_of_statements_so_if_you_intended_to_write_a_d_2809",
+                "Declaration or statement expected. This '=' follows a block of statements, so if you intended to write a destructuring assignment, you might need to wrap the whole assignment in parentheses.");
 
     internal static readonly DiagnosticMessage _decoratorsMustPrecedeTheNameAndAllKeywordsOfPropertyDeclarations = Diag(
         1436,
@@ -597,11 +623,12 @@ internal static class Diagnostics
         "Function_type_notation_must_be_parenthesized_when_used_in_a_union_type_1385",
         "Function type notation must be parenthesized when used in a union type.");
 
-    internal static readonly DiagnosticMessage _functionTypeNotationMustBeParenthesizedWhenUsedInAnIntersectionType = Diag(
-        1387,
-        DiagnosticCategory.Error,
-        "Function_type_notation_must_be_parenthesized_when_used_in_an_intersection_type_1387",
-        "Function type notation must be parenthesized when used in an intersection type.");
+    internal static readonly DiagnosticMessage _functionTypeNotationMustBeParenthesizedWhenUsedInAnIntersectionType =
+        Diag(
+            1387,
+            DiagnosticCategory.Error,
+            "Function_type_notation_must_be_parenthesized_when_used_in_an_intersection_type_1387",
+            "Function type notation must be parenthesized when used in an intersection type.");
 
     internal static readonly DiagnosticMessage _identifierExpected = Diag(
         1003,

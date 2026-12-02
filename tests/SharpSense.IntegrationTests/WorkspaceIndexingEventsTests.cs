@@ -17,7 +17,9 @@ public sealed class WorkspaceIndexingEventsTests
         var selection = Selection();
         Action<WorkspaceIndexingUpdate>? publish = null;
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var coordinator = Create(async (_, _, update, ct) =>
+        await using var coordinator = Create(async (
+            _, _,
+            update, ct) =>
         {
             publish = update;
             started.SetResult();
@@ -34,10 +36,12 @@ public sealed class WorkspaceIndexingEventsTests
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         for (var index = 0; index < 1000; index++)
         {
-            publish!(new WorkspaceIndexingUpdate(
-                "indexing",
-                $"Progress {index}"));
+            publish!(
+                new WorkspaceIndexingUpdate(
+                    "indexing",
+                    $"Progress {index}"));
         }
+
         publish!(new WorkspaceIndexingUpdate("watching", "Saved.", IndexCommitted: true));
         first.Reader.TryRead(out var latest).Should().BeTrue();
         latest.Should().Be(coordinator.GetStatus(selection.Definition.Id));
@@ -60,7 +64,9 @@ public sealed class WorkspaceIndexingEventsTests
     {
         var selection = Selection();
         var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var coordinator = Create(async (_, _, update, ct) =>
+        await using var coordinator = Create(async (
+            _, _,
+            update, ct) =>
         {
             update(new WorkspaceIndexingUpdate("watching", "Saved.", IndexCommitted: true));
             updated.TrySetResult();
@@ -73,6 +79,7 @@ public sealed class WorkspaceIndexingEventsTests
         while (subscription.Reader.TryRead(out _))
         {
         }
+
         subscription.Reader.Completion.IsCompleted.Should().BeTrue();
         coordinator.GetStatus(selection.Definition.Id).State.Should().Be("watching");
         var stopped = await coordinator.Stop(selection.Definition.Id, TestContext.Current.CancellationToken);
@@ -87,7 +94,9 @@ public sealed class WorkspaceIndexingEventsTests
     public async Task WhenEventStream_ThenEmitsTypedSnapshotAndCancellingReaderLeavesJobAlive()
     {
         var selection = Selection();
-        await using var coordinator = Create((_, _, _, ct) => Task.Delay(Timeout.InfiniteTimeSpan, ct));
+        await using var coordinator = Create((
+            _, _,
+            _, ct) => Task.Delay(Timeout.InfiniteTimeSpan, ct));
         using var reading = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using var events = coordinator.Events(selection.Definition.Id, reading.Token)
             .GetAsyncEnumerator(reading.Token);
@@ -99,7 +108,8 @@ public sealed class WorkspaceIndexingEventsTests
         (await events.MoveNextAsync()).Should().BeTrue();
         events.Current.Data.State.Should().Be("indexing");
         await reading.CancelAsync();
-        await ((Func<Task>)(async () => await events.MoveNextAsync())).Should().ThrowAsync<OperationCanceledException>();
+        await ((Func<Task>)(async () => await events.MoveNextAsync())).Should()
+            .ThrowAsync<OperationCanceledException>();
         coordinator.GetStatus(selection.Definition.Id).State.Should().Be("indexing");
     }
 
@@ -109,23 +119,27 @@ public sealed class WorkspaceIndexingEventsTests
         var selection = Selection();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var operationId = Guid.NewGuid();
-        await using var coordinator = Create(async (_, _, update, ct) =>
+        await using var coordinator = Create(async (
+            _, _,
+            update, ct) =>
         {
             var snapshots = new AnalysisSnapshotStore();
-            snapshots.Notify(new AnalysisNotification(
-                operationId,
-                1,
-                DateTimeOffset.UtcNow,
-                AnalysisNotificationKind.Started,
-                AnalysisOperationKind.Full));
-            snapshots.Notify(new AnalysisNotification(
-                operationId,
-                2,
-                DateTimeOffset.UtcNow,
-                AnalysisNotificationKind.SourceStarted,
-                AnalysisOperationKind.Full,
-                AnalysisPhase.Extraction,
-                new AnalysisSource(WorkspaceSourceKind.CSharp, "App.sln")));
+            snapshots.Notify(
+                new AnalysisNotification(
+                    operationId,
+                    1,
+                    DateTimeOffset.UtcNow,
+                    AnalysisNotificationKind.Started,
+                    AnalysisOperationKind.Full));
+            snapshots.Notify(
+                new AnalysisNotification(
+                    operationId,
+                    2,
+                    DateTimeOffset.UtcNow,
+                    AnalysisNotificationKind.SourceStarted,
+                    AnalysisOperationKind.Full,
+                    AnalysisPhase.Extraction,
+                    new AnalysisSource(WorkspaceSourceKind.CSharp, "App.sln")));
             update(new WorkspaceIndexingUpdate("indexing", "Analyzing sources...", Analysis: snapshots.Snapshot));
             started.SetResult();
             try
@@ -134,12 +148,13 @@ public sealed class WorkspaceIndexingEventsTests
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                snapshots.Notify(new AnalysisNotification(
-                    operationId,
-                    3,
-                    DateTimeOffset.UtcNow,
-                    AnalysisNotificationKind.Cancelled,
-                    AnalysisOperationKind.Full));
+                snapshots.Notify(
+                    new AnalysisNotification(
+                        operationId,
+                        3,
+                        DateTimeOffset.UtcNow,
+                        AnalysisNotificationKind.Cancelled,
+                        AnalysisOperationKind.Full));
                 update(new WorkspaceIndexingUpdate("indexing", "Analysis cancelled.", Analysis: snapshots.Snapshot));
                 throw;
             }
@@ -174,6 +189,7 @@ public sealed class WorkspaceIndexingEventsTests
             Mock.Of<IRepositoryWorkspace>());
 
     private static WorkspaceIndexingCoordinator Create(
-        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken, Task> run)
+        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
+            Task> run)
         => new(run, TestContext.Current.CancellationToken, NullLogger<WorkspaceIndexingCoordinator>.Instance);
 }

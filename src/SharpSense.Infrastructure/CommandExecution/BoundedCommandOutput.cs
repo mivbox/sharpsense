@@ -70,7 +70,10 @@ internal sealed class BoundedCommandOutput(
 
     public void Dispose() => _gate.Dispose();
 
-    private async Task CaptureLine(StringBuilder line, bool lineTruncated, CancellationToken ct)
+    private async Task CaptureLine(
+        StringBuilder line,
+        bool lineTruncated,
+        CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try

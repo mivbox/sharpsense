@@ -7,12 +7,12 @@ namespace SharpSense.Infrastructure.DependencyGraph;
 internal sealed partial class GraphPageRepository
 {
     private const string ConnectedPeers = """
-        WITH ConnectedPeers AS (
-            SELECT CalleeNodeId AS Id FROM DependencyEdges WHERE CallerNodeId = $node
-            UNION
-            SELECT CallerNodeId AS Id FROM DependencyEdges WHERE CalleeNodeId = $node
-        )
-        """;
+                                          WITH ConnectedPeers AS (
+                                              SELECT CalleeNodeId AS Id FROM DependencyEdges WHERE CallerNodeId = $node
+                                              UNION
+                                              SELECT CallerNodeId AS Id FROM DependencyEdges WHERE CalleeNodeId = $node
+                                          )
+                                          """;
 
     public async Task<GraphNodeConnectionsPage> GetNodeConnections(
         GraphNodeConnectionsRequest request,
@@ -25,6 +25,7 @@ internal sealed partial class GraphPageRepository
                 "Node ID must be positive; connections page size must be between 1 and 500.",
                 nameof(request));
         }
+
         if (request.Revision is { Length: 0 or > 64 })
         {
             throw new ArgumentException("Graph revision is invalid.", nameof(request));
@@ -59,10 +60,10 @@ internal sealed partial class GraphPageRepository
             {
                 await using var count = Command(
                     $"""
-                    {ConnectedPeers}
-                    SELECT COUNT(*) {GraphPageSql.NodeJoins}
-                    WHERE g.Id IN (SELECT Id FROM ConnectedPeers) AND {GraphPageSql.ValidNode};
-                    """,
+                     {ConnectedPeers}
+                     SELECT COUNT(*) {GraphPageSql.NodeJoins}
+                     WHERE g.Id IN (SELECT Id FROM ConnectedPeers) AND {GraphPageSql.ValidNode};
+                     """,
                     ("$node", request.NodeId));
                 total = Convert.ToInt32(await count.ExecuteScalarAsync(ct));
             }
@@ -86,9 +87,9 @@ internal sealed partial class GraphPageRepository
     {
         await using var command = Command(
             $"""
-            SELECT {GraphPageSql.NodeColumns} {GraphPageSql.NodeJoins}
-            WHERE g.Id = $node AND {GraphPageSql.ValidNode};
-            """,
+             SELECT {GraphPageSql.NodeColumns} {GraphPageSql.NodeJoins}
+             WHERE g.Id = $node AND {GraphPageSql.ValidNode};
+             """,
             ("$node", nodeId));
         await using var reader = await command.ExecuteReaderAsync(ct);
 
@@ -105,11 +106,11 @@ internal sealed partial class GraphPageRepository
         // incoming, outgoing and self relationships share one peer entry across pages.
         await using var command = Command(
             $"""
-            {ConnectedPeers}
-            SELECT {GraphPageSql.NodeColumns} {GraphPageSql.NodeJoins}
-            WHERE g.Id IN (SELECT Id FROM ConnectedPeers) AND g.Id > $after AND {GraphPageSql.ValidNode}
-            ORDER BY g.Id LIMIT $limit;
-            """,
+             {ConnectedPeers}
+             SELECT {GraphPageSql.NodeColumns} {GraphPageSql.NodeJoins}
+             WHERE g.Id IN (SELECT Id FROM ConnectedPeers) AND g.Id > $after AND {GraphPageSql.ValidNode}
+             ORDER BY g.Id LIMIT $limit;
+             """,
             ("$node", nodeId),
             ("$after", afterId),
             ("$limit", limit));
@@ -154,10 +155,12 @@ internal sealed partial class GraphPageRepository
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
         {
-            relationships[reader.GetInt32(0)].Add(new GraphNodeRelationship(
-                GraphProjection.EdgeType(reader.GetString(1)),
-                reader.GetString(3),
-                reader.IsDBNull(2) ? null : reader.GetString(2)));
+            relationships[reader.GetInt32(0)]
+                .Add(
+                    new GraphNodeRelationship(
+                        GraphProjection.EdgeType(reader.GetString(1)),
+                        reader.GetString(3),
+                        reader.IsDBNull(2) ? null : reader.GetString(2)));
         }
 
         return relationships;

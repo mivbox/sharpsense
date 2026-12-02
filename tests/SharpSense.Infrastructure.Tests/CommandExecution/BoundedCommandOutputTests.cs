@@ -118,7 +118,10 @@ public sealed class BoundedCommandOutputTests
         await read.Should().ThrowAsync<OperationCanceledException>();
     }
 
-    private static BoundedCommandOutput Capture(List<string> lines, int maxLines, int maxBytes)
+    private static BoundedCommandOutput Capture(
+        List<string> lines,
+        int maxLines,
+        int maxBytes)
         => new(
             maxLines,
             maxBytes,

@@ -23,9 +23,12 @@ public sealed class AttachMemoryCommandHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().ContainSingle()
-            .Which.Should().BeOfType<ServiceError>()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ServiceError>()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
 
@@ -42,9 +45,12 @@ public sealed class AttachMemoryCommandHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().ContainSingle()
-            .Which.Should().BeOfType<ServiceError>()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.Should()
+            .ContainSingle()
+            .Which.Should()
+            .BeOfType<ServiceError>()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
 
@@ -62,16 +68,18 @@ public sealed class AttachMemoryCommandHandlerTests
                 It.Is<string[]?>(candidateTags => candidateTags != null && candidateTags.SequenceEqual(tags)),
                 MemoryIntent.Invariant,
                 ct))
-            .ReturnsAsync(Result.Ok(new MemoryNode(
-                Guid.NewGuid(),
-                "Sample",
-                "hash",
-                "Security review",
-                "content-hash",
-                ["security"],
-                MemoryIntent.Invariant,
-                DateTimeOffset.UtcNow,
-                false)));
+            .ReturnsAsync(
+                Result.Ok(
+                    new MemoryNode(
+                        Guid.NewGuid(),
+                        "Sample",
+                        "hash",
+                        "Security review",
+                        "content-hash",
+                        ["security"],
+                        MemoryIntent.Invariant,
+                        DateTimeOffset.UtcNow,
+                        false)));
         var handler = new AttachMemoryCommandHandler(memoryRepository.Object);
 
         var result = await handler.Handle(command, ct);

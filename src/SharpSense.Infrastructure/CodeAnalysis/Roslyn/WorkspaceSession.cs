@@ -12,7 +12,10 @@ internal sealed class WorkspaceSession : IDisposable
     public SemaphoreSlim Gate { get; } = new(1, 1);
     public Dictionary<string, List<DocumentId>> DocumentIndex { get; private set; }
 
-    public WorkspaceSession(MSBuildWorkspace workspace, Solution activeSolution, IFileSystem fileSystem)
+    public WorkspaceSession(
+        MSBuildWorkspace workspace,
+        Solution activeSolution,
+        IFileSystem fileSystem)
     {
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         ActiveSolution = activeSolution ?? throw new ArgumentNullException(nameof(activeSolution));
@@ -22,7 +25,10 @@ internal sealed class WorkspaceSession : IDisposable
     public void UpdateActiveSolution(Solution activeSolution) =>
         ActiveSolution = activeSolution ?? throw new ArgumentNullException(nameof(activeSolution));
 
-    public void Replace(MSBuildWorkspace workspace, Solution activeSolution, IFileSystem fileSystem)
+    public void Replace(
+        MSBuildWorkspace workspace,
+        Solution activeSolution,
+        IFileSystem fileSystem)
     {
         var previousWorkspace = Workspace;
         Workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
@@ -33,8 +39,7 @@ internal sealed class WorkspaceSession : IDisposable
 
     private static Dictionary<string, List<DocumentId>> BuildIndex(Solution solution, IFileSystem fileSystem)
     {
-        var index = new Dictionary<string, List<DocumentId>>(
-            FileSystemPaths.Comparer);
+        var index = new Dictionary<string, List<DocumentId>>(FileSystemPaths.Comparer);
 
         foreach (var project in solution.Projects)
         {
@@ -52,6 +57,7 @@ internal sealed class WorkspaceSession : IDisposable
                     list = [];
                     index[path] = list;
                 }
+
                 list.Add(document.Id);
             }
         }

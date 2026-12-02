@@ -60,8 +60,11 @@ public sealed class ListMemoriesQueryHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.OfType<ServiceError>().Should().ContainSingle()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.OfType<ServiceError>()
+            .Should()
+            .ContainSingle()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
 
@@ -79,11 +82,17 @@ public sealed class ListMemoriesQueryHandlerTests
             TestContext.Current.CancellationToken);
 
         invalidIntent.IsFailed.Should().BeTrue();
-        invalidIntent.Errors.OfType<ServiceError>().Should().ContainSingle()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        invalidIntent.Errors.OfType<ServiceError>()
+            .Should()
+            .ContainSingle()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         nullTag.IsFailed.Should().BeTrue();
-        nullTag.Errors.OfType<ServiceError>().Should().ContainSingle()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        nullTag.Errors.OfType<ServiceError>()
+            .Should()
+            .ContainSingle()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
 }

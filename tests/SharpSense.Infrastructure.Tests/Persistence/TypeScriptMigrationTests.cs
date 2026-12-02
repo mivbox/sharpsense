@@ -16,8 +16,10 @@ public sealed class TypeScriptMigrationTests
         await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(
             options => new SharpSenseDbContext(options),
             new(LoadVectorExtension: true));
-        await using var db = new SharpSenseDbContext(new DbContextOptionsBuilder<SharpSenseDbContext>()
-            .UseSqlite(factory.GetSqliteConnection()).Options);
+        await using var db = new SharpSenseDbContext(
+            new DbContextOptionsBuilder<SharpSenseDbContext>()
+                .UseSqlite(factory.GetSqliteConnection())
+                .Options);
         await db.GetService<IMigrator>()
             .MigrateAsync("20260606032026_MemoryIntentColumn", ct);
         await db.Database.ExecuteSqlRawAsync(

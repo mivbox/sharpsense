@@ -80,7 +80,8 @@ internal sealed class AnalysisOperation
         {
             lock (_gate)
             {
-                if (_finished || _phase != AnalysisPhase.Extraction ||
+                if (_finished ||
+                    _phase != AnalysisPhase.Extraction ||
                     (source is not null && !_activeSources.Contains(source)))
                 {
                     return;
@@ -153,7 +154,10 @@ internal sealed class AnalysisOperation
 
     public void Cancelled() => Finish(AnalysisNotificationKind.Cancelled, "Analysis cancelled.");
 
-    private void Finish(AnalysisNotificationKind kind, string? message = null, AnalysisSummary? summary = null)
+    private void Finish(
+        AnalysisNotificationKind kind,
+        string? message = null,
+        AnalysisSummary? summary = null)
     {
         lock (_gate)
         {

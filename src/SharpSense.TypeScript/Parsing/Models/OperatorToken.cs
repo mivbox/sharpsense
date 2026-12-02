@@ -3,7 +3,7 @@ namespace SharpSense.TypeScript.Parsing.Models;
 public class OperatorToken : Token
 {
     public OperatorToken(SyntaxKind kind)
-    : base(kind)
+        : base(kind)
     {
     }
 

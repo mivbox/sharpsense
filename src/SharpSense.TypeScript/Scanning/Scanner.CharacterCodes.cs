@@ -8,8 +8,8 @@ internal sealed partial class Scanner
         internal const int NullCharacter = 0;
         internal const int MaxAsciiCharacter = 0x7F;
 
-        internal const int LineFeed = 0x0A;              // \n
-        internal const int CarriageReturn = 0x0D;        // \r
+        internal const int LineFeed = 0x0A; // \n
+        internal const int CarriageReturn = 0x0D; // \r
         internal const int LineSeparator = 0x2028;
         internal const int ParagraphSeparator = 0x2029;
         internal const int NextLine = 0x0085;
@@ -104,42 +104,42 @@ internal sealed partial class Scanner
         internal const int UppercaseY = 0x59;
         internal const int UppercaseZ = 0x5a;
 
-        internal const int Ampersand = 0x26;             // &
-        internal const int Asterisk = 0x2A;              // *
-        internal const int At = 0x40;                    // @
-        internal const int Backslash = 0x5C;             // \
-        internal const int Backtick = 0x60;              // `
-        internal const int Bar = 0x7C;                   // |
-        internal const int Caret = 0x5E;                 // ^
-        internal const int CloseBrace = 0x7D;            // }
-        internal const int CloseBracket = 0x5D;          // ]
-        internal const int CloseParen = 0x29;            // )
-        internal const int Colon = 0x3A;                 // :
-        internal const int Comma = 0x2C;                 // ;
-        internal const int Dot = 0x2E;                   // .
-        internal const int DoubleQuote = 0x22;           // "
-        internal new const int Equals = 0x3D;            // =
-        internal const int Exclamation = 0x21;           // !
-        internal const int GreaterThan = 0x3E;           // >
-        internal const int Hash = 0x23;                  // #
-        internal const int LessThan = 0x3C;              // <
-        internal const int Minus = 0x2D;                 // -
-        internal const int OpenBrace = 0x7B;             // {
-        internal const int OpenBracket = 0x5B;           // [
-        internal const int OpenParen = 0x28;             // (
-        internal const int Percent = 0x25;               // %
-        internal const int Plus = 0x2B;                  // +
-        internal const int Question = 0x3F;              // ?
-        internal const int Semicolon = 0x3B;             // ;
-        internal const int SingleQuote = 0x27;           // '
-        internal const int Slash = 0x2F;                 // /
-        internal const int Tilde = 0x7E;                 // ~
+        internal const int Ampersand = 0x26; // &
+        internal const int Asterisk = 0x2A; // *
+        internal const int At = 0x40; // @
+        internal const int Backslash = 0x5C; // \
+        internal const int Backtick = 0x60; // `
+        internal const int Bar = 0x7C; // |
+        internal const int Caret = 0x5E; // ^
+        internal const int CloseBrace = 0x7D; // }
+        internal const int CloseBracket = 0x5D; // ]
+        internal const int CloseParen = 0x29; // )
+        internal const int Colon = 0x3A; // :
+        internal const int Comma = 0x2C; // ;
+        internal const int Dot = 0x2E; // .
+        internal const int DoubleQuote = 0x22; // "
+        internal new const int Equals = 0x3D; // =
+        internal const int Exclamation = 0x21; // !
+        internal const int GreaterThan = 0x3E; // >
+        internal const int Hash = 0x23; // #
+        internal const int LessThan = 0x3C; // <
+        internal const int Minus = 0x2D; // -
+        internal const int OpenBrace = 0x7B; // {
+        internal const int OpenBracket = 0x5B; // [
+        internal const int OpenParen = 0x28; // (
+        internal const int Percent = 0x25; // %
+        internal const int Plus = 0x2B; // +
+        internal const int Question = 0x3F; // ?
+        internal const int Semicolon = 0x3B; // ;
+        internal const int SingleQuote = 0x27; // '
+        internal const int Slash = 0x2F; // /
+        internal const int Tilde = 0x7E; // ~
 
-        internal const int Backspace = 0x08;             // \b
-        internal const int FormFeed = 0x0C;              // \f
+        internal const int Backspace = 0x08; // \b
+        internal const int FormFeed = 0x0C; // \f
         internal const int ByteOrderMark = 0xFEFF;
-        internal const int Tab = 0x09;                   // \t
-        internal const int VerticalTab = 0x0B;           // \v
+        internal const int Tab = 0x09; // \t
+        internal const int VerticalTab = 0x0B; // \v
     }
 
     private static bool IsCodePoint(int code)

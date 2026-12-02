@@ -17,18 +17,23 @@ internal sealed class HybridSearchQueryHandler(IHybridSearcher searcher)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        if (query.IncludedNodeTypes?.Any(static nodeType => !Enum.IsDefined(nodeType) || nodeType == NodeType.Memory) == true)
+        if (query.IncludedNodeTypes?.Any(static nodeType => !Enum.IsDefined(nodeType) || nodeType == NodeType.Memory) ==
+            true)
         {
-            return Task.FromResult(Result.Fail<HybridSearchResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "NodeTypes must contain valid code or document node types (Class, Interface, Method, Property, Field, Document, Component).")));
+            return Task.FromResult(
+                Result.Fail<HybridSearchResult>(
+                    new ServiceError(
+                        ServiceErrorCode.InvalidArgument,
+                        "NodeTypes must contain valid code or document node types (Class, Interface, Method, Property, Field, Document, Component).")));
         }
 
         if (query.TagFilters?.Any(static tag => tag is null) == true)
         {
-            return Task.FromResult(Result.Fail<HybridSearchResult>(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Tags must not contain null values.")));
+            return Task.FromResult(
+                Result.Fail<HybridSearchResult>(
+                    new ServiceError(
+                        ServiceErrorCode.InvalidArgument,
+                        "Tags must not contain null values.")));
         }
 
         return searcher.Search(query, ct);

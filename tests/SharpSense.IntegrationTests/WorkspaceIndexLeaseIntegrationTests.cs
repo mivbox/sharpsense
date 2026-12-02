@@ -34,8 +34,11 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
         };
         foreach (var argument in new[]
                  {
-                     typeof(Cli.Program).Assembly.Location, "analyze", "--workspace",
-                     fixture.Selection.Definition.Id.ToString(), "--no-embeddings"
+                     typeof(Cli.Program).Assembly.Location,
+                     "analyze",
+                     "--workspace",
+                     fixture.Selection.Definition.Id.ToString(),
+                     "--no-embeddings"
                  })
         {
             start.ArgumentList.Add(argument);
@@ -84,7 +87,8 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
 
         var retry = await RunAnalyze(fixture.Catalog, fixture.Selection, TestContext.Current.CancellationToken);
         retry.ExitCode.Should().Be(0);
-        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should().Equal(["docs/first.md"]);
+        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
+            .Equal(["docs/first.md"]);
     }
 
     [Fact]
@@ -105,25 +109,29 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
         var rejected = await WaitForState(second, fixture.Selection, "failed", TestContext.Current.CancellationToken);
         rejected.Diagnostics.Should().Contain(message => message.Contains("already being indexed or watched"));
         rejected.Revision.Should().Be(0);
-        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should().Equal(["docs/first.md"]);
+        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
+            .Equal(["docs/first.md"]);
         ((Action)(() => otherCatalog.Update(
-            fixture.Selection.Definition.Id.ToString(),
-            "changed",
-            [new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/second.md")]))).Should().ThrowExactly<WorkspaceIndexBusyException>();
+                fixture.Selection.Definition.Id.ToString(),
+                "changed",
+                [new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/second.md")]))).Should()
+            .ThrowExactly<WorkspaceIndexBusyException>();
 
         await first.Stop(fixture.Selection.Definition.Id, TestContext.Current.CancellationToken);
         second.Start(
             otherCatalog.Resolve(fixture.Selection.Definition.Id.ToString()),
             new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
         await WaitForState(second, fixture.Selection, "completed", TestContext.Current.CancellationToken);
-        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should().Equal(["docs/first.md"]);
+        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
+            .Equal(["docs/first.md"]);
     }
 
     [Fact]
     public async Task WhenStaleSelections_ThenCannotReplaceExistingGraphFromCliOrUi()
     {
         using var fixture = new Fixture();
-        (await RunAnalyze(fixture.Catalog, fixture.Selection, TestContext.Current.CancellationToken)).ExitCode.Should().Be(0);
+        (await RunAnalyze(fixture.Catalog, fixture.Selection, TestContext.Current.CancellationToken)).ExitCode.Should()
+            .Be(0);
         fixture.Catalog.Update(
             fixture.Selection.Definition.Id.ToString(),
             "workspace",
@@ -137,23 +145,27 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
         services.AddSingleton<IWorkspaceCatalog>(fixture.Catalog);
         await using var cliProvider = services.BuildServiceProvider();
         var staleCli = (await ((Func<Task>)(() =>
-            cliProvider.GetRequiredService<WorkspaceAnalysisRunner>()
-                .Run(
-                    fixture.Selection,
-                    new AnalyzeCommand.Settings
-                    {
-                        SkipEmbeddings = true
-                    },
-                    TestContext.Current.CancellationToken))).Should().ThrowExactlyAsync<WorkspaceDefinitionChangedException>()).Which;
+                cliProvider.GetRequiredService<WorkspaceAnalysisRunner>()
+                    .Run(
+                        fixture.Selection,
+                        new AnalyzeCommand.Settings { SkipEmbeddings = true },
+                        TestContext.Current.CancellationToken))).Should()
+            .ThrowExactlyAsync<WorkspaceDefinitionChangedException>()).Which;
         staleCli.Message.Should().Contain("changed after this command selected it");
-        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should().Equal(["docs/first.md"]);
+        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
+            .Equal(["docs/first.md"]);
 
         await using var provider = CreateUiServices(fixture.Catalog, fixture.RepositoryRoot);
         var coordinator = provider.GetRequiredService<WorkspaceIndexingCoordinator>();
         coordinator.Start(fixture.Selection, new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
-        var staleUi = await WaitForState(coordinator, fixture.Selection, "failed", TestContext.Current.CancellationToken);
+        var staleUi = await WaitForState(
+            coordinator,
+            fixture.Selection,
+            "failed",
+            TestContext.Current.CancellationToken);
         staleUi.Diagnostics.Should().Contain(message => message.Contains("changed after this command selected it"));
-        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should().Equal(["docs/first.md"]);
+        (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
+            .Equal(["docs/first.md"]);
     }
 
     private static async Task<(int ExitCode, string Output)> RunAnalyze(
@@ -176,7 +188,14 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
                 },
                 enableFileLogging: false);
             var exit = await app.RunAsync(
-                ["analyze", "--workspace", selection.Definition.Name, "--repo-root", selection.Workspace.RootPath, "--no-embeddings"],
+                [
+                    "analyze",
+                    "--workspace",
+                    selection.Definition.Name,
+                    "--repo-root",
+                    selection.Workspace.RootPath,
+                    "--no-embeddings"
+                ],
                 ct);
 
             return (exit, console.Output);
@@ -200,11 +219,12 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
         services.AddIndexRunRecording();
         services.AddWorkspaceIndexing();
 
-        return services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateScopes = true,
-            ValidateOnBuild = true
-        });
+        return services.BuildServiceProvider(
+            new ServiceProviderOptions
+            {
+                ValidateScopes = true,
+                ValidateOnBuild = true
+            });
     }
 
     private static async Task<WorkspaceIndexingStatus> WaitForState(
@@ -230,7 +250,8 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
 
     private static async Task<string[]> DocumentPaths(WorkspaceSelection selection, CancellationToken ct)
     {
-        await using var connection = new SqliteConnection($"Data Source={selection.Workspace.DatabasePath};Mode=ReadOnly");
+        await using var connection =
+            new SqliteConnection($"Data Source={selection.Workspace.DatabasePath};Mode=ReadOnly");
         await connection.OpenAsync(ct);
         await using var command = connection.CreateCommand();
         command.CommandText = "SELECT RelativePath FROM Documents ORDER BY RelativePath";

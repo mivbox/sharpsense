@@ -1,4 +1,3 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class CatchClause(VariableDeclaration? variableDeclaration, Block block)

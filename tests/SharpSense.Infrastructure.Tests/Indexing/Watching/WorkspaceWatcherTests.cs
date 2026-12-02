@@ -25,14 +25,19 @@ public sealed class WorkspaceWatcherTests
         var (watcher, fileWatcher, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observed = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var watching = watcher.Watch("/repo", (changes, _) =>
-        {
-            observed.TrySetResult(changes);
-            cancellation.Cancel();
+        var observed =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+        var watching = watcher.Watch(
+            "/repo",
+            (changes, _) =>
+            {
+                observed.TrySetResult(changes);
+                cancellation.Cancel();
 
-            return Task.CompletedTask;
-        }, cancellation.Token);
+                return Task.CompletedTask;
+            },
+            cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         fileWatcher.Raise(
@@ -56,11 +61,13 @@ public sealed class WorkspaceWatcherTests
         var changes = await observed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await watching;
 
-        changes.Should().BeEquivalentTo(new[]
-        {
-            new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/keep.txt"),
-            new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/keep.txt")
-        });
+        changes.Should()
+            .BeEquivalentTo(
+                new[]
+                {
+                    new WorkspaceFileChange(WorkspaceFileChangeAction.Deleted, OldPath: "/repo/keep.txt"),
+                    new WorkspaceFileChange(WorkspaceFileChangeAction.Modified, NewPath: "/repo/keep.txt")
+                });
     }
 
     [Fact]
@@ -74,21 +81,26 @@ public sealed class WorkspaceWatcherTests
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
         var reloaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var observed = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var watching = watcher.Watch("/repo", (changes, _) =>
-        {
-            if (changes.Any(change => change.NewPath == "/repo/.gitignore"))
+        var observed =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+        var watching = watcher.Watch(
+            "/repo",
+            (changes, _) =>
             {
-                reloaded.TrySetResult();
-            }
-            else
-            {
-                observed.TrySetResult(changes);
-                cancellation.Cancel();
-            }
+                if (changes.Any(change => change.NewPath == "/repo/.gitignore"))
+                {
+                    reloaded.TrySetResult();
+                }
+                else
+                {
+                    observed.TrySetResult(changes);
+                    cancellation.Cancel();
+                }
 
-            return Task.CompletedTask;
-        }, cancellation.Token);
+                return Task.CompletedTask;
+            },
+            cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         fileSystem.File.WriteAllText("/repo/.gitignore", "input.txt");
@@ -126,23 +138,24 @@ public sealed class WorkspaceWatcherTests
         var source = new WorkspaceSource(WorkspaceSourceKind.CSharp, "App.csproj");
         var filter = new WorkspaceChangeFilter(
             new IndexingWorkspacePaths(workspace),
-            Options.Create(new WorkspaceExecutionOptions
-            {
-                WorkspaceSources = [source]
-            }));
+            Options.Create(new WorkspaceExecutionOptions { WorkspaceSources = [source] }));
         var input = Path.Combine(directory.FullName, $"schema.{extension}");
         await File.WriteAllTextAsync(input, "before", ct);
         filter.TrackSource(source, new([], [], [], [], [input]));
         var watcher = new WorkspaceWatcher(fileSystem, fileSystem.FileSystemWatcher, TimeSpan.FromMilliseconds(10));
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reconciled = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var watching = watcher.Watch(directory.FullName, async (changes, token) =>
-        {
-            if (filter.IsRelevant(changes))
+        var watching = watcher.Watch(
+            directory.FullName,
+            async (changes, token) =>
             {
-                reconciled.TrySetResult(await File.ReadAllTextAsync(input, token));
-            }
-        }, ct, onReady: () => ready.TrySetResult());
+                if (filter.IsRelevant(changes))
+                {
+                    reconciled.TrySetResult(await File.ReadAllTextAsync(input, token));
+                }
+            },
+            ct,
+            onReady: () => ready.TrySetResult());
 
         try
         {
@@ -222,7 +235,8 @@ public sealed class WorkspaceWatcherTests
         var (watcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var firstBatch = new TaskCompletionSource<WorkspaceFileChange>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstBatch =
+            new TaskCompletionSource<WorkspaceFileChange>(TaskCreationOptions.RunContinuationsAsynchronously);
         WorkspaceFileChange? second = null;
         var watching = watcher.Watch(
             "/repo",
@@ -290,7 +304,8 @@ public sealed class WorkspaceWatcherTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task WhenMarkdownIsCreatedDuringInitialization_ThenItRemainsAnAddition(bool existedBeforeInitialization)
+    public async Task WhenMarkdownIsCreatedDuringInitialization_ThenItRemainsAnAddition(
+        bool existedBeforeInitialization)
     {
         var fileSystem = CreateRepositoryFileSystem();
         if (existedBeforeInitialization)
@@ -346,7 +361,9 @@ public sealed class WorkspaceWatcherTests
                     new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "input.md"));
             });
 
-        actions.Should().Equal([WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Modified]);
+        actions.Should()
+            .Equal(
+                [WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Modified]);
     }
 
     [Fact]
@@ -546,6 +563,7 @@ public sealed class WorkspaceWatcherTests
                     cancellation.Cancel();
                     token.ThrowIfCancellationRequested();
                 }
+
                 throw new InvalidOperationException("Initial extraction failed before persistence.");
             },
             onReady: () => ready = true);
@@ -575,7 +593,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -591,11 +611,8 @@ public sealed class WorkspaceWatcherTests
 
         fileWatcher.Object.IncludeSubdirectories.Should().BeTrue();
         fileWatcher.Object.InternalBufferSize.Should().Be(64 * 1024);
-        fileWatcher.Object.NotifyFilter.Should().Be(
-            NotifyFilters.CreationTime |
-            NotifyFilters.FileName |
-            NotifyFilters.LastWrite |
-            NotifyFilters.Size);
+        fileWatcher.Object.NotifyFilter.Should()
+            .Be(NotifyFilters.CreationTime | NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size);
         fileWatcher.Object.Filters.Should().Equal("*");
         directoryWatcher.Object.IncludeSubdirectories.Should().BeTrue();
         directoryWatcher.Object.InternalBufferSize.Should().Be(16 * 1024);
@@ -637,7 +654,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
         var watchTask = workspaceWatcher.Watch(
             "/repo",
             (changes, _) =>
@@ -676,7 +695,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
         var callbackCount = 0;
 
         var watchTask = workspaceWatcher.Watch(
@@ -722,7 +743,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -763,7 +786,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -802,7 +827,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -841,7 +868,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -880,7 +909,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, _, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -918,7 +949,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, _, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -958,7 +991,9 @@ public sealed class WorkspaceWatcherTests
         var (workspaceWatcher, fileWatcher, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch = new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var observedBatch =
+            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
 
         var watchTask = workspaceWatcher.Watch(
             "/repo",
@@ -1053,13 +1088,11 @@ public sealed class WorkspaceWatcherTests
 
     private static MockFileSystem CreateRepositoryFileSystem()
         => new(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             "/repo");
 
-    private static (WorkspaceWatcher WorkspaceWatcher, Mock<IFileSystemWatcher> FileWatcher, Mock<IFileSystemWatcher> DirectoryWatcher) CreateWorkspaceWatcher(MockFileSystem fileSystem)
+    private static (WorkspaceWatcher WorkspaceWatcher, Mock<IFileSystemWatcher> FileWatcher, Mock<IFileSystemWatcher>
+        DirectoryWatcher) CreateWorkspaceWatcher(MockFileSystem fileSystem)
     {
         var fileWatcher = CreateWatcherMock();
         var directoryWatcher = CreateWatcherMock();

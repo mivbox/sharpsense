@@ -55,22 +55,36 @@ public sealed class GraphNodeConnectionsTests
         items
             .Select(item => item.Node.Id)
             .Distinct()
-            .Count().Should().Be(items.Count);
+            .Count()
+            .Should()
+            .Be(items.Count);
         items
-            .Select(item => item.Node.Id).Should().Equal(items
-                .Select(item => item.Node.Id)
-                .Order());
+            .Select(item => item.Node.Id)
+            .Should()
+            .Equal(
+                items
+                    .Select(item => item.Node.Id)
+                    .Order());
         first.Node.Label.Should().Be("Fixture.Root");
         first.Node.CodeNodeId.Should().Be(first.Node.Id);
         var peer = items.Should().ContainSingle(item => item.Node.Id == ids["code:peer0"]).Which;
         peer.Relationships.Count.Should().Be(3);
-        peer.Relationships.Should().Contain(edge => edge.Type == "methodcall" && edge.Direction == "outgoing" && edge.Metadata == "call");
+        peer.Relationships.Should()
+            .Contain(edge => edge.Type == "methodcall" && edge.Direction == "outgoing" && edge.Metadata == "call");
         peer.Relationships.Should().Contain(edge => edge.Type == "instantiates" && edge.Direction == "outgoing");
         peer.Relationships.Should().Contain(edge => edge.Type == "fieldaccess" && edge.Direction == "incoming");
-        items.Single(item => item.Node.Id == first.Node.Id).Relationships.Should().ContainSingle().Which.Direction.Should().Be("self");
+        items.Single(item => item.Node.Id == first.Node.Id)
+            .Relationships.Should()
+            .ContainSingle()
+            .Which.Direction.Should()
+            .Be("self");
         items.Should().Contain(item => item.Node.Type == "project" && item.Node.ProjectId == item.Node.Id);
         items
-            .Where(item => item.Node.Label == "GET /api/items" && item.Node.Type == "http" && item.Node.CodeNodeId is null).Should().NotBeEmpty();
+            .Where(item => item.Node.Label == "GET /api/items" &&
+                item.Node.Type == "http" &&
+                item.Node.CodeNodeId is null)
+            .Should()
+            .NotBeEmpty();
         items.Should().Contain(item => item.Node.Label == "react/useEffect" && item.Node.Type == "package");
     }
 
@@ -118,52 +132,48 @@ public sealed class GraphNodeConnectionsTests
         var repository = Repository(context);
         var request = new GraphNodeConnectionsRequest(ids["code:root"], PageSize: 1);
         var page = await repository.GetNodeConnections(request, ct);
-        var next = request with
-        {
-            Cursor = page.NextCursor
-        };
+        var next = request with { Cursor = page.NextCursor };
 
         await ((Func<Task>)(() => repository.GetNodeConnections(
-            new(999_999),
-            ct))).Should().ThrowExactlyAsync<KeyNotFoundException>();
+                new(999_999),
+                ct))).Should()
+            .ThrowExactlyAsync<KeyNotFoundException>();
         await ((Func<Task>)(() => repository.GetNodeConnections(
-            new(0),
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                new(0),
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => repository.GetNodeConnections(
-            request with
-            {
-                PageSize = 501
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                request with { PageSize = 501 },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => repository.GetNodeConnections(
-            next with
-            {
-                NodeId = ids["code:peer0"]
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                next with { NodeId = ids["code:peer0"] },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         await ((Func<Task>)(() => Repository(context, "other")
-            .GetNodeConnections(next, ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                .GetNodeConnections(next, ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
         var directoryId = await context.Directories
             .Where(directory => directory.Path == "")
             .Select(directory => directory.Id)
             .SingleAsync(ct);
         var graphPage = await repository.GetNodesPage(new([directoryId], PageSize: 1), ct);
         await ((Func<Task>)(() => repository.GetNodeConnections(
-            next with
-            {
-                Cursor = graphPage.NextCursor
-            },
-            ct))).Should().ThrowExactlyAsync<ArgumentException>();
+                next with { Cursor = graphPage.NextCursor },
+                ct))).Should()
+            .ThrowExactlyAsync<ArgumentException>();
 
         var isolated = await repository.GetNodeConnections(new(ids["code:isolated"], IncludeTotal: true), ct);
         isolated.Items.Should().BeEmpty();
         isolated.TotalCount.Should().Be(0);
         isolated.NextCursor.Should().BeNull();
         await writer.ReplaceWorkspace(Snapshot(3), ct);
-        await ((Func<Task>)(() => repository.GetNodeConnections(next, ct))).Should().ThrowExactlyAsync<GraphRevisionChangedException>();
+        await ((Func<Task>)(() => repository.GetNodeConnections(next, ct))).Should()
+            .ThrowExactlyAsync<GraphRevisionChangedException>();
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancelled.Cancel();
-        await ((Func<Task>)(() => repository.GetNodeConnections(request, cancelled.Token))).Should().ThrowAsync<OperationCanceledException>();
+        await ((Func<Task>)(() => repository.GetNodeConnections(request, cancelled.Token))).Should()
+            .ThrowAsync<OperationCanceledException>();
     }
 
     private static GraphPageRepository Repository(SharpSenseDbContext context, string name = "fixture")
@@ -185,14 +195,14 @@ public sealed class GraphNodeConnectionsTests
             .Select(node => new IndexedDependency("code:root", node.CanonicalId, EdgeType.MethodCall, "call"))
             .ToList();
         edges.AddRange(
-            [
-                new("code:root", "code:peer0", EdgeType.Instantiates),
-                new("code:peer0", "code:root", EdgeType.FieldAccess),
-                new("code:root", "code:root", EdgeType.MethodCall),
-                new("project:app", "code:root", EdgeType.ParentOf),
-                new("code:root", "http:GET:%2Fapi%2Fitems", EdgeType.HttpRequest, "/api/items"),
-                new("code:root", "package:react:useEffect", EdgeType.Import)
-            ]);
+        [
+            new("code:root", "code:peer0", EdgeType.Instantiates),
+            new("code:peer0", "code:root", EdgeType.FieldAccess),
+            new("code:root", "code:root", EdgeType.MethodCall),
+            new("project:app", "code:root", EdgeType.ParentOf),
+            new("code:root", "http:GET:%2Fapi%2Fitems", EdgeType.HttpRequest, "/api/items"),
+            new("code:root", "package:react:useEffect", EdgeType.Import)
+        ]);
 
         return new(
             [new("project:app", "App", "App.csproj", "project")],

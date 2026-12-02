@@ -76,8 +76,7 @@ public sealed class CSharpLanguageExtractorTests
             .Setup(loader => loader.UpdateDocuments(
                 "/repo/SharpSense.sln",
                 It.Is<IReadOnlyList<WorkspaceFileChange>>(files =>
-                    files.Count == changedFiles.Count &&
-                    files[0] == changedFiles[0]),
+                    files.Count == changedFiles.Count && files[0] == changedFiles[0]),
                 ct))
             .ReturnsAsync(Result.Ok(new WorkspaceLoadResult(solution, ["update diagnostic"])));
         analysisEngine
@@ -89,12 +88,13 @@ public sealed class CSharpLanguageExtractorTests
                 It.Is<IReadOnlyCollection<string>>(diagnostics =>
                     diagnostics.SequenceEqual(expectedDiagnostics)),
                 ct))
-            .ReturnsAsync(new KnowledgeGraphExtractionPayload(
-                "/repo/SharpSense.sln",
-                [],
-                [],
-                [],
-                expectedDiagnostics));
+            .ReturnsAsync(
+                new KnowledgeGraphExtractionPayload(
+                    "/repo/SharpSense.sln",
+                    [],
+                    [],
+                    [],
+                    expectedDiagnostics));
 
         var result = await extractor.Extract(
             new ExtractionContext("/repo/SharpSense.sln", Progress: null, ChangedFiles: changedFiles),

@@ -38,13 +38,15 @@ internal sealed class IndexingRunDiagnostics(
             Embeddings(0, 0);
         }
 
-        _diagnostics.AddRange(nodes.Diagnostics.Take(50)
-            .Select(message =>
-            new IndexDiagnostic(
-                "extraction-diagnostic",
-                "warning",
-                message,
-                Suggestion: "Review the source or project configuration; some declarations may be unavailable.")));
+        _diagnostics.AddRange(
+            nodes.Diagnostics.Take(50)
+                .Select(message =>
+                    new IndexDiagnostic(
+                        "extraction-diagnostic",
+                        "warning",
+                        message,
+                        Suggestion:
+                        "Review the source or project configuration; some declarations may be unavailable.")));
     }
 
     public void Succeeded() => _outcome = "succeeded";
@@ -52,23 +54,25 @@ internal sealed class IndexingRunDiagnostics(
     public void Failed(IEnumerable<IError> errors)
     {
         _outcome = "failed";
-        _diagnostics.AddRange(errors.Take(50)
-            .Select(error => new IndexDiagnostic(
-                "index-failed",
-                "error",
-                error.Message,
-                error.Metadata.TryGetValue("filePath", out var filePath) ? filePath?.ToString() : null,
-                "Fix the reported source or configuration error and run analyze again. The last committed graph is preserved.")));
+        _diagnostics.AddRange(
+            errors.Take(50)
+                .Select(error => new IndexDiagnostic(
+                    "index-failed",
+                    "error",
+                    error.Message,
+                    error.Metadata.TryGetValue("filePath", out var filePath) ? filePath?.ToString() : null,
+                    "Fix the reported source or configuration error and run analyze again. The last committed graph is preserved.")));
     }
 
     public void Failed(Exception exception)
     {
         _outcome = "failed";
-        _diagnostics.Add(new IndexDiagnostic(
-            "index-failed",
-            "error",
-            exception.Message,
-            Suggestion: "Check the source, project configuration, and database access, then run analyze again."));
+        _diagnostics.Add(
+            new IndexDiagnostic(
+                "index-failed",
+                "error",
+                exception.Message,
+                Suggestion: "Check the source, project configuration, and database access, then run analyze again."));
     }
 
     public void Cancelled()
@@ -120,8 +124,9 @@ internal sealed class IndexingRunDiagnostics(
     {
         private readonly long _started = Stopwatch.GetTimestamp();
 
-        public void Dispose() => phases.Add(new IndexPhaseTiming(
-            name,
-            Stopwatch.GetElapsedTime(_started).TotalMilliseconds));
+        public void Dispose() => phases.Add(
+            new IndexPhaseTiming(
+                name,
+                Stopwatch.GetElapsedTime(_started).TotalMilliseconds));
     }
 }

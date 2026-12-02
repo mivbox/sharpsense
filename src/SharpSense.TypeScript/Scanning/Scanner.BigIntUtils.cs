@@ -2,26 +2,29 @@ namespace SharpSense.TypeScript.Scanning;
 
 internal sealed partial class Scanner
 {
-
     // Converts a bigint literal string, e.g. `0x1234n`,
     // to its decimal string representation, e.g. `4660`.
     private string ParsePseudoBigInt(string stringValue)
     {
         int log2Base;
         switch ((int)stringValue[1])
-        { // "x" in "0x123"
+        {
+            // "x" in "0x123"
             case CharacterCodes.LowercaseB:
             case CharacterCodes.UppercaseB: // 0b or 0B
                 log2Base = 1;
                 break;
+
             case CharacterCodes.LowercaseO:
             case CharacterCodes.UppercaseO: // 0o or 0O
                 log2Base = 3;
                 break;
+
             case CharacterCodes.LowercaseX:
             case CharacterCodes.UppercaseX: // 0x or 0X
                 log2Base = 4;
                 break;
+
             default: // already in decimal; omit trailing "n"
                 var nIndex = stringValue.Length - 1;
                 // Skip leading 0s
@@ -30,6 +33,7 @@ internal sealed partial class Scanner
                 {
                     nonZeroStart++;
                 }
+
                 return nonZeroStart < nIndex ? stringValue[nonZeroStart..nIndex] : "0";
         }
 
@@ -49,8 +53,9 @@ internal sealed partial class Scanner
             // Find character range: 0-9 < A-F < a-f
             var digit = digitChar <= CharacterCodes.Digit9
                 ? digitChar - CharacterCodes.Digit0
-                : 10 + digitChar -
-                    (digitChar <= CharacterCodes.UppercaseF ? CharacterCodes.UppercaseA : CharacterCodes.LowercaseA);
+                : 10 +
+                digitChar -
+                (digitChar <= CharacterCodes.UppercaseF ? CharacterCodes.UppercaseA : CharacterCodes.LowercaseA);
             var shiftedDigit = digit << (bitOffset & 15);
             segments[segment] |= (ushort)shiftedDigit;
             var residual = shiftedDigit >>> 16;

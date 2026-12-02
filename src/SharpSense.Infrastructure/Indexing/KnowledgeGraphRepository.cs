@@ -10,8 +10,7 @@ using static SharpSense.Infrastructure.Indexing.PersistedGraphBuilder;
 
 namespace SharpSense.Infrastructure.Indexing;
 
-internal sealed class KnowledgeGraphRepository(
-    IDbContextFactory<SharpSenseDbContext> dbContextFactory)
+internal sealed class KnowledgeGraphRepository(IDbContextFactory<SharpSenseDbContext> dbContextFactory)
     : IKnowledgeGraphRepository
 {
     // Index-sized collections use EF.Parameter so SQLite receives one JSON parameter,

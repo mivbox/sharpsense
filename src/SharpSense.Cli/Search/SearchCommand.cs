@@ -57,19 +57,19 @@ internal sealed class SearchCommand : AbstractAsyncCommand<SearchCommand.Setting
                 return ValidationResult.Error("--limit must be between 1 and 50.");
             }
 
-            if (NodeTypesRaw is { Length: > 0 }
-                && NodeTypesRaw.Any(static raw => !TryParseNodeType(raw, out _)))
+            if (NodeTypesRaw is { Length: > 0 } && NodeTypesRaw.Any(static raw => !TryParseNodeType(raw, out _)))
             {
-                return ValidationResult.Error("--node-type values must be valid node types (Class, Interface, Method, Property, Field, Document, Component).");
+                return ValidationResult.Error(
+                    "--node-type values must be valid node types (Class, Interface, Method, Property, Field, Document, Component).");
             }
 
             return base.Validate();
         }
 
         internal static bool TryParseNodeType(string raw, out NodeType nodeType)
-            => Enum.TryParse(raw, ignoreCase: true, out nodeType)
-                && Enum.IsDefined(nodeType)
-                && nodeType != NodeType.Memory;
+            => Enum.TryParse(raw, ignoreCase: true, out nodeType) &&
+                Enum.IsDefined(nodeType) &&
+                nodeType != NodeType.Memory;
     }
 
     protected override void Configure(Settings settings, IServiceCollection services)
@@ -89,7 +89,8 @@ internal sealed class SearchCommand : AbstractAsyncCommand<SearchCommand.Setting
         CancellationToken ct)
     {
         await using var scope = host.Services.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<IQueryHandler<HybridSearchQuery, Result<HybridSearchResult>>>();
+        var handler = scope.ServiceProvider
+            .GetRequiredService<IQueryHandler<HybridSearchQuery, Result<HybridSearchResult>>>();
         var nodeTypes = settings.NodeTypesRaw is { Length: > 0 }
             ? settings.NodeTypesRaw
                 .Select(static raw => Enum.Parse<NodeType>(raw, ignoreCase: true))

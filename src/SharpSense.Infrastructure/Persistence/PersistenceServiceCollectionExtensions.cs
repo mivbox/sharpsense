@@ -35,8 +35,8 @@ public static class PersistenceServiceCollectionExtensions
                 }.ToString();
 
                 options.UseSqlite(
-                    connectionString,
-                    b => b.MigrationsAssembly(typeof(SharpSenseDbContext).Assembly.FullName))
+                        connectionString,
+                        b => b.MigrationsAssembly(typeof(SharpSenseDbContext).Assembly.FullName))
                     .AddInterceptors(serviceProvider.GetRequiredService<SqlitePragmaInterceptor>());
             },
             factoryLifetime);

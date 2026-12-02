@@ -15,7 +15,8 @@ public class SourceFile : Node, IDeclaration, IBlockLike, IGetRestChildren
         bool isDeclarationFile,
         NodeArray<IStatement> statements,
         EndOfFileToken endOfFileToken,
-        NodeFlags flags) : this()
+        NodeFlags flags)
+        : this()
     {
         // code from createNode is inlined here so createNode won't have to deal with special case of creating source files
         // this is quite rare comparing to other nodes and createNode should be as fast as possible

@@ -28,18 +28,20 @@ internal static class WorkspaceApiContract
         if (IsWorkspaceScopedPath(path))
         {
             operation.Parameters ??= [];
-            operation.Parameters.Add(new OpenApiParameter
-            {
-                Name = HeaderName,
-                In = ParameterLocation.Header,
-                Required = true,
-                Description = "Stable ID of the registered workspace used for this request. Obtain it from the workspace catalog.",
-                Schema = new OpenApiSchema
+            operation.Parameters.Add(
+                new OpenApiParameter
                 {
-                    Type = JsonSchemaType.String,
-                    Format = "uuid"
-                }
-            });
+                    Name = HeaderName,
+                    In = ParameterLocation.Header,
+                    Required = true,
+                    Description =
+                        "Stable ID of the registered workspace used for this request. Obtain it from the workspace catalog.",
+                    Schema = new OpenApiSchema
+                    {
+                        Type = JsonSchemaType.String,
+                        Format = "uuid"
+                    }
+                });
         }
 
         return Task.CompletedTask;

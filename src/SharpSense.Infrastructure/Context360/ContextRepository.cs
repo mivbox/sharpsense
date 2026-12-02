@@ -41,16 +41,16 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
 
         await using var context = await dbContextFactory.CreateDbContextAsync(ct);
         var targetNode = await (
-            from codeNode in context.CodeNodes.AsNoTracking()
-            join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
-            where codeNode.Id == nodeId
-            select new Context360Node(
-                codeNode.Id,
-                codeNode.DisplayName,
-                codeNode.NodeType,
-                document.RelativePath,
-                codeNode.StartLine,
-                codeNode.EndLine))
+                from codeNode in context.CodeNodes.AsNoTracking()
+                join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
+                where codeNode.Id == nodeId
+                select new Context360Node(
+                    codeNode.Id,
+                    codeNode.DisplayName,
+                    codeNode.NodeType,
+                    document.RelativePath,
+                    codeNode.StartLine,
+                    codeNode.EndLine))
             .FirstOrDefaultAsync(ct);
 
         if (targetNode is null)
@@ -77,8 +77,7 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
                 context.DependencyEdges
                     .AsNoTracking()
                     .Where(edge =>
-                        edge.CalleeNodeId == nodeId &&
-                        edge.EdgeType == EdgeType.Implements),
+                        edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.Implements),
                 selectCaller: true,
                 maxRelated,
                 ct)
@@ -102,8 +101,7 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
                 context.DependencyEdges
                     .AsNoTracking()
                     .Where(edge =>
-                        edge.CallerNodeId == nodeId &&
-                        edge.EdgeType == EdgeType.Implements),
+                        edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.Implements),
                 selectCaller: false,
                 maxRelated,
                 ct)
@@ -114,8 +112,7 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
                 context.DependencyEdges
                     .AsNoTracking()
                     .Where(edge =>
-                        edge.CalleeNodeId == nodeId &&
-                        edge.EdgeType == EdgeType.ParentOf),
+                        edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf),
                 selectCaller: true,
                 maxRelated,
                 ct)
@@ -126,8 +123,7 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
                 context.DependencyEdges
                     .AsNoTracking()
                     .Where(edge =>
-                        edge.CallerNodeId == nodeId &&
-                        edge.EdgeType == EdgeType.ParentOf),
+                        edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf),
                 selectCaller: false,
                 maxRelated,
                 ct)
@@ -159,25 +155,25 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
         CancellationToken ct)
     {
         var relatedNodeIds = (selectCaller
-            ? edgeQuery.Select(static edge => edge.CallerNodeId)
-            : edgeQuery.Select(static edge => edge.CalleeNodeId))
+                ? edgeQuery.Select(static edge => edge.CallerNodeId)
+                : edgeQuery.Select(static edge => edge.CalleeNodeId))
             .Distinct();
         var matchingNodes = context.CodeNodes
             .AsNoTracking()
             .Where(codeNode => relatedNodeIds.Contains(codeNode.Id));
 
         var probe = await (
-            from codeNode in matchingNodes
-            join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
-            orderby codeNode.FullyQualifiedName, codeNode.Id
-            select new Context360RelatedNode(
-                codeNode.Id,
-                codeNode.NodeType == NodeType.Method && codeNode.DisplayName.Contains("(")
-                    ? codeNode.DisplayName.Substring(0, codeNode.DisplayName.IndexOf("("))
-                    : codeNode.DisplayName,
-                codeNode.Id,
-                document.RelativePath,
-                codeNode.StartLine))
+                from codeNode in matchingNodes
+                join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
+                orderby codeNode.FullyQualifiedName, codeNode.Id
+                select new Context360RelatedNode(
+                    codeNode.Id,
+                    codeNode.NodeType == NodeType.Method && codeNode.DisplayName.Contains("(")
+                        ? codeNode.DisplayName.Substring(0, codeNode.DisplayName.IndexOf("("))
+                        : codeNode.DisplayName,
+                    codeNode.Id,
+                    document.RelativePath,
+                    codeNode.StartLine))
             .Take(maxRelated + 1)
             .ToArrayAsync(ct);
 
@@ -199,8 +195,8 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
         CancellationToken ct)
     {
         var relatedNodeIds = (selectCaller
-            ? edgeQuery.Select(static edge => edge.CallerNodeId)
-            : edgeQuery.Select(static edge => edge.CalleeNodeId))
+                ? edgeQuery.Select(static edge => edge.CallerNodeId)
+                : edgeQuery.Select(static edge => edge.CalleeNodeId))
             .Distinct();
 
         var codeNodes =

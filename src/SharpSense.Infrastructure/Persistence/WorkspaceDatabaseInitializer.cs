@@ -13,8 +13,7 @@ internal sealed class WorkspaceDatabaseInitializer(
     IDbContextFactory<SharpSenseDbContext> factory,
     IFileSystem fileSystem) : IWorkspaceDatabaseInitializer
 {
-    private static readonly ConcurrentDictionary<string, InitializationState> _states = new(
-        FileSystemPaths.Comparer);
+    private static readonly ConcurrentDictionary<string, InitializationState> _states = new(FileSystemPaths.Comparer);
 
     public async Task Initialize(CancellationToken ct)
     {

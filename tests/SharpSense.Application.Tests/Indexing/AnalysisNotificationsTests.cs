@@ -56,21 +56,29 @@ public sealed class AnalysisNotificationsTests
         {
             release.TrySetResult();
         }
+
         (await task).IsSuccess.Should().BeTrue();
 
         var events = fixture.Notifier.Events.ToArray();
         events[0].Kind.Should().Be(AnalysisNotificationKind.Started);
         events
             .Select(item => item.OperationId)
-            .Distinct().Should().ContainSingle();
+            .Distinct()
+            .Should()
+            .ContainSingle();
         events
-            .Select(item => item.Sequence).Should().Equal(Enumerable.Range(1, events.Length)
-                .Select(value => (long)value));
+            .Select(item => item.Sequence)
+            .Should()
+            .Equal(
+                Enumerable.Range(1, events.Length)
+                    .Select(value => (long)value));
         fixture.Notifier.MaximumConcurrent.Should().Be(1);
         events.Count(item => item.Kind == AnalysisNotificationKind.SourceStarted).Should().Be(3);
         events.Count(item => item.Kind == AnalysisNotificationKind.SourceProgress).Should().Be(30);
         events
-            .Where(item => item.Kind == AnalysisNotificationKind.SourceProgress).Should().AllSatisfy(item =>
+            .Where(item => item.Kind == AnalysisNotificationKind.SourceProgress)
+            .Should()
+            .AllSatisfy(item =>
             {
                 item.Source.Should().NotBeNull();
                 item.Phase.Should().Be(AnalysisPhase.Extraction);
@@ -86,8 +94,9 @@ public sealed class AnalysisNotificationsTests
         var ct = TestContext.Current.CancellationToken;
         using var fixture = new Fixture();
         (await fixture.Full.Handle(
-            new IndexWorkspaceCommand(Notifier: fixture.Notifier),
-            ct)).IsSuccess.Should().BeTrue();
+                new IndexWorkspaceCommand(Notifier: fixture.Notifier),
+                ct)).IsSuccess.Should()
+            .BeTrue();
         var firstId = fixture.Notifier.Events.Last().OperationId;
 
         var result = await fixture.Update.Handle(
@@ -121,7 +130,9 @@ public sealed class AnalysisNotificationsTests
         result.IsSuccess.Should().BeTrue();
         result.Value.IndexCommitted.Should().BeFalse();
         fixture.Notifier.Events
-            .Select(item => item.Kind).Should().Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Ignored]);
+            .Select(item => item.Kind)
+            .Should()
+            .Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Ignored]);
         fixture.Repository.Verify(
             repository => repository.ReplaceWorkspace(It.IsAny<ExtractedNodes>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -151,7 +162,9 @@ public sealed class AnalysisNotificationsTests
 
         result.IsFailed.Should().BeTrue();
         fixture.Notifier.Events.Should().NotContain(item => item.Kind == AnalysisNotificationKind.Committed);
-        fixture.Notifier.Events.Last().Kind.Should().Be(cancelled ? AnalysisNotificationKind.Cancelled : AnalysisNotificationKind.Failed);
+        fixture.Notifier.Events.Last()
+            .Kind.Should()
+            .Be(cancelled ? AnalysisNotificationKind.Cancelled : AnalysisNotificationKind.Failed);
     }
 
     [Fact]
@@ -170,6 +183,7 @@ public sealed class AnalysisNotificationsTests
                 return Task.FromResult(Result.Ok(worker.Graph));
             };
         }
+
         fixture.Embeddings
             .Setup(generator => generator.GenerateBatch(
                 It.IsAny<IEnumerable<string>>(),
@@ -185,21 +199,25 @@ public sealed class AnalysisNotificationsTests
                 {
                     previous.Report(new IndexingProgress("Late source report", 1, 1));
                 }
+
                 progress!.Report(new EmbeddingGenerationProgress("Generating", 3, 3));
 
-                return Task.FromResult<IReadOnlyList<TextEmbedding>>(texts
-                    .Select(text => new TextEmbedding(text, [1f]))
-                    .ToArray());
+                return Task.FromResult<IReadOnlyList<TextEmbedding>>(
+                    texts
+                        .Select(text => new TextEmbedding(text, [1f]))
+                        .ToArray());
             });
 
         (await fixture.Full.Handle(
-            new IndexWorkspaceCommand(Notifier: fixture.Notifier),
-            TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+                new IndexWorkspaceCommand(Notifier: fixture.Notifier),
+                TestContext.Current.CancellationToken)).IsSuccess.Should()
+            .BeTrue();
         var eventCount = fixture.Notifier.Events.Count;
         foreach (var previous in extractionProgress)
         {
             previous.Report(new IndexingProgress("After commit", 1, 1));
         }
+
         embeddingProgress!.Report(new EmbeddingGenerationProgress("After commit", 3, 3));
 
         fixture.Notifier.Events.Count.Should().Be(eventCount);
@@ -231,9 +249,10 @@ public sealed class AnalysisNotificationsTests
             {
                 progress!.Report(new EmbeddingGenerationProgress("Generating", 3, 3));
 
-                return Task.FromResult<IReadOnlyList<TextEmbedding>>(texts
-                    .Select(text => new TextEmbedding(text, [1f]))
-                    .ToArray());
+                return Task.FromResult<IReadOnlyList<TextEmbedding>>(
+                    texts
+                        .Select(text => new TextEmbedding(text, [1f]))
+                        .ToArray());
             });
 
         var result = await fixture.Update.Handle(
@@ -308,7 +327,9 @@ public sealed class AnalysisNotificationsTests
 
         result.IsFailed.Should().BeTrue();
         siblingFinished.Should().BeTrue();
-        fixture.Notifier.Events.Last().Kind.Should().Be(cancelled ? AnalysisNotificationKind.Cancelled : AnalysisNotificationKind.Failed);
+        fixture.Notifier.Events.Last()
+            .Kind.Should()
+            .Be(cancelled ? AnalysisNotificationKind.Cancelled : AnalysisNotificationKind.Failed);
         fixture.Notifier.Events.Should().NotContain(item => item.Kind == AnalysisNotificationKind.Committed);
     }
 
@@ -324,15 +345,23 @@ public sealed class AnalysisNotificationsTests
 
         result.IsFailed.Should().BeTrue();
         fixture.Notifier.Events
-            .Select(item => item.Kind).Should().Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Failed]);
+            .Select(item => item.Kind)
+            .Should()
+            .Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Failed]);
     }
 
     private sealed class Fixture : IDisposable
     {
         public Mock<IKnowledgeGraphRepository> Repository { get; } = new(MockBehavior.Strict);
         public Mock<IEmbeddingGenerator> Embeddings { get; } = new(MockBehavior.Strict);
-        public Worker[] Workers { get; } = [new(WorkspaceSourceKind.CSharp), new(WorkspaceSourceKind.TypeScript), new(WorkspaceSourceKind.Markdown)];
+
+        public Worker[] Workers { get; } =
+        [
+            new(WorkspaceSourceKind.CSharp), new(WorkspaceSourceKind.TypeScript), new(WorkspaceSourceKind.Markdown)
+        ];
+
         public RecordingNotifier Notifier { get; } = new();
+
         public WorkspaceExecutionOptions Options { get; } = new()
         {
             WorkspaceId = "workspace",
@@ -346,6 +375,7 @@ public sealed class AnalysisNotificationsTests
                 new(WorkspaceSourceKind.Markdown, "docs/**/*.md")
             ]
         };
+
         public Func<CancellationToken, Task> Commit { get; set; } = _ => Task.CompletedTask;
         public IndexWorkspaceCommandHandler Full { get; }
         public UpdateWorkspaceFilesCommandHandler Update { get; }
@@ -375,7 +405,8 @@ public sealed class AnalysisNotificationsTests
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
             Update = new UpdateWorkspaceFilesCommandHandler(
                 Full,
-                Mock.Of<IWorkspaceChangeFilter>(filter => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                Mock.Of<IWorkspaceChangeFilter>(filter
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
         }
 
         public void Dispose() => _coordinator.Dispose();
@@ -384,6 +415,7 @@ public sealed class AnalysisNotificationsTests
     private sealed class Worker(WorkspaceSourceKind kind) : ILanguageExtractor
     {
         public WorkspaceSourceKind SourceKind => kind;
+
         public ExtractedNodes Graph { get; set; } = new(
             [],
             [
@@ -402,7 +434,9 @@ public sealed class AnalysisNotificationsTests
             [],
             [],
             CanReuseForDocumentationChanges: true);
+
         public Func<ExtractionContext, CancellationToken, Task<Result<ExtractedNodes>>>? OnExtract { get; set; }
+
         public Task<Result<ExtractedNodes>> Extract(ExtractionContext context, CancellationToken ct)
             => OnExtract?.Invoke(context, ct) ?? Task.FromResult(Result.Ok(Graph));
     }
@@ -424,6 +458,7 @@ public sealed class AnalysisNotificationsTests
                 {
                     throw new IOException("Renderer unavailable");
                 }
+
                 Thread.SpinWait(1_000);
             }
             finally
@@ -436,10 +471,13 @@ public sealed class AnalysisNotificationsTests
     private sealed class WorkspacePaths : IIndexingWorkspacePaths
     {
         public string RootPath => "/repo";
+
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
+
         public string ToRepositoryRelativePath(string? path) => Path.GetRelativePath(
             RootPath,
             GetRequiredTargetPath(path!));
+
         public bool TryToRepositoryRelativePath(string? path, out string relativePath)
         {
             relativePath = ToRepositoryRelativePath(path);

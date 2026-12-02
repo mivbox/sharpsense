@@ -9,6 +9,7 @@ public enum ScriptKind
     TSX = 4,
     External = 5,
     JSON = 6,
+
     // Used on extensions that doesn't define the ScriptKind but the content defines it.
     // Deferred extensions are going to be included in all project contexts.
     Deferred = 7

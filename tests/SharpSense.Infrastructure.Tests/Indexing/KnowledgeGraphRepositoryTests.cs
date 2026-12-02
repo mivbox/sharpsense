@@ -90,9 +90,7 @@ public sealed class KnowledgeGraphRepositoryTests
     public void WhenCanonicalizingEquivalentGraph_ThenItMatchesThePersistedSnapshot()
     {
         var persistedSnapshot = new ExtractedNodes(
-            [
-                new IndexedProject("project:fixture", "Fixture", "src/Fixture/Fixture.csproj", "project-hash")
-            ],
+            [new IndexedProject("project:fixture", "Fixture", "src/Fixture/Fixture.csproj", "project-hash")],
             [
                 new IndexedCodeNode(
                     "code:fixture:src/Fixture/Processor.cs:M:Fixture.Processor.Execute()",
@@ -161,9 +159,7 @@ public sealed class KnowledgeGraphRepositoryTests
 
         await repository.ReplaceWorkspace(
             new ExtractedNodes(
-                [
-                    new IndexedProject(projectId, "Fixture", "src/Fixture/Fixture.csproj", "project-hash")
-                ],
+                [new IndexedProject(projectId, "Fixture", "src/Fixture/Fixture.csproj", "project-hash")],
                 [
                     new IndexedCodeNode(
                         firstCanonicalId,
@@ -198,7 +194,8 @@ public sealed class KnowledgeGraphRepositoryTests
         persistedCodeNodes.Should().HaveCount(2);
         persistedCodeNodes
             .Select(node => node.CanonicalId)
-            .Should().BeEquivalentTo(firstCanonicalId, secondCanonicalId);
+            .Should()
+            .BeEquivalentTo(firstCanonicalId, secondCanonicalId);
         persistedCodeNodes.Should().OnlyContain(node => node.FullyQualifiedName == "Fixture.Processor");
     }
 }

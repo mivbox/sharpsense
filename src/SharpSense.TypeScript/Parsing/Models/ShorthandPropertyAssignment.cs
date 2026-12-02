@@ -1,10 +1,9 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class ShorthandPropertyAssignment(Identifier name, IExpression? objectAssignmentInitializer)
-
     : ObjectLiteralElement<Identifier>(SyntaxKind.ShorthandPropertyAssignment, name),
-    IObjectLiteralElementLike,
-    IGetRestChildren
+      IObjectLiteralElementLike,
+      IGetRestChildren
 {
     public EqualsToken? EqualsToken { get; internal set; }
 

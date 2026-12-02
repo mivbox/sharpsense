@@ -52,8 +52,7 @@ internal sealed class TraceNavigator(IDbContextFactory<SharpSenseDbContext> dbCo
         var calleeIds = await context.DependencyEdges
             .AsNoTracking()
             .Where(edge =>
-                edge.CallerNodeId == rootNode.Id &&
-                includedEdgeTypes.Contains(edge.EdgeType))
+                edge.CallerNodeId == rootNode.Id && includedEdgeTypes.Contains(edge.EdgeType))
             .Select(static edge => edge.CalleeNodeId)
             .Distinct()
             .ToArrayAsync(ct);
@@ -63,13 +62,13 @@ internal sealed class TraceNavigator(IDbContextFactory<SharpSenseDbContext> dbCo
         }
 
         return await CodeNodeNavigationQueries.ProjectCodeNodeResults(
-            context,
-            context.CodeNodes
-                .AsNoTracking()
-                .Where(codeNode => EF.Parameter(calleeIds)
-                    .Contains(codeNode.Id))
-                .OrderBy(static codeNode => codeNode.FullyQualifiedName)
-                .ThenBy(static codeNode => codeNode.Id))
+                context,
+                context.CodeNodes
+                    .AsNoTracking()
+                    .Where(codeNode => EF.Parameter(calleeIds)
+                        .Contains(codeNode.Id))
+                    .OrderBy(static codeNode => codeNode.FullyQualifiedName)
+                    .ThenBy(static codeNode => codeNode.Id))
             .ToArrayAsync(ct);
     }
 

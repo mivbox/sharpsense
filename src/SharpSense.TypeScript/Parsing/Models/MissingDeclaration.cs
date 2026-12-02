@@ -2,13 +2,13 @@ namespace SharpSense.TypeScript.Parsing.Models;
 
 public class MissingDeclaration()
     : NamedDeclaration<Identifier>(SyntaxKind.MissingDeclaration, null),
-    IDeclarationStatement,
-    IClassElement,
-    IObjectLiteralElement,
-    ITypeElement,
-    IHasModifiers,
-    IGetRestChildren,
-    IPrimaryExpression
+      IDeclarationStatement,
+      IClassElement,
+      IObjectLiteralElement,
+      ITypeElement,
+      IHasModifiers,
+      IGetRestChildren,
+      IPrimaryExpression
 {
     public NodeArray<IModifierLike>? Modifiers { get; internal set; }
 

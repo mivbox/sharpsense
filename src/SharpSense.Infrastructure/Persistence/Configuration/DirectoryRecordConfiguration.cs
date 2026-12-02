@@ -32,12 +32,12 @@ internal sealed class DirectoryRecordConfiguration : IEntityTypeConfiguration<Di
 
         builder.HasIndex(directory => directory.Path)
             .IsUnique();
-        builder.HasIndex(directory => new
+        var parentAndNameIndex = builder.HasIndex(directory => new
         {
             directory.ParentId,
             directory.Name
-        })
-            .IsUnique();
+        });
+        parentAndNameIndex.IsUnique();
         builder.HasIndex(directory => directory.ParentId);
     }
 }

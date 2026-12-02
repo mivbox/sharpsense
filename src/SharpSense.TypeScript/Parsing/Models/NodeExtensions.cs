@@ -49,8 +49,7 @@ public static class NodeExtensions
 
     public static IEnumerable<Decorator> GetDecorators(this INode node)
     {
-        if (node is not IHasModifierLike hasModifiersLike ||
-            hasModifiersLike.Modifiers == null)
+        if (node is not IHasModifierLike hasModifiersLike || hasModifiersLike.Modifiers == null)
         {
             return [];
         }
@@ -94,7 +93,10 @@ public static class NodeExtensions
         return sourceText![(int)node.Pos..(int)node.End];
     }
 
-    public static INode? ForEachChild(this INode node, Func<INode, INode?> visitor, bool recursively = false)
+    public static INode? ForEachChild(
+        this INode node,
+        Func<INode, INode?> visitor,
+        bool recursively = false)
     {
         if (node == null)
         {
@@ -129,7 +131,6 @@ public static class NodeExtensions
                 {
                     return result;
                 }
-
             }
         }
 
@@ -155,7 +156,6 @@ public static class NodeExtensions
             {
                 return result;
             }
-
         }
 
         return null;

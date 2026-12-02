@@ -128,12 +128,14 @@ internal sealed class EmbeddingGenerator : SharpSense.Application.Shared.Abstrac
     {
         if (string.IsNullOrWhiteSpace(_options.ModelPath))
         {
-            throw new InvalidOperationException($"{nameof(LocalEmbeddingsOptions.ModelPath)} must be configured before generating embeddings.");
+            throw new InvalidOperationException(
+                $"{nameof(LocalEmbeddingsOptions.ModelPath)} must be configured before generating embeddings.");
         }
 
         if (string.IsNullOrWhiteSpace(_options.VocabPath))
         {
-            throw new InvalidOperationException($"{nameof(LocalEmbeddingsOptions.VocabPath)} must be configured before generating embeddings.");
+            throw new InvalidOperationException(
+                $"{nameof(LocalEmbeddingsOptions.VocabPath)} must be configured before generating embeddings.");
         }
 
         if (!File.Exists(_options.ModelPath))

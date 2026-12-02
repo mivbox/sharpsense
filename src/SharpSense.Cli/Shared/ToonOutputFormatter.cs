@@ -32,6 +32,7 @@ internal static class ToonOutputFormatter
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentException.ThrowIfNullOrWhiteSpace(relativeFilePath);
 
-        return $"[{TokenObjectNotation.GetNodeTypeShorthand(nodeType)}] `{nodeId}` {displayName} @ {relativeFilePath}:{startLine}-{endLine}";
+        return
+            $"[{TokenObjectNotation.GetNodeTypeShorthand(nodeType)}] `{nodeId}` {displayName} @ {relativeFilePath}:{startLine}-{endLine}";
     }
 }

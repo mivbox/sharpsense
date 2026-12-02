@@ -38,22 +38,28 @@ public sealed class WorkspaceExtractionCoordinatorTests
         fixture.Markdown.Calls.Should().Be(2);
         fixture.Persisted!.CodeNodes
             .Select(node => node.CanonicalId)
-            .Order().Should().Equal(["csharp", "typescript", "updated-guide"]);
+            .Order()
+            .Should()
+            .Equal(["csharp", "typescript", "updated-guide"]);
         fixture.Persisted.Diagnostics.Should().Contain("C# warning retained");
         fixture.Persisted.Edges.Count.Should().Be(2);
 
         fixture.Markdown.Value = new([], [], [], []);
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            Change("docs/guide.md", WorkspaceFileChangeAction.Deleted))).IsSuccess.Should().BeTrue();
+                TestContext.Current.CancellationToken,
+                Change("docs/guide.md", WorkspaceFileChangeAction.Deleted))).IsSuccess.Should()
+            .BeTrue();
         fixture.Persisted!.CodeNodes
             .Select(node => node.CanonicalId)
-            .Order().Should().Equal(["csharp", "typescript"]);
+            .Order()
+            .Should()
+            .Equal(["csharp", "typescript"]);
         fixture.Persisted.Edges.Should().ContainSingle();
         fixture.CSharp.Calls.Should().Be(1);
 
         fixture.CSharp.Value = Graph("changed-class", "Backend/Api.cs");
-        (await fixture.Run(TestContext.Current.CancellationToken, Change("Backend/Api.cs"))).IsSuccess.Should().BeTrue();
+        (await fixture.Run(TestContext.Current.CancellationToken, Change("Backend/Api.cs"))).IsSuccess.Should()
+            .BeTrue();
         fixture.CSharp.Calls.Should().Be(2);
         fixture.TypeScript.Calls.Should().Be(2);
         fixture.Persisted!.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
@@ -70,11 +76,12 @@ public sealed class WorkspaceExtractionCoordinatorTests
         (await fixture.Run(TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
 
         (await fixture.Run(
-            TestContext.Current.CancellationToken,
-            new WorkspaceFileChange(
-                action,
-                OldPath: action == WorkspaceFileChangeAction.Renamed ? "docs/old.md" : null,
-                NewPath: "docs/new.md"))).IsSuccess.Should().BeTrue();
+                TestContext.Current.CancellationToken,
+                new WorkspaceFileChange(
+                    action,
+                    OldPath: action == WorkspaceFileChangeAction.Renamed ? "docs/old.md" : null,
+                    NewPath: "docs/new.md"))).IsSuccess.Should()
+            .BeTrue();
 
         fixture.CSharp.Calls.Should().Be(2);
         fixture.TypeScript.Calls.Should().Be(1);
@@ -105,17 +112,12 @@ public sealed class WorkspaceExtractionCoordinatorTests
     public async Task WhenDeclaredMarkdownInputsAndNonOptedInExtractors_ThenAreNotReused()
     {
         using var fixture = new Fixture();
-        fixture.CSharp.Value = fixture.CSharp.Value with
-        {
-            InputPaths = ["/repo/docs/schema.md"]
-        };
-        fixture.TypeScript.Value = fixture.TypeScript.Value with
-        {
-            CanReuseForDocumentationChanges = false
-        };
+        fixture.CSharp.Value = fixture.CSharp.Value with { InputPaths = ["/repo/docs/schema.md"] };
+        fixture.TypeScript.Value = fixture.TypeScript.Value with { CanReuseForDocumentationChanges = false };
         (await fixture.Run(TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
 
-        (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/schema.md"))).IsSuccess.Should().BeTrue();
+        (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/schema.md"))).IsSuccess.Should()
+            .BeTrue();
 
         fixture.CSharp.Calls.Should().Be(2);
         fixture.TypeScript.Calls.Should().Be(2);
@@ -127,7 +129,10 @@ public sealed class WorkspaceExtractionCoordinatorTests
         using var fixture = new Fixture();
         (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/guide.md"))).IsSuccess.Should().BeTrue();
         (await fixture.Run(TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
-        fixture.Options.WorkspaceSources = [new(WorkspaceSourceKind.TypeScript, "other-frontend"), new(WorkspaceSourceKind.Markdown, "docs/**/*.md")];
+        fixture.Options.WorkspaceSources =
+        [
+            new(WorkspaceSourceKind.TypeScript, "other-frontend"), new(WorkspaceSourceKind.Markdown, "docs/**/*.md")
+        ];
         (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/guide.md"))).IsSuccess.Should().BeTrue();
 
         fixture.CSharp.Calls.Should().Be(2);
@@ -139,13 +144,11 @@ public sealed class WorkspaceExtractionCoordinatorTests
     [Theory]
     [InlineData(WorkspaceFileChangeAction.Modified)]
     [InlineData(WorkspaceFileChangeAction.Deleted)]
-    public async Task WhenDeclaredMarkdownInputCaseVaries_ThenCSharpContributionIsInvalidated(WorkspaceFileChangeAction action)
+    public async Task WhenDeclaredMarkdownInputCaseVaries_ThenCSharpContributionIsInvalidated(
+        WorkspaceFileChangeAction action)
     {
         using var fixture = new Fixture();
-        fixture.CSharp.Value = fixture.CSharp.Value with
-        {
-            InputPaths = ["/repo/docs/schema.md"]
-        };
+        fixture.CSharp.Value = fixture.CSharp.Value with { InputPaths = ["/repo/docs/schema.md"] };
         (await fixture.Run(TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
         fixture.CSharp.Value = Graph("updated-csharp", "Backend/Api.cs");
 
@@ -212,11 +215,15 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 {
                     maximum = Math.Max(count, maximum);
                 }
+
                 if (worker.Calls == 1)
                 {
                     entered.Signal();
-                    entered.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue("Synchronous language work did not overlap.");
+                    entered.Wait(TimeSpan.FromSeconds(10))
+                        .Should()
+                        .BeTrue("Synchronous language work did not overlap.");
                 }
+
                 context.Progress?.Report(new("worker", 0, 1));
                 Interlocked.Decrement(ref active);
 
@@ -268,6 +275,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             {
                 await cancellation.CancelAsync();
             }
+
             if (failure == "throw")
             {
                 throw new IOException("Documentation failed");
@@ -283,9 +291,10 @@ public sealed class WorkspaceExtractionCoordinatorTests
         stopped.Task.IsCompletedSuccessfully.Should().BeTrue();
         fixture.Commits.Should().Be(0);
         fixture.Workers.Should().AllSatisfy(worker => worker.Active.Should().Be(0));
-        result.Errors.Should().Contain(error => error.Message.Contains(
-            failure == "cancel" ? "cancelled" : "Documentation failed",
-            StringComparison.Ordinal));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains(
+                failure == "cancel" ? "cancelled" : "Documentation failed",
+                StringComparison.Ordinal));
     }
 
     [Fact]
@@ -342,9 +351,14 @@ public sealed class WorkspaceExtractionCoordinatorTests
     private sealed class Fixture : IDisposable
     {
         public Worker CSharp { get; } = new(WorkspaceSourceKind.CSharp, Graph("csharp", "Backend/Api.cs"));
-        public Worker TypeScript { get; } = new(WorkspaceSourceKind.TypeScript, Graph("typescript", "frontend/index.ts"));
+
+        public Worker TypeScript { get; } = new(
+            WorkspaceSourceKind.TypeScript,
+            Graph("typescript", "frontend/index.ts"));
+
         public Worker Markdown { get; } = new(WorkspaceSourceKind.Markdown, Graph("guide", "docs/guide.md"));
         public Worker[] Workers => [CSharp, TypeScript, Markdown];
+
         public WorkspaceExecutionOptions Options { get; } = new()
         {
             WorkspaceId = "fixture",
@@ -357,6 +371,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             SkipEmbeddings = true,
             DisableEmbeddingCache = true
         };
+
         public ExtractedNodes? Persisted { get; private set; }
         public int Commits { get; private set; }
         public bool FailCommit { get; set; }
@@ -382,6 +397,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
                     {
                         throw new IOException("Fixture transaction rolled back");
                     }
+
                     Workers.Should().AllSatisfy(worker => worker.Active.Should().Be(0));
                     Persisted = nodes;
                     Commits++;
@@ -455,7 +471,9 @@ public sealed class WorkspaceExtractionCoordinatorTests
     private sealed class WorkspacePaths : IIndexingWorkspacePaths
     {
         public string RootPath => "/repo";
+
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
+
         public string ToRepositoryRelativePath(string? path) => Path.GetRelativePath(
             RootPath,
             GetRequiredTargetPath(path!));

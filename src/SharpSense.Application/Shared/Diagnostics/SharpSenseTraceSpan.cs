@@ -18,12 +18,19 @@ public sealed class SharpSenseTraceSpan : IDisposable
     private bool _operationAbandoned;
 
     public static SharpSenseTraceSpan Start(string name) => new(name, parentId: null);
+
     public static SharpSenseTraceSpan Start(string name, string? parentId) => new(name, parentId);
 
-    public static SharpSenseTraceSpan Start(string name, string? parentId, ILogger operationLogger) =>
+    public static SharpSenseTraceSpan Start(
+        string name,
+        string? parentId,
+        ILogger operationLogger) =>
         new(name, parentId, operationLogger);
 
-    private SharpSenseTraceSpan(string name, string? parentId, ILogger? log = null)
+    private SharpSenseTraceSpan(
+        string name,
+        string? parentId,
+        ILogger? log = null)
     {
         _activity = _activitySource.StartActivity(name, ActivityKind.Internal, parentId);
         var operationLogger = log ?? _log;
@@ -69,6 +76,7 @@ public sealed class SharpSenseTraceSpan : IDisposable
         {
             _operation.Complete();
         }
+
         _operation?.Dispose();
         _activity?.Dispose();
     }

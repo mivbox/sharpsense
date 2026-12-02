@@ -16,25 +16,27 @@ internal static class WorkspaceRequestMiddleware
             var expected = options.Address;
             var request = context.Request;
             var hostMatches = string.Equals(
-                request.Host.Host.Trim(
-                    '[',
-                    ']'),
-                expected.Host.Trim(
-                    '[',
-                    ']'),
-                StringComparison.OrdinalIgnoreCase) &&
-                              (request.Host.Port ?? (request.IsHttps ? 443 : 80)) == expected.Port;
+                    request.Host.Host.Trim(
+                        '[',
+                        ']'),
+                    expected.Host.Trim(
+                        '[',
+                        ']'),
+                    StringComparison.OrdinalIgnoreCase) &&
+                (request.Host.Port ?? (request.IsHttps ? 443 : 80)) == expected.Port;
             var origin = request.Headers.Origin.ToString();
             var originMatches = string.IsNullOrEmpty(origin) ||
-                                (Uri.TryCreate(origin, UriKind.Absolute, out var originUri) &&
-                                 string.Equals(
-                                     originUri.GetLeftPart(UriPartial.Authority),
-                                     expected.GetLeftPart(UriPartial.Authority),
-                                     StringComparison.OrdinalIgnoreCase));
-            if (!hostMatches || !originMatches || string.Equals(
-                request.Headers["Sec-Fetch-Site"],
-                "cross-site",
-                StringComparison.OrdinalIgnoreCase))
+                (Uri.TryCreate(origin, UriKind.Absolute, out var originUri) &&
+                    string.Equals(
+                        originUri.GetLeftPart(UriPartial.Authority),
+                        expected.GetLeftPart(UriPartial.Authority),
+                        StringComparison.OrdinalIgnoreCase));
+            if (!hostMatches ||
+                !originMatches ||
+                string.Equals(
+                    request.Headers["Sec-Fetch-Site"],
+                    "cross-site",
+                    StringComparison.OrdinalIgnoreCase))
             {
                 await Results.Problem(statusCode: 403, title: "Request origin is not allowed")
                     .ExecuteAsync(context);
@@ -52,9 +54,10 @@ internal static class WorkspaceRequestMiddleware
             if (!Guid.TryParse(request.Headers[WorkspaceApiContract.HeaderName], out var workspaceId))
             {
                 await Results.Problem(
-                    statusCode: 400,
-                    title: "Select a workspace",
-                    detail: "Workspace requests require an X-SharpSense-Workspace header containing a workspace ID.")
+                        statusCode: 400,
+                        title: "Select a workspace",
+                        detail:
+                        "Workspace requests require an X-SharpSense-Workspace header containing a workspace ID.")
                     .ExecuteAsync(context);
 
                 return;

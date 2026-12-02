@@ -17,7 +17,8 @@ public sealed class ImpactAnalyzerTests
     public async Task WhenCallersExceedSqliteParameterLimit_ThenReturnsEveryCallerWithinDepth(int maxDepth)
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await factory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var callers = await KnowledgeGraphFixture.AddCodeNodes(
@@ -67,8 +68,11 @@ public sealed class ImpactAnalyzerTests
         {
             expectedIds = expectedIds.Append(KnowledgeGraphFixture.TransitiveCallerNodeId);
             expectedEdges = expectedEdges
-                .Concat(callers.Select(node => (KnowledgeGraphFixture.TransitiveCallerCanonicalId, $"code:sharpsense:{node.Id}")))
-                .Append((KnowledgeGraphFixture.TransitiveCallerCanonicalId, KnowledgeGraphFixture.DirectCallerCanonicalId));
+                .Concat(
+                    callers.Select(node
+                        => (KnowledgeGraphFixture.TransitiveCallerCanonicalId, $"code:sharpsense:{node.Id}")))
+                .Append(
+                    (KnowledgeGraphFixture.TransitiveCallerCanonicalId, KnowledgeGraphFixture.DirectCallerCanonicalId));
         }
 
         result.ImpactedNodes
@@ -86,7 +90,8 @@ public sealed class ImpactAnalyzerTests
     public async Task WhenAnalyzeWithoutTransitiveTraversal_ThenReturnsDirectInboundDependencies()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var analyzer = new ImpactAnalyzer(inMemoryFactory.CreateDbContextFactory());
@@ -98,27 +103,30 @@ public sealed class ImpactAnalyzerTests
             ct);
 
         result.TargetSymbol.Should().Be(KnowledgeGraphFixture.TargetFullyQualifiedName);
-        result.ImpactedNodes.Should().SatisfyRespectively(
-            node => node.Id.Should().Be(KnowledgeGraphFixture.DirectCallerNodeId),
-            node => node.Id.Should().Be(KnowledgeGraphFixture.ServiceRegistrationCallerNodeId));
-        result.Dependencies.Should().SatisfyRespectively(
-            edge =>
-            {
-                edge.CallerId.Should().Be(KnowledgeGraphFixture.DirectCallerCanonicalId);
-                edge.EdgeType.Should().Be(EdgeType.MethodCall);
-            },
-            edge =>
-            {
-                edge.CallerId.Should().Be(KnowledgeGraphFixture.ServiceRegistrationCallerCanonicalId);
-                edge.EdgeType.Should().Be(EdgeType.ServiceRegistration);
-            });
+        result.ImpactedNodes.Should()
+            .SatisfyRespectively(
+                node => node.Id.Should().Be(KnowledgeGraphFixture.DirectCallerNodeId),
+                node => node.Id.Should().Be(KnowledgeGraphFixture.ServiceRegistrationCallerNodeId));
+        result.Dependencies.Should()
+            .SatisfyRespectively(
+                edge =>
+                {
+                    edge.CallerId.Should().Be(KnowledgeGraphFixture.DirectCallerCanonicalId);
+                    edge.EdgeType.Should().Be(EdgeType.MethodCall);
+                },
+                edge =>
+                {
+                    edge.CallerId.Should().Be(KnowledgeGraphFixture.ServiceRegistrationCallerCanonicalId);
+                    edge.EdgeType.Should().Be(EdgeType.ServiceRegistration);
+                });
     }
 
     [Fact]
     public async Task WhenAnalyzeWithMethodCallFilter_ThenReturnsOnlyTransitiveMethodCallers()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var analyzer = new ImpactAnalyzer(inMemoryFactory.CreateDbContextFactory());
@@ -132,16 +140,20 @@ public sealed class ImpactAnalyzerTests
             ct);
 
         result.TargetSymbol.Should().Be(KnowledgeGraphFixture.TargetFullyQualifiedName);
-        result.ImpactedNodes.Should().SatisfyRespectively(
-            node => node.Id.Should().Be(KnowledgeGraphFixture.TransitiveCallerNodeId),
-            node => node.Id.Should().Be(KnowledgeGraphFixture.DirectCallerNodeId));
+        result.ImpactedNodes.Should()
+            .SatisfyRespectively(
+                node => node.Id.Should().Be(KnowledgeGraphFixture.TransitiveCallerNodeId),
+                node => node.Id.Should().Be(KnowledgeGraphFixture.DirectCallerNodeId));
         result.Dependencies
             .Select(edge => (edge.CallerId, edge.CalleeId, edge.EdgeType))
             .Should()
-            .BeEquivalentTo(new[]
-            {
-                (KnowledgeGraphFixture.DirectCallerCanonicalId, KnowledgeGraphFixture.TargetCanonicalId, EdgeType.MethodCall),
-                (KnowledgeGraphFixture.TransitiveCallerCanonicalId, KnowledgeGraphFixture.DirectCallerCanonicalId, EdgeType.MethodCall)
-            });
+            .BeEquivalentTo(
+                new[]
+                {
+                    (KnowledgeGraphFixture.DirectCallerCanonicalId, KnowledgeGraphFixture.TargetCanonicalId,
+                        EdgeType.MethodCall),
+                    (KnowledgeGraphFixture.TransitiveCallerCanonicalId,
+                        KnowledgeGraphFixture.DirectCallerCanonicalId, EdgeType.MethodCall)
+                });
     }
 }

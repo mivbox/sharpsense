@@ -1,17 +1,19 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class StringLiteral(string? text, bool? isSingleQuote = null, bool hasExtendedUnicodeEscape = false)
-
+public class StringLiteral(
+    string? text,
+    bool? isSingleQuote = null,
+    bool hasExtendedUnicodeEscape = false)
     : LiteralExpressionBase(
-        SyntaxKind.StringLiteral,
-        text,
-        hasExtendedUnicodeEscape: hasExtendedUnicodeEscape),
-    IPropertyName,
-    IJsxAttributeValue,
-    IGetRestChildren,
-    IModuleName,
-    IModuleExportName,
-    IStringLiteralLike
+          SyntaxKind.StringLiteral,
+          text,
+          hasExtendedUnicodeEscape: hasExtendedUnicodeEscape),
+      IPropertyName,
+      IJsxAttributeValue,
+      IGetRestChildren,
+      IModuleName,
+      IModuleExportName,
+      IStringLiteralLike
 {
     public bool? IsSingleQuote { get; internal set; } = isSingleQuote;
 

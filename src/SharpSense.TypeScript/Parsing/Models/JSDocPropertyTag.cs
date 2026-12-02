@@ -1,6 +1,10 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class JSDocPropertyTag() : Node(SyntaxKind.JSDocPropertyTag), IJSDocTag, ITypeElement, IHasNameProperty, IGetRestChildren
+public class JSDocPropertyTag() : Node(SyntaxKind.JSDocPropertyTag),
+                                  IJSDocTag,
+                                  ITypeElement,
+                                  IHasNameProperty,
+                                  IGetRestChildren
 {
     public JSDocTypeExpression? TypeExpression { get; internal set; }
 

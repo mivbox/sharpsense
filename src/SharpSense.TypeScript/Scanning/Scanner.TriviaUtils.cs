@@ -14,11 +14,21 @@ internal sealed partial class Scanner
 
         return ch switch
         {
-            '\r' or '\n' or '\t' or '\v' or '\f' or ' ' or '/'
-            // starts of normal trivia falls through
-            or '<' // Starts of conflict marker trivia
-            or '|' or '=' or '>' => true,
-            '#' => pos == 0,// Only if its the beginning can we have #! trivia
+            '\r' or
+                '\n' or
+                '\t' or
+                '\v' or
+                '\f' or
+                ' ' or
+                '/'
+                // starts of normal trivia falls through
+                or
+                '<' // Starts of conflict marker trivia
+                or
+                '|' or
+                '=' or
+                '>' => true,
+            '#' => pos == 0, // Only if its the beginning can we have #! trivia
             _ => ch > CharacterCodes.MaxAsciiCharacter,
         };
     }
@@ -80,7 +90,8 @@ internal sealed partial class Scanner
             {
                 var currentChar = text[pos];
                 if ((currentChar == '=' || currentChar == '>') &&
-                    currentChar != ch && IsConflictMarkerTrivia(text, pos))
+                    currentChar != ch &&
+                    IsConflictMarkerTrivia(text, pos))
                 {
                     break;
                 }
@@ -183,6 +194,7 @@ internal sealed partial class Scanner
                         canConsumeStar = false;
                         continue;
                     }
+
                     break;
 
                 case '<':
@@ -195,6 +207,7 @@ internal sealed partial class Scanner
                         canConsumeStar = false;
                         continue;
                     }
+
                     break;
 
                 case '#':
@@ -204,6 +217,7 @@ internal sealed partial class Scanner
                         canConsumeStar = false;
                         continue;
                     }
+
                     break;
 
                 case '*':
@@ -213,6 +227,7 @@ internal sealed partial class Scanner
                         canConsumeStar = false;
                         continue;
                     }
+
                     break;
 
                 default:
@@ -221,6 +236,7 @@ internal sealed partial class Scanner
                         pos++;
                         continue;
                     }
+
                     break;
             }
 

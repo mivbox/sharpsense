@@ -11,8 +11,7 @@ internal static class VectorEmbeddingPersistence
 
     internal static ValueComparer<float[]?> Comparer { get; } = new(
         (left, right) =>
-            left == null && right == null ||
-            left != null && right != null && left.SequenceEqual(right),
+            left == null && right == null || left != null && right != null && left.SequenceEqual(right),
         vectorEmbedding => GetHashCode(vectorEmbedding),
         vectorEmbedding => vectorEmbedding == null ? null : vectorEmbedding.ToArray());
 
@@ -38,7 +37,8 @@ internal static class VectorEmbeddingPersistence
 
         if (bytes.Length % sizeof(float) != 0)
         {
-            throw new InvalidOperationException("VectorEmbedding values must contain a whole number of single-precision floats.");
+            throw new InvalidOperationException(
+                "VectorEmbedding values must contain a whole number of single-precision floats.");
         }
 
         var vectorEmbedding = new float[bytes.Length / sizeof(float)];

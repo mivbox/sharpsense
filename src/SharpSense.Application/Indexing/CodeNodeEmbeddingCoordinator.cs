@@ -44,20 +44,14 @@ internal static class CodeNodeEmbeddingCoordinator
                 persistedCodeNodesByCanonicalId.TryGetValue(codeNode.CanonicalId, out var persistedCodeNode) &&
                 CanReuseEmbedding(codeNode, persistedCodeNode))
             {
-                updatedCodeNodes[index] = codeNode with
-                {
-                    VectorEmbedding = persistedCodeNode.VectorEmbedding
-                };
+                updatedCodeNodes[index] = codeNode with { VectorEmbedding = persistedCodeNode.VectorEmbedding };
                 reusedEmbeddingCount++;
                 continue;
             }
 
             if (skipEmbeddings)
             {
-                updatedCodeNodes[index] = codeNode with
-                {
-                    VectorEmbedding = null
-                };
+                updatedCodeNodes[index] = codeNode with { VectorEmbedding = null };
                 continue;
             }
 

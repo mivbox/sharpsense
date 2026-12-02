@@ -22,16 +22,17 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
         var query = NormalizeQuery(request.Query);
         if (query is null)
         {
-            return Result.Ok(CreateSummaryOnlyResult(
-                command,
-                workingDirectory,
-                query,
-                processResult.ExitCode,
-                totalObservedLines,
-                "No query was provided.",
-                captureLimitReached,
-                request.MaxCapturedLines,
-                request.MaxCapturedBytes));
+            return Result.Ok(
+                CreateSummaryOnlyResult(
+                    command,
+                    workingDirectory,
+                    query,
+                    processResult.ExitCode,
+                    totalObservedLines,
+                    "No query was provided.",
+                    captureLimitReached,
+                    request.MaxCapturedLines,
+                    request.MaxCapturedBytes));
         }
 
         var matchResult = await executeLogIndex.FindMatches(query, ct);
@@ -42,16 +43,17 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
 
         if (matchResult.Value.Length == 0)
         {
-            return Result.Ok(CreateSummaryOnlyResult(
-                command,
-                workingDirectory,
-                query,
-                processResult.ExitCode,
-                totalObservedLines,
-                "Query returned no matches.",
-                captureLimitReached,
-                request.MaxCapturedLines,
-                request.MaxCapturedBytes));
+            return Result.Ok(
+                CreateSummaryOnlyResult(
+                    command,
+                    workingDirectory,
+                    query,
+                    processResult.ExitCode,
+                    totalObservedLines,
+                    "Query returned no matches.",
+                    captureLimitReached,
+                    request.MaxCapturedLines,
+                    request.MaxCapturedBytes));
         }
 
         var ranges = MergeRanges(matchResult.Value, indexedLineCount, request.ContextLineCount);
@@ -75,16 +77,17 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
             request.MaxCapturedLines,
             request.MaxCapturedBytes);
 
-        return Result.Ok(new CommandExecutionResult(
-            command,
-            workingDirectory,
-            query,
-            processResult.ExitCode,
-            totalObservedLines,
-            matchResult.Value.Length,
-            blockBuildResult.Value.Truncated || captureLimitReached,
-            blockSummary,
-            [.. blockBuildResult.Value.Blocks]));
+        return Result.Ok(
+            new CommandExecutionResult(
+                command,
+                workingDirectory,
+                query,
+                processResult.ExitCode,
+                totalObservedLines,
+                matchResult.Value.Length,
+                blockBuildResult.Value.Truncated || captureLimitReached,
+                blockSummary,
+                [.. blockBuildResult.Value.Blocks]));
     }
 
     private static string? NormalizeQuery(string? query)
@@ -352,5 +355,4 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
 
         return line[..length] + suffix;
     }
-
 }

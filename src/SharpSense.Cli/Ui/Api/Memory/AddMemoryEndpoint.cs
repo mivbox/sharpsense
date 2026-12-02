@@ -41,12 +41,13 @@ internal static class AddMemoryEndpoint
             ct);
 
         return result.IsSuccess
-            ? Results.Ok(new AddMemoryResponse(
-                true,
-                nodeId,
-                result.Value.Id,
-                result.Value.Intent,
-                result.Value.IsStale))
+            ? Results.Ok(
+                new AddMemoryResponse(
+                    true,
+                    nodeId,
+                    result.Value.Id,
+                    result.Value.Intent,
+                    result.Value.IsStale))
             : UiProblemResults.Failure(result.Errors);
     }
 }

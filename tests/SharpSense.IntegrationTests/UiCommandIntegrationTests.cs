@@ -29,20 +29,20 @@ public sealed class UiCommandIntegrationTests
     public async Task WhenDiagnosticRoutesHaveOptionalTrailingSlash_ThenKeepWorkspaceAndDatabasePolicies(string suffix)
     {
         var ct = TestContext.Current.CancellationToken;
-        var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
-        {
-            ["/repo/Guide.md"] = new("# Guide")
-        });
+        var fileSystem =
+            new MockFileSystem(new Dictionary<string, MockFileData> { ["/repo/Guide.md"] = new("# Guide") });
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var workspace = catalog.Create("fixture", "/repo", []);
         var initializer = new Moq.Mock<IWorkspaceDatabaseInitializer>(Moq.MockBehavior.Strict);
         var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
-        var app = Cli.Program.CreateCommandApp(configureServices: services =>
-        {
-            services.AddSingleton<IFileSystem>(fileSystem);
-            services.AddSingleton<IWorkspaceCatalog>(catalog);
-            services.AddSingleton(initializer.Object);
-        }, enableFileLogging: false);
+        var app = Cli.Program.CreateCommandApp(
+            configureServices: services =>
+            {
+                services.AddSingleton<IFileSystem>(fileSystem);
+                services.AddSingleton<IWorkspaceCatalog>(catalog);
+                services.AddSingleton(initializer.Object);
+            },
+            enableFileLogging: false);
         using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var runTask = app.RunAsync(["ui", "--url", baseUrl], shutdown.Token);
         try
@@ -77,10 +77,7 @@ public sealed class UiCommandIntegrationTests
         var ct = TestContext.Current.CancellationToken;
         await using var database = await UiCommandTestDatabase.Create(ct);
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var selection = catalog.Create("fixture", RepositoryRoot, []);
@@ -101,31 +98,37 @@ public sealed class UiCommandIntegrationTests
                 runTask,
                 $"{baseUrl}/",
                 ct);
-            using var client = new HttpClient
-            {
-                BaseAddress = new Uri(baseUrl)
-            };
+            using var client = new HttpClient { BaseAddress = new Uri(baseUrl) };
             using var missingWorkspace = await client.GetAsync("/api/graph/nodes/page?directoryIds=1", ct);
             missingWorkspace.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             using var missingConnectionsWorkspace = await client.GetAsync("/api/graph/nodes/200/connections", ct);
             missingConnectionsWorkspace.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             client.DefaultRequestHeaders.Add("X-SharpSense-Workspace", selection.Definition.Id.ToString());
 
-            using var first = JsonDocument.Parse(await client.GetStringAsync(
-                "/api/graph/nodes/page?directoryIds=1&pageSize=1&includeTotal=true",
-                ct));
+            using var first = JsonDocument.Parse(
+                await client.GetStringAsync(
+                    "/api/graph/nodes/page?directoryIds=1&pageSize=1&includeTotal=true",
+                    ct));
             var revision = first.RootElement.GetProperty("revision")
                 .GetString();
             first.RootElement.GetProperty("totalCount")
-                .GetInt32().Should().Be(4);
+                .GetInt32()
+                .Should()
+                .Be(4);
             first.RootElement.GetProperty("items")
-                .EnumerateArray().Should().ContainSingle().Which.GetProperty("id")
-                .GetInt32().Should().Be(100);
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which.GetProperty("id")
+                .GetInt32()
+                .Should()
+                .Be(100);
             var cursor = first.RootElement.GetProperty("nextCursor")
                 .GetString();
-            using var next = JsonDocument.Parse(await client.GetStringAsync(
-                $"/api/graph/nodes/page?directoryIds=1&pageSize=5&cursor={Uri.EscapeDataString(cursor!)}",
-                ct));
+            using var next = JsonDocument.Parse(
+                await client.GetStringAsync(
+                    $"/api/graph/nodes/page?directoryIds=1&pageSize=5&cursor={Uri.EscapeDataString(cursor!)}",
+                    ct));
             next.RootElement.GetProperty("items")
                 .EnumerateArray()
                 .Select(node => node.GetProperty("id").GetInt32())
@@ -133,11 +136,14 @@ public sealed class UiCommandIntegrationTests
                 .Equal(101, 200, 201);
             next.RootElement.GetProperty("nextCursor").ValueKind.Should().Be(JsonValueKind.Null);
 
-            using var edges = JsonDocument.Parse(await client.GetStringAsync(
-                $"/api/graph/edges/page?directoryIds=1&revision={revision}&includeTotal=true",
-                ct));
+            using var edges = JsonDocument.Parse(
+                await client.GetStringAsync(
+                    $"/api/graph/edges/page?directoryIds=1&revision={revision}&includeTotal=true",
+                    ct));
             edges.RootElement.GetProperty("totalCount")
-                .GetInt32().Should().Be(2);
+                .GetInt32()
+                .Should()
+                .Be(2);
             edges.RootElement.GetProperty("items")
                 .EnumerateArray()
                 .Select(edge => (
@@ -147,7 +153,9 @@ public sealed class UiCommandIntegrationTests
                 .Should()
                 .BeEquivalentTo(new[] { (100, 101, "projectreference"), (200, 201, "methodcall") });
             edges.RootElement.GetProperty("items")
-                .EnumerateArray().Should().AllSatisfy(edge =>
+                .EnumerateArray()
+                .Should()
+                .AllSatisfy(edge =>
                 {
                     edge.GetProperty("source").ValueKind.Should().Be(JsonValueKind.Number);
                     edge.GetProperty("target").ValueKind.Should().Be(JsonValueKind.Number);
@@ -161,42 +169,62 @@ public sealed class UiCommandIntegrationTests
                     ct);
                 invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             }
+
             using var stale = await client.GetAsync("/api/graph/edges/page?directoryIds=1&revision=old", ct);
             stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
-            using var connections = JsonDocument.Parse(await client.GetStringAsync(
-                "/api/graph/nodes/200/connections?includeTotal=true",
-                ct));
+            using var connections = JsonDocument.Parse(
+                await client.GetStringAsync(
+                    "/api/graph/nodes/200/connections?includeTotal=true",
+                    ct));
             connections.RootElement.GetProperty("node")
                 .GetProperty("id")
-                .GetInt32().Should().Be(200);
+                .GetInt32()
+                .Should()
+                .Be(200);
             connections.RootElement.GetProperty("totalCount")
-                .GetInt32().Should().Be(1);
+                .GetInt32()
+                .Should()
+                .Be(1);
             var connectedPeer = connections.RootElement.GetProperty("items")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             connectedPeer.GetProperty("node")
                 .GetProperty("id")
-                .GetInt32().Should().Be(201);
+                .GetInt32()
+                .Should()
+                .Be(201);
             var relationship = connectedPeer.GetProperty("relationships")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             relationship.GetProperty("direction")
-                .GetString().Should().Be("outgoing");
+                .GetString()
+                .Should()
+                .Be("outgoing");
             relationship.GetProperty("type")
-                .GetString().Should().Be("methodcall");
+                .GetString()
+                .Should()
+                .Be("methodcall");
             foreach (var (path, expectedStatus) in new[]
-            {
-                ("/api/graph/nodes/999999/connections", HttpStatusCode.NotFound),
-                ("/api/graph/nodes/0/connections", HttpStatusCode.BadRequest),
-                ("/api/graph/nodes/200/connections?pageSize=501", HttpStatusCode.BadRequest),
-                ("/api/graph/nodes/200/connections?cursor=invalid!", HttpStatusCode.BadRequest),
-                ("/api/graph/nodes/200/connections?revision=old", HttpStatusCode.Conflict)
-            })
+                     {
+                         ("/api/graph/nodes/999999/connections", HttpStatusCode.NotFound),
+                         ("/api/graph/nodes/0/connections", HttpStatusCode.BadRequest),
+                         ("/api/graph/nodes/200/connections?pageSize=501", HttpStatusCode.BadRequest),
+                         ("/api/graph/nodes/200/connections?cursor=invalid!", HttpStatusCode.BadRequest),
+                         ("/api/graph/nodes/200/connections?revision=old", HttpStatusCode.Conflict)
+                     })
             {
                 using var response = await client.GetAsync(path, ct);
                 response.StatusCode.Should().Be(expectedStatus);
             }
 
-            using var compressedRequest = new HttpRequestMessage(HttpMethod.Get, "/api/graph/nodes/page?directoryIds=1");
+            using var compressedRequest = new HttpRequestMessage(
+                HttpMethod.Get,
+                "/api/graph/nodes/page?directoryIds=1");
             compressedRequest.Headers.AcceptEncoding.ParseAdd("gzip");
             using var compressed = await client.SendAsync(compressedRequest, ct);
             compressed.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -207,7 +235,9 @@ public sealed class UiCommandIntegrationTests
                 System.IO.Compression.CompressionMode.Decompress);
             using var compressedPage = await JsonDocument.ParseAsync(decompressed, cancellationToken: ct);
             compressedPage.RootElement.GetProperty("items")
-                .GetArrayLength().Should().Be(4);
+                .GetArrayLength()
+                .Should()
+                .Be(4);
         }
         finally
         {
@@ -259,12 +289,13 @@ public sealed class UiCommandIntegrationTests
         var rootTreeNodes = rootTreeDocument.RootElement.GetProperty("nodes");
         var srcTreeNodes = srcTreeDocument.RootElement.GetProperty("nodes");
         var appDirectoryId = srcTreeNodes.EnumerateArray()
-            .First(
-                node =>
-                    node.GetProperty("path")
-                        .GetString() == AppFolderPath &&
+            .First(node =>
+                node.GetProperty("path")
+                    .GetString() ==
+                AppFolderPath &&
                 node.GetProperty("kind")
-                    .GetString() == "folder")
+                    .GetString() ==
+                "folder")
             .GetProperty("id")
             .GetInt32();
         using var scopedGraphNodesResponse = await httpClient.GetAsync(
@@ -288,70 +319,115 @@ public sealed class UiCommandIntegrationTests
 
         nodes.EnumerateArray().Should().BeEmpty();
         edges.EnumerateArray().Should().BeEmpty();
-        rootTreeNodes.EnumerateArray().Should().Contain(node =>
+        rootTreeNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("path")
-                    .GetString() == "src" &&
+                    .GetString() ==
+                "src" &&
                 node.GetProperty("kind")
-                    .GetString() == "folder");
-        srcTreeNodes.EnumerateArray().Should().Contain(node =>
+                    .GetString() ==
+                "folder");
+        srcTreeNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("path")
-                    .GetString() == AppFolderPath &&
+                    .GetString() ==
+                AppFolderPath &&
                 node.GetProperty("kind")
-                    .GetString() == "folder");
-        srcTreeNodes.EnumerateArray().Should().Contain(node =>
+                    .GetString() ==
+                "folder");
+        srcTreeNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("path")
-                    .GetString() == CoreFolderPath &&
+                    .GetString() ==
+                CoreFolderPath &&
                 node.GetProperty("kind")
-                    .GetString() == "folder");
+                    .GetString() ==
+                "folder");
 
-        scopedNodes.EnumerateArray().Should().Contain(node =>
+        scopedNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("id")
-                    .GetInt32() == 100 &&
+                    .GetInt32() ==
+                100 &&
                 node.GetProperty("scope")
-                    .GetString() == "selected");
-        scopedNodes.EnumerateArray().Should().Contain(node =>
+                    .GetString() ==
+                "selected");
+        scopedNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("id")
-                    .GetInt32() == 200 &&
+                    .GetInt32() ==
+                200 &&
                 node.GetProperty("label")
-                    .GetString() == "Fixture.App.HttpEndpoint.Handle()" &&
+                    .GetString() ==
+                "Fixture.App.HttpEndpoint.Handle()" &&
                 node.GetProperty("codeNodeId")
-                    .GetInt32() == 200 &&
+                    .GetInt32() ==
+                200 &&
                 node.GetProperty("type")
-                    .GetString() == "method" &&
+                    .GetString() ==
+                "method" &&
                 node.GetProperty("scope")
-                    .GetString() == "selected");
-        scopedNodes.EnumerateArray().Should().Contain(node =>
+                    .GetString() ==
+                "selected");
+        scopedNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("id")
-                    .GetInt32() == 101 &&
+                    .GetInt32() ==
+                101 &&
                 node.GetProperty("scope")
-                    .GetString() == "external");
-        scopedNodes.EnumerateArray().Should().Contain(node =>
+                    .GetString() ==
+                "external");
+        scopedNodes.EnumerateArray()
+            .Should()
+            .Contain(node =>
                 node.GetProperty("id")
-                    .GetInt32() == 201 &&
+                    .GetInt32() ==
+                201 &&
                 node.GetProperty("label")
-                    .GetString() == "Fixture.Core.MessageProvider.GetMessage()" &&
+                    .GetString() ==
+                "Fixture.Core.MessageProvider.GetMessage()" &&
                 node.GetProperty("type")
-                    .GetString() == "method" &&
+                    .GetString() ==
+                "method" &&
                 node.GetProperty("scope")
-                    .GetString() == "external");
-        scopedEdges.EnumerateArray().Should().Contain(edge =>
+                    .GetString() ==
+                "external");
+        scopedEdges.EnumerateArray()
+            .Should()
+            .Contain(edge =>
                 edge.GetProperty("source")
-                    .GetInt32() == 100 &&
+                    .GetInt32() ==
+                100 &&
                 edge.GetProperty("target")
-                    .GetInt32() == 101 &&
+                    .GetInt32() ==
+                101 &&
                 edge.GetProperty("type")
-                    .GetString() == "projectreference" &&
+                    .GetString() ==
+                "projectreference" &&
                 edge.GetProperty("scope")
-                    .GetString() == "boundary");
-        scopedEdges.EnumerateArray().Should().Contain(edge =>
+                    .GetString() ==
+                "boundary");
+        scopedEdges.EnumerateArray()
+            .Should()
+            .Contain(edge =>
                 edge.GetProperty("source")
-                    .GetInt32() == 200 &&
+                    .GetInt32() ==
+                200 &&
                 edge.GetProperty("target")
-                    .GetInt32() == 201 &&
+                    .GetInt32() ==
+                201 &&
                 edge.GetProperty("type")
-                    .GetString() == "methodcall" &&
+                    .GetString() ==
+                "methodcall" &&
                 edge.GetProperty("scope")
-                    .GetString() == "boundary");
+                    .GetString() ==
+                "boundary");
     }
 
     [Fact]
@@ -368,9 +444,13 @@ public sealed class UiCommandIntegrationTests
         overview.StatusCode.Should().Be(HttpStatusCode.OK);
         using var overviewJson = JsonDocument.Parse(await overview.Content.ReadAsStringAsync(ct));
         overviewJson.RootElement.GetProperty("indexed")
-            .GetBoolean().Should().BeTrue();
+            .GetBoolean()
+            .Should()
+            .BeTrue();
         overviewJson.RootElement.GetProperty("nodeCount")
-            .GetInt32().Should().Be(2);
+            .GetInt32()
+            .Should()
+            .Be(2);
     }
 
     [Fact]
@@ -387,24 +467,34 @@ public sealed class UiCommandIntegrationTests
         openApi.StatusCode.Should().Be(HttpStatusCode.OK);
         using var schema = JsonDocument.Parse(await openApi.Content.ReadAsStringAsync(ct));
         schema.RootElement.GetProperty("paths")
-            .TryGetProperty("/api/tools/search", out _).Should().BeTrue();
+            .TryGetProperty("/api/tools/search", out _)
+            .Should()
+            .BeTrue();
         foreach (var retired in new[] { "/api/graph/view", "/api/graph/nodes", "/api/graph/edges" })
         {
             schema.RootElement.GetProperty("paths")
-                .TryGetProperty(retired, out _).Should().BeFalse();
+                .TryGetProperty(retired, out _)
+                .Should()
+                .BeFalse();
         }
+
         var connectionsHeader = schema.RootElement.GetProperty("paths")
             .GetProperty("/api/graph/nodes/{nodeId}/connections")
             .GetProperty("get")
             .GetProperty("parameters")
             .EnumerateArray()
             .Single(parameter => parameter.GetProperty("name")
-                .GetString() == "X-SharpSense-Workspace");
+                    .GetString() ==
+                "X-SharpSense-Workspace");
         connectionsHeader.GetProperty("required")
-            .GetBoolean().Should().BeTrue();
+            .GetBoolean()
+            .Should()
+            .BeTrue();
         connectionsHeader.GetProperty("schema")
             .GetProperty("format")
-            .GetString().Should().Be("uuid");
+            .GetString()
+            .Should()
+            .Be("uuid");
         schema.RootElement.ToString().Should().Contain("codeNodeId");
         schema.RootElement.GetProperty("components")
             .GetProperty("schemas")
@@ -412,7 +502,9 @@ public sealed class UiCommandIntegrationTests
             .GetProperty("properties")
             .GetProperty("nodeCount")
             .GetProperty("type")
-            .GetString().Should().Be("integer");
+            .GetString()
+            .Should()
+            .Be("integer");
     }
 
     [Theory]
@@ -443,10 +535,7 @@ public sealed class UiCommandIntegrationTests
         await using var host = await UiHost.Start(TestContext.Current.CancellationToken);
         var ct = TestContext.Current.CancellationToken;
 
-        using var response = await host.Client.PostAsJsonAsync($"/api/tools/{tool}", new
-        {
-            nodeId
-        }, ct);
+        using var response = await host.Client.PostAsJsonAsync($"/api/tools/{tool}", new { nodeId }, ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
@@ -463,10 +552,7 @@ public sealed class UiCommandIntegrationTests
         await using var host = await UiHost.Start(TestContext.Current.CancellationToken);
         var ct = TestContext.Current.CancellationToken;
 
-        using var response = await host.Client.PostAsJsonAsync("/api/tools/inheritors", new
-        {
-            nodeId = 200
-        }, ct);
+        using var response = await host.Client.PostAsJsonAsync("/api/tools/inheritors", new { nodeId = 200 }, ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
@@ -484,10 +570,7 @@ public sealed class UiCommandIntegrationTests
 
         using var response = await host.Client.PostAsJsonAsync(
             $"/api/tools/{tool}",
-            new
-            {
-                nodeId = 999999
-            },
+            new { nodeId = 999999 },
             TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -555,10 +638,7 @@ public sealed class UiCommandIntegrationTests
         await database.AddStructuralRelationships(TestContext.Current.CancellationToken);
         var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var selection = catalog.Create("fixture", RepositoryRoot, []);
@@ -578,10 +658,7 @@ public sealed class UiCommandIntegrationTests
                 runTask,
                 $"{baseUrl}/",
                 TestContext.Current.CancellationToken);
-            using var client = new HttpClient
-            {
-                Timeout = TimeSpan.FromSeconds(5)
-            };
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             client.DefaultRequestHeaders.Add("X-SharpSense-Workspace", selection.Definition.Id.ToString());
             var ct = TestContext.Current.CancellationToken;
             using var trace = await client.PostAsJsonAsync(
@@ -599,15 +676,19 @@ public sealed class UiCommandIntegrationTests
                 .EnumerateArray()
                 .ToArray();
             dependencies.Length.Should().Be(2);
-            dependencies.Should().NotContain(edge =>
-                string.Equals(
-                    edge.GetProperty("edgeType")
-                        .GetString(),
-                    "ParentOf",
-                    StringComparison.OrdinalIgnoreCase));
+            dependencies.Should()
+                .NotContain(edge =>
+                    string.Equals(
+                        edge.GetProperty("edgeType")
+                            .GetString(),
+                        "ParentOf",
+                        StringComparison.OrdinalIgnoreCase));
             traceJson.RootElement.GetProperty("nodes")
-                .EnumerateArray().Should().Contain(node => node.GetProperty("id")
-                    .GetInt32() == 202);
+                .EnumerateArray()
+                .Should()
+                .Contain(node => node.GetProperty("id")
+                        .GetInt32() ==
+                    202);
 
             using var callers = await client.PostAsJsonAsync(
                 $"{baseUrl}/api/tools/trace",
@@ -622,24 +703,52 @@ public sealed class UiCommandIntegrationTests
             using var callersJson = JsonDocument.Parse(await callers.Content.ReadAsStringAsync(ct));
             callersJson.RootElement.GetProperty("root")
                 .GetProperty("id")
-                .GetInt32().Should().Be(201);
+                .GetInt32()
+                .Should()
+                .Be(201);
             callersJson.RootElement.GetProperty("direction")
-                .GetString().Should().Be("caller");
+                .GetString()
+                .Should()
+                .Be("caller");
             callersJson.RootElement.GetProperty("truncated")
-                .GetBoolean().Should().BeFalse();
+                .GetBoolean()
+                .Should()
+                .BeFalse();
             var callerNode = callersJson.RootElement.GetProperty("nodes")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             callerNode.GetProperty("id")
-                .GetInt32().Should().Be(200);
+                .GetInt32()
+                .Should()
+                .Be(200);
             callersJson.RootElement.GetProperty("dependencies")
-                .EnumerateArray().Should().ContainSingle();
+                .EnumerateArray()
+                .Should()
+                .ContainSingle();
 
             foreach (var invalidTrace in new[]
-            {
-                new { nodeId = 0, direction = "callee", maxDepth = 3 },
-                new { nodeId = 200, direction = "sideways", maxDepth = 3 },
-                new { nodeId = 200, direction = "callee", maxDepth = 11 }
-            })
+                     {
+                         new
+                         {
+                             nodeId = 0,
+                             direction = "callee",
+                             maxDepth = 3
+                         },
+                         new
+                         {
+                             nodeId = 200,
+                             direction = "sideways",
+                             maxDepth = 3
+                         },
+                         new
+                         {
+                             nodeId = 200,
+                             direction = "callee",
+                             maxDepth = 11
+                         }
+                     })
             {
                 using var invalidResponse = await client.PostAsJsonAsync(
                     $"{baseUrl}/api/tools/trace",
@@ -651,41 +760,44 @@ public sealed class UiCommandIntegrationTests
 
             using var invalidContext = await client.PostAsJsonAsync(
                 $"{baseUrl}/api/tools/context",
-                new
-                {
-                    nodeId = 0
-                },
+                new { nodeId = 0 },
                 ct);
             invalidContext.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
             using var member = await client.PostAsJsonAsync(
                 $"{baseUrl}/api/tools/context",
-                new
-                {
-                    nodeId = 200
-                },
+                new { nodeId = 200 },
                 ct);
             using var memberJson = JsonDocument.Parse(await member.Content.ReadAsStringAsync(ct));
             var codeParent = memberJson.RootElement.GetProperty("parents")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             codeParent.GetProperty("codeNodeId")
-                .GetInt32().Should().Be(202);
+                .GetInt32()
+                .Should()
+                .Be(202);
 
             using var owner = await client.PostAsJsonAsync(
                 $"{baseUrl}/api/tools/context",
-                new
-                {
-                    nodeId = 202
-                },
+                new { nodeId = 202 },
                 ct);
             using var ownerJson = JsonDocument.Parse(await owner.Content.ReadAsStringAsync(ct));
             var projectParent = ownerJson.RootElement.GetProperty("parents")
-                .EnumerateArray().Should().ContainSingle().Which;
+                .EnumerateArray()
+                .Should()
+                .ContainSingle()
+                .Which;
             projectParent.GetProperty("id")
-                .GetInt32().Should().Be(100);
+                .GetInt32()
+                .Should()
+                .Be(100);
             (!projectParent.TryGetProperty(
-                "codeNodeId",
-                out var codeNodeId) || codeNodeId.ValueKind == JsonValueKind.Null).Should().BeTrue();
+                        "codeNodeId",
+                        out var codeNodeId) ||
+                    codeNodeId.ValueKind == JsonValueKind.Null).Should()
+                .BeTrue();
         }
         finally
         {
@@ -724,8 +836,8 @@ public sealed class UiCommandIntegrationTests
                 services.RemoveAll<IDbContextFactory<SharpSenseDbContext>>();
                 services
                     .AddScoped(provider => provider.GetRequiredService<IRepositoryWorkspace>().WorkspaceId == firstId
-                    ? firstDatabase.GetFactory()
-                    : secondDatabase.GetFactory());
+                        ? firstDatabase.GetFactory()
+                        : secondDatabase.GetFactory());
             },
             enableFileLogging: false);
         using var shutdown = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
@@ -736,22 +848,18 @@ public sealed class UiCommandIntegrationTests
                 runTask,
                 $"{baseUrl}/",
                 ct);
-            using var globalClient = new HttpClient
-            {
-                BaseAddress = new Uri(baseUrl)
-            };
+            using var globalClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
             using var emptyCatalog = JsonDocument.Parse(await globalClient.GetStringAsync("/api/workspaces", ct));
             emptyCatalog.RootElement.GetProperty("workspaces")
-                .EnumerateArray().Should().BeEmpty();
+                .EnumerateArray()
+                .Should()
+                .BeEmpty();
             fileSystem.Directory.Exists(catalog.HomeDirectory).Should().BeFalse();
 
             globalClient.DefaultRequestHeaders.Add("Origin", baseUrl);
             using var discovery = await globalClient.PostAsJsonAsync(
                 "/api/workspaces/discover",
-                new
-                {
-                    repositoryRoot = RepositoryRoot
-                },
+                new { repositoryRoot = RepositoryRoot },
                 ct);
             discovery.StatusCode.Should().Be(HttpStatusCode.OK);
             using var candidates = JsonDocument.Parse(await discovery.Content.ReadAsStringAsync(ct));
@@ -760,19 +868,15 @@ public sealed class UiCommandIntegrationTests
                 .Select(static source => source.GetProperty("path")
                     .GetString())
                 .OrderBy(static path => path)
-                .ToArray().Should().Equal(new[] { "backend/Orders.csproj", "docs/*.md", "frontend/tsconfig.json" });
+                .ToArray()
+                .Should()
+                .Equal(new[] { "backend/Orders.csproj", "docs/*.md", "frontend/tsconfig.json" });
             fileSystem.Directory.Exists(catalog.HomeDirectory).Should().BeFalse();
 
             firstId = await CreateWorkspace("first");
             var secondId = await CreateWorkspace("second");
-            using var firstClient = new HttpClient
-            {
-                BaseAddress = new Uri(baseUrl)
-            };
-            using var secondClient = new HttpClient
-            {
-                BaseAddress = new Uri(baseUrl)
-            };
+            using var firstClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            using var secondClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
             firstClient.DefaultRequestHeaders.Add("X-SharpSense-Workspace", firstId.ToString());
             secondClient.DefaultRequestHeaders.Add("X-SharpSense-Workspace", secondId.ToString());
 
@@ -792,24 +896,38 @@ public sealed class UiCommandIntegrationTests
             using var firstOverview = JsonDocument.Parse(overviews[0]);
             using var secondOverview = JsonDocument.Parse(overviews[1]);
             firstOverview.RootElement.GetProperty("workspaceId")
-                .GetGuid().Should().Be(firstId);
+                .GetGuid()
+                .Should()
+                .Be(firstId);
             secondOverview.RootElement.GetProperty("workspaceId")
-                .GetGuid().Should().Be(secondId);
+                .GetGuid()
+                .Should()
+                .Be(secondId);
             firstOverview.RootElement.GetProperty("nodeCount")
-                .GetInt32().Should().Be(2);
+                .GetInt32()
+                .Should()
+                .Be(2);
             secondOverview.RootElement.GetProperty("nodeCount")
-                .GetInt32().Should().Be(3);
+                .GetInt32()
+                .Should()
+                .Be(3);
 
-            using var firstConnections = JsonDocument.Parse(await firstClient.GetStringAsync(
-                "/api/graph/nodes/200/connections?includeTotal=true",
-                ct));
-            using var secondConnections = JsonDocument.Parse(await secondClient.GetStringAsync(
-                "/api/graph/nodes/200/connections?includeTotal=true",
-                ct));
+            using var firstConnections = JsonDocument.Parse(
+                await firstClient.GetStringAsync(
+                    "/api/graph/nodes/200/connections?includeTotal=true",
+                    ct));
+            using var secondConnections = JsonDocument.Parse(
+                await secondClient.GetStringAsync(
+                    "/api/graph/nodes/200/connections?includeTotal=true",
+                    ct));
             firstConnections.RootElement.GetProperty("totalCount")
-                .GetInt32().Should().Be(1);
+                .GetInt32()
+                .Should()
+                .Be(1);
             secondConnections.RootElement.GetProperty("totalCount")
-                .GetInt32().Should().Be(2);
+                .GetInt32()
+                .Should()
+                .Be(2);
 
             using var attached = await firstClient.PostAsJsonAsync(
                 "/api/memory/node/200",
@@ -822,7 +940,8 @@ public sealed class UiCommandIntegrationTests
                 ct);
             attached.StatusCode.Should().Be(HttpStatusCode.OK);
             using var firstMemories = JsonDocument.Parse(await firstClient.GetStringAsync("/api/memory/node/200", ct));
-            using var secondMemories = JsonDocument.Parse(await secondClient.GetStringAsync("/api/memory/node/200", ct));
+            using var secondMemories =
+                JsonDocument.Parse(await secondClient.GetStringAsync("/api/memory/node/200", ct));
             firstMemories.RootElement.EnumerateArray().Should().ContainSingle();
             secondMemories.RootElement.EnumerateArray().Should().BeEmpty();
 
@@ -839,17 +958,18 @@ public sealed class UiCommandIntegrationTests
 
             using var schema = JsonDocument.Parse(await globalClient.GetStringAsync("/openapi/v1.json", ct));
             foreach (var path in schema.RootElement.GetProperty("paths")
-                .EnumerateObject())
+                         .EnumerateObject())
             {
-                var scoped = !path.Name.StartsWith("/api/workspaces", StringComparison.Ordinal) && path.Name != "/api/tools";
+                var scoped = !path.Name.StartsWith("/api/workspaces", StringComparison.Ordinal) &&
+                    path.Name != "/api/tools";
                 foreach (var operation in path.Value.EnumerateObject()
-                    .Where(static property =>
-                             property.Name is "get" or "post" or "put" or "patch" or "delete"))
+                             .Where(static property =>
+                                 property.Name is "get" or "post" or "put" or "patch" or "delete"))
                 {
                     var headers = operation.Value.TryGetProperty("parameters", out var parameters)
                         ? parameters.EnumerateArray()
                             .Where(static parameter => parameter.TryGetProperty("name", out var name) &&
-                            name.GetString() == "X-SharpSense-Workspace")
+                                name.GetString() == "X-SharpSense-Workspace")
                             .ToArray()
                         : [];
                     if (!scoped)
@@ -860,15 +980,23 @@ public sealed class UiCommandIntegrationTests
 
                     var header = headers.Should().ContainSingle().Which;
                     header.GetProperty("in")
-                        .GetString().Should().Be("header");
+                        .GetString()
+                        .Should()
+                        .Be("header");
                     header.GetProperty("required")
-                        .GetBoolean().Should().BeTrue();
+                        .GetBoolean()
+                        .Should()
+                        .BeTrue();
                     header.GetProperty("schema")
                         .GetProperty("type")
-                        .GetString().Should().Be("string");
+                        .GetString()
+                        .Should()
+                        .Be("string");
                     header.GetProperty("schema")
                         .GetProperty("format")
-                        .GetString().Should().Be("uuid");
+                        .GetString()
+                        .Should()
+                        .Be("uuid");
                 }
             }
 
@@ -903,10 +1031,7 @@ public sealed class UiCommandIntegrationTests
     {
         var ct = TestContext.Current.CancellationToken;
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
@@ -925,25 +1050,23 @@ public sealed class UiCommandIntegrationTests
                 runTask,
                 $"{baseUrl}/",
                 ct);
-            using var client = new HttpClient
-            {
-                BaseAddress = new Uri(baseUrl)
-            };
+            using var client = new HttpClient { BaseAddress = new Uri(baseUrl) };
             foreach (var (header, value) in new[]
-            {
-                ("Origin", "https://untrusted.example"),
-                ("Host", "untrusted.example"),
-                ("Sec-Fetch-Site", "cross-site")
-            })
+                     {
+                         ("Origin", "https://untrusted.example"),
+                         ("Host", "untrusted.example"),
+                         ("Sec-Fetch-Site", "cross-site")
+                     })
             {
                 using var request = new HttpRequestMessage(HttpMethod.Post, "/api/workspaces")
                 {
-                    Content = JsonContent.Create(new
-                    {
-                        name = "blocked",
-                        repositoryRoot = RepositoryRoot,
-                        sources = Array.Empty<object>()
-                    })
+                    Content = JsonContent.Create(
+                        new
+                        {
+                            name = "blocked",
+                            repositoryRoot = RepositoryRoot,
+                            sources = Array.Empty<object>()
+                        })
                 };
                 request.Headers.TryAddWithoutValidation(header, value);
                 using var response = await client.SendAsync(request, ct);
@@ -988,18 +1111,11 @@ public sealed class UiCommandIntegrationTests
             {
                 await File.WriteAllTextAsync(
                     Path.Combine(directory.FullName, "appsettings.json"),
-                    JsonSerializer.Serialize(new
-                    {
-                        Kestrel = new
-                        {
-                            Endpoints = new
-                            {
-                                Ambient = new { Url = ambientUrl }
-                            }
-                        }
-                    }),
+                    JsonSerializer.Serialize(
+                        new { Kestrel = new { Endpoints = new { Ambient = new { Url = ambientUrl } } } }),
                     ct);
             }
+
             var app = Cli.Program.CreateCommandApp(
                 configureServices: services =>
                 {
@@ -1016,7 +1132,9 @@ public sealed class UiCommandIntegrationTests
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             using var catalogResponse = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
             catalogResponse.RootElement.GetProperty("workspaces")
-                .EnumerateArray().Should().BeEmpty();
+                .EnumerateArray()
+                .Should()
+                .BeEmpty();
         }
         finally
         {
@@ -1038,12 +1156,12 @@ public sealed class UiCommandIntegrationTests
         }
     }
 
-    private static async Task WaitForServer(Task<int> runTask, string url, CancellationToken ct)
+    private static async Task WaitForServer(
+        Task<int> runTask,
+        string url,
+        CancellationToken ct)
     {
-        using var httpClient = new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(2)
-        };
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(2) };
 
         var startedAtUtc = DateTime.UtcNow;
         while (DateTime.UtcNow - startedAtUtc < TimeSpan.FromSeconds(30))
@@ -1090,10 +1208,7 @@ public sealed class UiCommandIntegrationTests
         await using var database = await UiCommandTestDatabase.Create(ct);
         var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
         var fileSystem = new MockFileSystem(
-            new Dictionary<string, MockFileData>
-            {
-                ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-            },
+            new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
             RepositoryRoot);
         var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
         var selection = catalog.Create("fixture", RepositoryRoot, []);
@@ -1117,37 +1232,33 @@ public sealed class UiCommandIntegrationTests
                 $"{baseUrl}/",
                 ct);
 
-            using var httpClient = new HttpClient
-            {
-                Timeout = TimeSpan.FromSeconds(5)
-            };
+            using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
             httpClient.DefaultRequestHeaders.Add("X-SharpSense-Workspace", selection.Definition.Id.ToString());
 
             const int nodeId = 200;
             var content = "Always greet politely: invariant the team expects.";
 
             using (var invalidTags = await httpClient.PostAsJsonAsync(
-                $"{baseUrl}/api/memory/node/{nodeId}",
-                new
-                {
-                    content,
-                    tags = new string?[] { null }
-                },
-                ct))
+                       $"{baseUrl}/api/memory/node/{nodeId}",
+                       new
+                       {
+                           content,
+                           tags = new string?[] { null }
+                       },
+                       ct))
             {
                 invalidTags.StatusCode.Should().Be(HttpStatusCode.BadRequest);
                 invalidTags.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
             }
 
-
             string addedMemoryId;
             using (var addResponse = await httpClient.PostAsync(
-                $"{baseUrl}/api/memory/node/{nodeId}",
-                new StringContent(
-                    $"{{\"content\":\"{content}\",\"tags\":[\"convention\"],\"intent\":\"Invariant\"}}",
-                    System.Text.Encoding.UTF8,
-                    "application/json"),
-                ct))
+                       $"{baseUrl}/api/memory/node/{nodeId}",
+                       new StringContent(
+                           $"{{\"content\":\"{content}\",\"tags\":[\"convention\"],\"intent\":\"Invariant\"}}",
+                           System.Text.Encoding.UTF8,
+                           "application/json"),
+                       ct))
             {
                 addResponse.StatusCode.Should().Be(HttpStatusCode.OK);
                 using var addDocument = JsonDocument.Parse(await addResponse.Content.ReadAsStringAsync(ct));
@@ -1165,7 +1276,11 @@ public sealed class UiCommandIntegrationTests
                 workspaceListDoc.RootElement.GetProperty("totalCount").GetInt32().Should().Be(1);
                 workspaceListDoc.RootElement.GetProperty("staleCount").GetInt32().Should().Be(0);
                 workspaceListDoc.RootElement.GetProperty("hasMore").GetBoolean().Should().BeFalse();
-                var item = workspaceListDoc.RootElement.GetProperty("items").EnumerateArray().Should().ContainSingle().Which;
+                var item = workspaceListDoc.RootElement.GetProperty("items")
+                    .EnumerateArray()
+                    .Should()
+                    .ContainSingle()
+                    .Which;
                 item.GetProperty("id").GetString().Should().Be(addedMemoryId);
                 item.GetProperty("targetCodeNodeId").GetInt32().Should().Be(nodeId);
             }
@@ -1177,17 +1292,23 @@ public sealed class UiCommandIntegrationTests
             var memories = listDocument.RootElement.EnumerateArray()
                 .ToArray();
             memories.Should().ContainSingle();
-            var memoryId = memories[0].GetProperty("id")
+            var memoryId = memories[0]
+                .GetProperty("id")
                 .GetString()!;
-            memories[0].GetProperty("intent")
-                .GetString().Should().Be("Invariant");
+            memories[0]
+                .GetProperty("intent")
+                .GetString()
+                .Should()
+                .Be("Invariant");
 
             var singleJson = await httpClient.GetStringAsync(
                 $"{baseUrl}/api/memory/{memoryId}",
                 ct);
             using var singleDocument = JsonDocument.Parse(singleJson);
             singleDocument.RootElement.GetProperty("content")
-                .GetString().Should().Be(content);
+                .GetString()
+                .Should()
+                .Be(content);
 
             var batchJson = await httpClient.GetStringAsync(
                 $"{baseUrl}/api/memory?ids={memoryId}",
@@ -1214,8 +1335,8 @@ public sealed class UiCommandIntegrationTests
             noneDocument.RootElement.GetArrayLength().Should().Be(0);
 
             using (var deleteResponse = await httpClient.DeleteAsync(
-                $"{baseUrl}/api/memory/{memoryId}",
-                ct))
+                       $"{baseUrl}/api/memory/{memoryId}",
+                       ct))
             {
                 deleteResponse.StatusCode.Should().Be(HttpStatusCode.OK);
             }
@@ -1256,10 +1377,7 @@ public sealed class UiCommandIntegrationTests
             var database = await UiCommandTestDatabase.Create(ct);
             var baseUrl = $"http://127.0.0.1:{GetAvailablePort()}";
             var fileSystem = new MockFileSystem(
-                new Dictionary<string, MockFileData>
-                {
-                    ["/repo/.git/HEAD"] = new("ref: refs/heads/main")
-                },
+                new Dictionary<string, MockFileData> { ["/repo/.git/HEAD"] = new("ref: refs/heads/main") },
                 RepositoryRoot);
             var catalog = new WorkspaceCatalog(fileSystem, "/workspace-home");
             var selection = catalog.Create("fixture", RepositoryRoot, []);
@@ -1310,12 +1428,17 @@ public sealed class UiCommandIntegrationTests
         }
     }
 
-    private sealed class UiCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory) : IAsyncDisposable
+    private sealed class UiCommandTestDatabase(InMemoryContextFactory<SharpSenseDbContext> contextFactory)
+        : IAsyncDisposable
     {
         public const string AppProjectId = "project:src/Fixture.App/Fixture.App.csproj";
         public const string CoreProjectId = "project:src/Fixture.Core/Fixture.Core.csproj";
-        public const string CallerCanonicalId = "code:project:src/Fixture.App/Fixture.App.csproj:Fixture.App.HttpEndpoint.Handle()";
-        public const string CalleeCanonicalId = "code:project:src/Fixture.Core/Fixture.Core.csproj:Fixture.Core.MessageProvider.GetMessage()";
+
+        public const string CallerCanonicalId =
+            "code:project:src/Fixture.App/Fixture.App.csproj:Fixture.App.HttpEndpoint.Handle()";
+
+        public const string CalleeCanonicalId =
+            "code:project:src/Fixture.Core/Fixture.Core.csproj:Fixture.Core.MessageProvider.GetMessage()";
 
         public static async Task<UiCommandTestDatabase> Create(CancellationToken ct)
         {
@@ -1349,24 +1472,26 @@ public sealed class UiCommandIntegrationTests
         public async Task AddStructuralRelationships(CancellationToken ct)
         {
             await using var context = await contextFactory.GetContext(ct);
-            context.GraphNodes.Add(new GraphNodeRecord
-            {
-                Id = 202,
-                CanonicalId = "code:Fixture.App:Fixture.App.HttpEndpoint",
-                Kind = GraphNodeKind.Code
-            });
-            context.CodeNodes.Add(new CodeNodeRecord
-            {
-                Id = 202,
-                ProjectNodeId = 100,
-                DocumentId = 12,
-                FullyQualifiedName = "Fixture.App.HttpEndpoint",
-                DisplayName = "HttpEndpoint",
-                NodeType = NodeType.Class,
-                StartLine = 1,
-                EndLine = 15,
-                Summary = "Owns endpoint handler."
-            });
+            context.GraphNodes.Add(
+                new GraphNodeRecord
+                {
+                    Id = 202,
+                    CanonicalId = "code:Fixture.App:Fixture.App.HttpEndpoint",
+                    Kind = GraphNodeKind.Code
+                });
+            context.CodeNodes.Add(
+                new CodeNodeRecord
+                {
+                    Id = 202,
+                    ProjectNodeId = 100,
+                    DocumentId = 12,
+                    FullyQualifiedName = "Fixture.App.HttpEndpoint",
+                    DisplayName = "HttpEndpoint",
+                    NodeType = NodeType.Class,
+                    StartLine = 1,
+                    EndLine = 15,
+                    Summary = "Owns endpoint handler."
+                });
             context.DependencyEdges.AddRange(
                 new DependencyEdgeRecord
                 {
@@ -1538,20 +1663,22 @@ public sealed class UiCommandIntegrationTests
                     CanonicalId = CalleeCanonicalId,
                     Kind = GraphNodeKind.Code
                 });
-            dbContext.ProjectNodes.Add(new ProjectNodeRecord
-            {
-                Id = 100,
-                Name = "Fixture.App",
-                ProjectDocumentId = 10,
-                ContentHash = "project-hash"
-            });
-            dbContext.ProjectNodes.Add(new ProjectNodeRecord
-            {
-                Id = 101,
-                Name = "Fixture.Core",
-                ProjectDocumentId = 11,
-                ContentHash = "project-core-hash"
-            });
+            dbContext.ProjectNodes.Add(
+                new ProjectNodeRecord
+                {
+                    Id = 100,
+                    Name = "Fixture.App",
+                    ProjectDocumentId = 10,
+                    ContentHash = "project-hash"
+                });
+            dbContext.ProjectNodes.Add(
+                new ProjectNodeRecord
+                {
+                    Id = 101,
+                    Name = "Fixture.Core",
+                    ProjectDocumentId = 11,
+                    ContentHash = "project-core-hash"
+                });
 
             dbContext.CodeNodes.AddRange(
                 new CodeNodeRecord
@@ -1579,18 +1706,20 @@ public sealed class UiCommandIntegrationTests
                     Summary = "Gets a message."
                 });
 
-            dbContext.DependencyEdges.Add(new DependencyEdgeRecord
-            {
-                CallerNodeId = 100,
-                CalleeNodeId = 101,
-                EdgeType = EdgeType.ProjectReference
-            });
-            dbContext.DependencyEdges.Add(new DependencyEdgeRecord
-            {
-                CallerNodeId = 200,
-                CalleeNodeId = 201,
-                EdgeType = EdgeType.MethodCall
-            });
+            dbContext.DependencyEdges.Add(
+                new DependencyEdgeRecord
+                {
+                    CallerNodeId = 100,
+                    CalleeNodeId = 101,
+                    EdgeType = EdgeType.ProjectReference
+                });
+            dbContext.DependencyEdges.Add(
+                new DependencyEdgeRecord
+                {
+                    CallerNodeId = 200,
+                    CalleeNodeId = 201,
+                    EdgeType = EdgeType.MethodCall
+                });
 
             await dbContext.SaveChangesAsync(ct);
             await dbContext.Database.ExecuteSqlRawAsync(

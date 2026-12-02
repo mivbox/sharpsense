@@ -20,14 +20,18 @@ public sealed class WorkspaceIndexLeaseTests
         var original = File.ReadAllText(selection.ConfigurationPath);
         using var lease = first.AcquireIndexLease(selection);
 
-        var busy = ((Action)(() => second.AcquireIndexLease(second.Resolve("product")))).Should().ThrowExactly<WorkspaceIndexBusyException>().Which;
+        var busy = ((Action)(() => second.AcquireIndexLease(second.Resolve("product")))).Should()
+            .ThrowExactly<WorkspaceIndexBusyException>()
+            .Which;
         busy.Message.Should().Contain("Stop that session");
         ((Action)(() => second.AddSources(
-            "product",
-            [new(WorkspaceSourceKind.Markdown, "notes/**/*.md")]))).Should().ThrowExactly<WorkspaceIndexBusyException>();
+                "product",
+                [new(WorkspaceSourceKind.Markdown, "notes/**/*.md")]))).Should()
+            .ThrowExactly<WorkspaceIndexBusyException>();
         ((Action)(() => second.RemoveSources(
-            "product",
-            [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")]))).Should().ThrowExactly<WorkspaceIndexBusyException>();
+                "product",
+                [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")]))).Should()
+            .ThrowExactly<WorkspaceIndexBusyException>();
         ((Action)(() => second.Update("product", "renamed", []))).Should().ThrowExactly<WorkspaceIndexBusyException>();
 
         File.ReadAllText(selection.ConfigurationPath).Should().Be(original);
@@ -47,7 +51,8 @@ public sealed class WorkspaceIndexLeaseTests
         var other = new WorkspaceCatalog(new FileSystem(), fixture.Home);
         using (other.AcquireIndexLease(other.Resolve("product")))
         {
-            ((Action)(() => fixture.Catalog.AcquireIndexLease(selection))).Should().ThrowExactly<WorkspaceIndexBusyException>();
+            ((Action)(() => fixture.Catalog.AcquireIndexLease(selection))).Should()
+                .ThrowExactly<WorkspaceIndexBusyException>();
         }
 
         var updated = fixture.Catalog.AddSources("product", [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")]);
@@ -64,7 +69,9 @@ public sealed class WorkspaceIndexLeaseTests
             [new(WorkspaceSourceKind.Markdown, "docs/**/*.md")]);
         var current = fixture.Catalog.AddSources("product", [new(WorkspaceSourceKind.Markdown, "notes/**/*.md")]);
 
-        var exception = ((Action)(() => fixture.Catalog.AcquireIndexLease(stale))).Should().ThrowExactly<WorkspaceDefinitionChangedException>().Which;
+        var exception = ((Action)(() => fixture.Catalog.AcquireIndexLease(stale))).Should()
+            .ThrowExactly<WorkspaceDefinitionChangedException>()
+            .Which;
 
         exception.Message.Should().Contain("Restart indexing or watching");
         using var lease = fixture.Catalog.AcquireIndexLease(current);
@@ -99,7 +106,8 @@ public sealed class WorkspaceIndexLeaseTests
         var differentHome = Path.Combine(fixture.Directory.FullName, "different-home");
         var otherCatalog = new WorkspaceCatalog(new FileSystem(), differentHome);
 
-        ((Action)(() => otherCatalog.AcquireIndexLease(selection))).Should().ThrowExactly<WorkspaceDefinitionChangedException>();
+        ((Action)(() => otherCatalog.AcquireIndexLease(selection))).Should()
+            .ThrowExactly<WorkspaceDefinitionChangedException>();
 
         Directory.Exists(differentHome).Should().BeFalse();
     }

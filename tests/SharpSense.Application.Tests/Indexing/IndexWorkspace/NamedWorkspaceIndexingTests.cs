@@ -54,30 +54,28 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var edge = new IndexedDependency(firstNode.CanonicalId, secondNode.CanonicalId, EdgeType.MethodCall);
         var csharp = new RecordingExtractor(
             WorkspaceSourceKind.CSharp,
-            context => Result.Ok(new ExtractedNodes(
-                [first, second, dependency],
-                [firstNode, secondNode, dependencyNode],
-                [edge],
-                [])));
+            context => Result.Ok(
+                new ExtractedNodes(
+                    [first, second, dependency],
+                    [firstNode, secondNode, dependencyNode],
+                    [edge],
+                    [])));
         var typescript = new RecordingExtractor(
             WorkspaceSourceKind.TypeScript,
-            _ => Result.Ok(new ExtractedNodes(
-                [],
-                [Node("frontend", null, "frontend/index.ts")],
-                [],
-                [])));
+            _ => Result.Ok(
+                new ExtractedNodes(
+                    [],
+                    [Node("frontend", null, "frontend/index.ts")],
+                    [],
+                    [])));
         var markdown = new RecordingExtractor(
             WorkspaceSourceKind.Markdown,
-            _ => Result.Ok(new ExtractedNodes(
-                [],
-                [
-                    Node("guide", null, "docs/guide.md") with
-                    {
-                        NodeType = NodeType.Document
-                    }
-                ],
-                [],
-                [])));
+            _ => Result.Ok(
+                new ExtractedNodes(
+                    [],
+                    [Node("guide", null, "docs/guide.md") with { NodeType = NodeType.Document }],
+                    [],
+                    [])));
         WorkspaceSource[] sources =
         [
             new(WorkspaceSourceKind.CSharp, "first/first.csproj"),
@@ -121,11 +119,12 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
     {
         var successful = new RecordingExtractor(
             WorkspaceSourceKind.TypeScript,
-            _ => Result.Ok(new ExtractedNodes(
-                [],
-                [Node("frontend", null, "frontend/index.ts")],
-                [],
-                [])));
+            _ => Result.Ok(
+                new ExtractedNodes(
+                    [],
+                    [Node("frontend", null, "frontend/index.ts")],
+                    [],
+                    [])));
         var failing = new RecordingExtractor(
             WorkspaceSourceKind.Markdown,
             _ => Result.Fail("Documentation could not be read."));
@@ -148,14 +147,18 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var source = Node("shared", null, "shared/index.ts");
         var extractor = new RecordingExtractor(
             WorkspaceSourceKind.TypeScript,
-            context => Result.Ok(new ExtractedNodes(
-                [],
-                [source],
-                [new IndexedDependency(source.CanonicalId, context.TargetPath, EdgeType.MethodCall)],
-                [])));
+            context => Result.Ok(
+                new ExtractedNodes(
+                    [],
+                    [source],
+                    [new IndexedDependency(source.CanonicalId, context.TargetPath, EdgeType.MethodCall)],
+                    [])));
         var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
         var handler = CreateHandler(
-            [new(WorkspaceSourceKind.TypeScript, "first/tsconfig.json"), new(WorkspaceSourceKind.TypeScript, "second/tsconfig.json")],
+            [
+                new(WorkspaceSourceKind.TypeScript, "first/tsconfig.json"),
+                new(WorkspaceSourceKind.TypeScript, "second/tsconfig.json")
+            ],
             [extractor],
             repository.Object);
 
@@ -174,11 +177,12 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var edge = new IndexedDependency(source.CanonicalId, "package:react", EdgeType.MethodCall);
         var extractor = new RecordingExtractor(
             WorkspaceSourceKind.TypeScript,
-            _ => Result.Ok(new ExtractedNodes(
-                [],
-                [source],
-                [edge],
-                [])));
+            _ => Result.Ok(
+                new ExtractedNodes(
+                    [],
+                    [source],
+                    [edge],
+                    [])));
         var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
         ExtractedNodes? persisted = null;
         repository
@@ -188,7 +192,10 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
             .Callback<ExtractedNodes, CancellationToken>((nodes, _) => persisted = nodes)
             .Returns(Task.CompletedTask);
         var handler = CreateHandler(
-            [new(WorkspaceSourceKind.TypeScript, "first/tsconfig.json"), new(WorkspaceSourceKind.TypeScript, "second/tsconfig.json")],
+            [
+                new(WorkspaceSourceKind.TypeScript, "first/tsconfig.json"),
+                new(WorkspaceSourceKind.TypeScript, "second/tsconfig.json")
+            ],
             [extractor],
             repository.Object);
 
@@ -208,7 +215,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
     {
         var ct = TestContext.Current.CancellationToken;
         WorkspaceFileChange[] changes = [new(WorkspaceFileChangeAction.Modified, NewPath: "/repo/first/Feature.cs")];
-        var indexer = new Mock<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(MockBehavior.Strict);
+        var indexer =
+            new Mock<ICommandHandler<IndexWorkspaceCommand, Result<IndexWorkspaceOutcome>>>(MockBehavior.Strict);
         indexer
             .Setup(candidate => candidate.Handle(
                 It.Is<IndexWorkspaceCommand>(command => command.ChangedFiles == changes),
@@ -216,7 +224,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
             .ReturnsAsync(Result.Ok(new IndexWorkspaceOutcome(2, 7, 5, 1)));
         var handler = new UpdateWorkspaceFilesCommandHandler(
             indexer.Object,
-            Mock.Of<IWorkspaceChangeFilter>(filter => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+            Mock.Of<IWorkspaceChangeFilter>(filter
+                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
 
         var result = await handler.Handle(
             new UpdateWorkspaceFilesCommand(changes),
@@ -253,7 +262,10 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         $"{name}/{name}.csproj",
         "hash");
 
-    private static IndexedCodeNode Node(string id, string? projectId, string path)
+    private static IndexedCodeNode Node(
+        string id,
+        string? projectId,
+        string path)
         => new(id, projectId, id, id, NodeType.Method, path, 1, 2, "", id);
 
     private sealed class RecordingExtractor(
@@ -274,7 +286,9 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
     private sealed class WorkspacePaths : IIndexingWorkspacePaths
     {
         public string RootPath => "/repo";
+
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
+
         public string ToRepositoryRelativePath(string? filePath) => Path.GetRelativePath(
             RootPath,
             GetRequiredTargetPath(filePath!));

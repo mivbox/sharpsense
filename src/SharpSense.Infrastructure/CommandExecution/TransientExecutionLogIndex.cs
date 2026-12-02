@@ -81,16 +81,17 @@ internal sealed class TransientExecutionLogIndex(TransientExecutionLogDbContext 
                 .ToArrayAsync(ct);
 
             return Result.Ok<ExecutionLogLine[]>(
-                [
-                    .. lines
-                        .Select(static line => new ExecutionLogLine(
-                            line.LineNumber,
-                            line.Text))
-                ]);
+            [
+                .. lines
+                    .Select(static line => new ExecutionLogLine(
+                        line.LineNumber,
+                        line.Text))
+            ]);
         }
         catch (DbException ex)
         {
-            return Result.Fail<ExecutionLogLine[]>($"Failed to read execution-log range {range.StartLine}-{range.EndLine}: {ex.Message}");
+            return Result.Fail<ExecutionLogLine[]>(
+                $"Failed to read execution-log range {range.StartLine}-{range.EndLine}: {ex.Message}");
         }
     }
 

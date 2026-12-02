@@ -1,4 +1,3 @@
-
 using SharpSense.Domain.KnowledgeGraph.Enums;
 
 namespace SharpSense.Domain.KnowledgeGraph.Nodes;

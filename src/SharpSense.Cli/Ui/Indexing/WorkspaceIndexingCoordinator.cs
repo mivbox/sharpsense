@@ -13,7 +13,10 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
 {
     private readonly object _gate = new();
     private readonly Dictionary<Guid, Job> _jobs = [];
-    private readonly Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken, Task> _run;
+
+    private readonly Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>,
+        CancellationToken, Task> _run;
+
     private readonly CancellationToken _applicationStopping;
     private readonly ILogger<WorkspaceIndexingCoordinator> _logger;
     private bool _stopping;
@@ -29,19 +32,20 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 request,
                 update,
                 ct) => WorkspaceIndexingSession.Run(
-                    scopeFactory,
-                    catalog,
-                    selection,
-                    request,
-                    update,
-                    ct),
+                scopeFactory,
+                catalog,
+                selection,
+                request,
+                update,
+                ct),
             lifetime.ApplicationStopping,
             logger)
     {
     }
 
     internal WorkspaceIndexingCoordinator(
-        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken, Task> run,
+        Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
+            Task> run,
         CancellationToken applicationStopping,
         ILogger<WorkspaceIndexingCoordinator> logger)
     {
@@ -209,7 +213,10 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
 
     public async ValueTask DisposeAsync() => await StopAsync(CancellationToken.None);
 
-    private async Task Execute(Job job, WorkspaceSelection selection, StartWorkspaceIndexingRequest request)
+    private async Task Execute(
+        Job job,
+        WorkspaceSelection selection,
+        StartWorkspaceIndexingRequest request)
     {
         try
         {
@@ -277,7 +284,11 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
         }
     }
 
-    private void Complete(Job job, string state, string message, IReadOnlyList<string> diagnostics)
+    private void Complete(
+        Job job,
+        string state,
+        string message,
+        IReadOnlyList<string> diagnostics)
     {
         lock (_gate)
         {
@@ -293,12 +304,14 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
     }
 
     private static bool IsActive(string state) => state is "indexing" or "watching" or "stopping";
+
     private static string Limit(string message) => message.Length <= 2000 ? message : message[..2000];
+
     private static string[] Bound(IReadOnlyList<string> diagnostics) =>
-        [
-            .. diagnostics.Take(20)
-                .Select(Limit)
-        ];
+    [
+        .. diagnostics.Take(20)
+            .Select(Limit)
+    ];
 
     private sealed class Job(CancellationTokenSource cancellation, WorkspaceIndexingStatus status)
     {

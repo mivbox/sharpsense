@@ -1,11 +1,10 @@
 namespace SharpSense.TypeScript.Parsing.Models;
 
 public class VariableDeclarationList(NodeArray<VariableDeclaration> declarations)
-
     : Node(SyntaxKind.VariableDeclarationList),
-    IVariableDeclarationList,
-    IGetRestChildren,
-    IForInitializer
+      IVariableDeclarationList,
+      IGetRestChildren,
+      IForInitializer
 {
     public VariableDeclarationList(NodeArray<VariableDeclaration> declarations, NodeFlags nodeFlags)
         : this(declarations)

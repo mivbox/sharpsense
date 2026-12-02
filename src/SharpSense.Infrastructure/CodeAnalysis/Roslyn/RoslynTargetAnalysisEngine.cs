@@ -93,8 +93,8 @@ internal sealed class RoslynTargetAnalysisEngine : ITargetAnalysisEngine
         var projectIds = new Dictionary<ProjectId, string>();
 
         foreach (var projectGroup in orderedProjects.GroupBy(
-            RoslynPathUtilities.GetRequiredProjectFilePath,
-            FileSystemPaths.Comparer))
+                     RoslynPathUtilities.GetRequiredProjectFilePath,
+                     FileSystemPaths.Comparer))
         {
             var relativeFilePath = repositoryWorkspace.ToRepositoryRelativePath(projectGroup.Key);
             var contentHash = RoslynPathUtilities.ComputeContentHash(_fileSystem, projectGroup.Key);

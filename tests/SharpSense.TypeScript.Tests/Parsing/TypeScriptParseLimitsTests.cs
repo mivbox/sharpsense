@@ -19,22 +19,24 @@ public sealed class TypeScriptParseLimitsTests
         string close,
         string suffix)
     {
-        var source = prefix + string.Concat(Enumerable.Repeat(open, 200)) + value +
-            string.Concat(Enumerable.Repeat(close, 200)) + suffix;
-        var options = new TypeScriptParseOptions
-        {
-            MaxRecursionDepth = 64
-        };
+        var source = prefix +
+            string.Concat(Enumerable.Repeat(open, 200)) +
+            value +
+            string.Concat(Enumerable.Repeat(close, 200)) +
+            suffix;
+        var options = new TypeScriptParseOptions { MaxRecursionDepth = 64 };
 
         var parse = () => TypeScriptParser.Parse("deep.ts", source, options, TestContext.Current.CancellationToken);
 
         parse
             .Should()
-            .Throw<TypeScriptParseLimitException>().Which.Limit
+            .Throw<TypeScriptParseLimitException>()
+            .Which.Limit
             .Should()
             .Be(nameof(options.MaxRecursionDepth));
         TypeScriptParser
-            .Parse("valid.ts", "export const value = 1;", TestContext.Current.CancellationToken).HasErrors
+            .Parse("valid.ts", "export const value = 1;", TestContext.Current.CancellationToken)
+            .HasErrors
             .Should()
             .BeFalse();
     }
@@ -47,10 +49,7 @@ public sealed class TypeScriptParseLimitsTests
             skipTrivia: true,
             textInitial: "/" + new string('(', 200) + "a" + new string(')', 200) + "/u",
             budget: new ParseBudget(
-                new TypeScriptParseOptions
-                {
-                    MaxRecursionDepth = 64
-                },
+                new TypeScriptParseOptions { MaxRecursionDepth = 64 },
                 TestContext.Current.CancellationToken));
         scanner.Scan();
 
@@ -58,7 +57,8 @@ public sealed class TypeScriptParseLimitsTests
 
         scan
             .Should()
-            .Throw<TypeScriptParseLimitException>().Which.Limit
+            .Throw<TypeScriptParseLimitException>()
+            .Which.Limit
             .Should()
             .Be(nameof(TypeScriptParseOptions.MaxRecursionDepth));
     }
@@ -67,10 +67,7 @@ public sealed class TypeScriptParseLimitsTests
     public void WhenNodeBudgetIsExhausted_ThenReportsTheLimitAndSourceOffset()
     {
         const string source = "const a = 1; const b = 2; const c = 3;";
-        var options = new TypeScriptParseOptions
-        {
-            MaxNodeCount = 5
-        };
+        var options = new TypeScriptParseOptions { MaxNodeCount = 5 };
 
         var parse = () => TypeScriptParser.Parse("many.ts", source, options, TestContext.Current.CancellationToken);
 
@@ -82,20 +79,19 @@ public sealed class TypeScriptParseLimitsTests
     [Fact]
     public void WhenSourceLengthExceedsTheLimit_ThenRejectsBeforeParsing()
     {
-        var options = new TypeScriptParseOptions
-        {
-            MaxSourceLength = 3
-        };
+        var options = new TypeScriptParseOptions { MaxSourceLength = 3 };
 
         var parse = () => TypeScriptParser.Parse("large.ts", "    ", options, TestContext.Current.CancellationToken);
 
         parse
             .Should()
-            .Throw<TypeScriptParseLimitException>().Which.Limit
+            .Throw<TypeScriptParseLimitException>()
+            .Which.Limit
             .Should()
             .Be(nameof(options.MaxSourceLength));
         TypeScriptParser
-            .Parse("small.ts", "   ", options, TestContext.Current.CancellationToken).HasErrors
+            .Parse("small.ts", "   ", options, TestContext.Current.CancellationToken)
+            .HasErrors
             .Should()
             .BeFalse();
     }
@@ -105,7 +101,10 @@ public sealed class TypeScriptParseLimitsTests
     [InlineData(100, 0, 100)]
     [InlineData(100, 513, 100)]
     [InlineData(100, 256, 0)]
-    public void WhenLimitsAreInvalid_ThenRejectsTheOptions(int length, int depth, int nodes)
+    public void WhenLimitsAreInvalid_ThenRejectsTheOptions(
+        int length,
+        int depth,
+        int nodes)
     {
         var options = new TypeScriptParseOptions
         {
@@ -127,14 +126,17 @@ public sealed class TypeScriptParseLimitsTests
             ScriptTarget.Latest,
             skipTrivia: true,
             textInitial: "'\\uQ" + new string('a', 1_000_000) + "'",
-            onError: (_, _, _) => cancellation.Cancel(),
+            onError: (
+                _, _,
+                _) => cancellation.Cancel(),
             budget: new ParseBudget(new TypeScriptParseOptions(), cancellation.Token));
 
         var scan = () => scanner.Scan();
 
         scan
             .Should()
-            .Throw<OperationCanceledException>().Which.CancellationToken
+            .Throw<OperationCanceledException>()
+            .Which.CancellationToken
             .Should()
             .Be(cancellation.Token);
         scanner.GetTokenEnd().Should().BeLessThan(100);

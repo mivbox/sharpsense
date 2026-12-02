@@ -13,13 +13,14 @@ internal static class WorkspaceOutput
     {
         WriteIndented = true,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        Converters =
-        {
-            new System.Text.Json.Serialization.JsonStringEnumConverter()
-        }
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }
     };
 
-    public static void Write(CommandContext context, WorkspaceSelection selection, bool json, string verb)
+    public static void Write(
+        CommandContext context,
+        WorkspaceSelection selection,
+        bool json,
+        string verb)
     {
         if (json)
         {
@@ -27,7 +28,8 @@ internal static class WorkspaceOutput
                 context,
                 JsonSerializer.Serialize(
                     Describe(selection),
-                    _jsonOptions) + Environment.NewLine);
+                    _jsonOptions) +
+                Environment.NewLine);
 
             return;
         }
@@ -40,6 +42,7 @@ internal static class WorkspaceOutput
         {
             text.AppendLine($"  {source.Kind}: {source.Path}");
         }
+
         text.AppendLine($"Index with: sharpsense analyze --workspace {selection.Definition.Id}");
         CommandOutput.Write(context, text.ToString());
     }
@@ -59,7 +62,8 @@ internal static class WorkspaceOutput
                         .Select(selection => Describe(
                             selection,
                             isDefault: selection.Definition.Id == defaultWorkspaceId)),
-                    _jsonOptions) + Environment.NewLine);
+                    _jsonOptions) +
+                Environment.NewLine);
 
             return;
         }
@@ -83,7 +87,10 @@ internal static class WorkspaceOutput
         }
     }
 
-    public static void WriteRemoval(CommandContext context, WorkspaceSourceRemoval removal, bool json)
+    public static void WriteRemoval(
+        CommandContext context,
+        WorkspaceSourceRemoval removal,
+        bool json)
     {
         var output = json
             ? JsonSerializer.Serialize(Describe(removal.Selection, removal), _jsonOptions) + Environment.NewLine
@@ -94,11 +101,13 @@ internal static class WorkspaceOutput
     private static string FormatRemoval(WorkspaceSourceRemoval removal)
     {
         var text = new StringBuilder();
-        text.AppendLine($"Removed {removal.RemovedSources.Count} source(s) from workspace '{removal.Selection.Definition.Name}'.");
+        text.AppendLine(
+            $"Removed {removal.RemovedSources.Count} source(s) from workspace '{removal.Selection.Definition.Name}'.");
         foreach (var source in removal.RemovedSources)
         {
             text.AppendLine($"  Removed {source.Kind}: {source.Path}");
         }
+
         foreach (var source in removal.UnmatchedSources)
         {
             text.AppendLine($"  Not registered {source.Kind}: {source.Path}");
@@ -110,7 +119,9 @@ internal static class WorkspaceOutput
     private static object Describe(
         WorkspaceSelection selection,
         WorkspaceSourceRemoval? removal = null,
-        bool? isDefault = null) => new
+        bool? isDefault = null)
+    {
+        return new
         {
             selection.Definition.Id,
             selection.Definition.Name,
@@ -122,4 +133,5 @@ internal static class WorkspaceOutput
             UnmatchedSources = removal?.UnmatchedSources,
             IsDefault = isDefault
         };
+    }
 }

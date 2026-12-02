@@ -11,13 +11,13 @@ public class FunctionLikeDeclarationBase(
     ExclamationToken? exclamationToken = null,
     IBlockOrExpression? body = null)
     : SignatureDeclarationBase(
-        kind,
-        name,
-        typeParameters,
-        parameters,
-        type),
-    IFunctionLikeDeclaration,
-    IGetRestChildren
+          kind,
+          name,
+          typeParameters,
+          parameters,
+          type),
+      IFunctionLikeDeclaration,
+      IGetRestChildren
 {
     public AsteriskToken? AsteriskToken { get; internal set; } = asteriskToken;
 
@@ -25,7 +25,7 @@ public class FunctionLikeDeclarationBase(
 
     public ExclamationToken? ExclamationToken { get; internal set; } = exclamationToken;
 
-    public IBlockOrExpression? Body { get; internal set; } = body;//  Block | Expression
+    public IBlockOrExpression? Body { get; internal set; } = body; //  Block | Expression
 
     public override IEnumerable<INode?> GetRestChildren()
     {

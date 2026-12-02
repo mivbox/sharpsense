@@ -22,10 +22,12 @@ public sealed class CommandPathResolverTests
 
             var resolvedRepositoryRoot = CommandPathResolver.ResolveWorkspaceRoot(repositoryRoot);
 
-            resolvedRepositoryRoot.Should().Be(
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(
-                    repositoryRoot ?? ".",
-                    Environment.CurrentDirectory)));
+            resolvedRepositoryRoot.Should()
+                .Be(
+                    Path.TrimEndingDirectorySeparator(
+                        Path.GetFullPath(
+                            repositoryRoot ?? ".",
+                            Environment.CurrentDirectory)));
         }
         finally
         {

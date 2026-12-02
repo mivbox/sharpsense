@@ -7,10 +7,9 @@ public class MethodSignature(
     NodeArray<TypeParameterDeclaration>? typeParameters,
     NodeArray<ParameterDeclaration>? parameters,
     ITypeNode? type)
-
     : SignatureDeclarationBase(SyntaxKind.MethodSignature, name, typeParameters, parameters, type),
-    ITypeElement,
-    IMethodOrAccessorDeclaration
+      ITypeElement,
+      IMethodOrAccessorDeclaration
 {
     public NodeArray<IModifierLike>? Modifiers { get; internal set; } = modifiers;
 

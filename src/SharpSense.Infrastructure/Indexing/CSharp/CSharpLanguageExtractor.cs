@@ -54,21 +54,22 @@ internal sealed class CSharpLanguageExtractor(
             loadedWorkspace.Value.Diagnostics,
             ct);
 
-        return Result.Ok(new ExtractedNodes(
-            [.. extractionPayload.Projects.Select(ToIndexedProject)],
-            [.. extractionPayload.CodeNodes.Select(ToIndexedCodeNode)],
-            [.. extractionPayload.Edges.Select(ToIndexedDependency)],
-            extractionPayload.Diagnostics,
-            [
-                .. loadedWorkspace.Value.Solution.Projects
-                    .SelectMany(static project => project.Documents
-                        .Select(static document => document.FilePath)
-                        .Concat(project.AdditionalDocuments.Select(static document => document.FilePath))
-                        .Concat(project.AnalyzerConfigDocuments.Select(static document => document.FilePath)))
-                    .OfType<string>()
-                    .Distinct(FileSystemPaths.Comparer)
-            ],
-            CanReuseForDocumentationChanges: true));
+        return Result.Ok(
+            new ExtractedNodes(
+                [.. extractionPayload.Projects.Select(ToIndexedProject)],
+                [.. extractionPayload.CodeNodes.Select(ToIndexedCodeNode)],
+                [.. extractionPayload.Edges.Select(ToIndexedDependency)],
+                extractionPayload.Diagnostics,
+                [
+                    .. loadedWorkspace.Value.Solution.Projects
+                        .SelectMany(static project => project.Documents
+                            .Select(static document => document.FilePath)
+                            .Concat(project.AdditionalDocuments.Select(static document => document.FilePath))
+                            .Concat(project.AnalyzerConfigDocuments.Select(static document => document.FilePath)))
+                        .OfType<string>()
+                        .Distinct(FileSystemPaths.Comparer)
+                ],
+                CanReuseForDocumentationChanges: true));
     }
 
     private async Task<Result<WorkspaceLoadResult>> RefreshWorkspace(
@@ -80,7 +81,8 @@ internal sealed class CSharpLanguageExtractor(
         var sourceOnlyChanges = context.ChangedFiles is { Count: > 0 } &&
             context.ChangedFiles.All(static change =>
                 change.ActionType == WorkspaceFileChangeAction.Modified &&
-                change.GetCurrentPath() is { } path && IsCSharpFilePath(path));
+                change.GetCurrentPath() is { } path &&
+                IsCSharpFilePath(path));
 
         activity.AddTag("workspace.refresh.mode", sourceOnlyChanges ? "source" : "reload");
         if (!sourceOnlyChanges)
@@ -120,9 +122,10 @@ internal sealed class CSharpLanguageExtractor(
             return updatedWorkspace;
         }
 
-        return Result.Ok(new WorkspaceLoadResult(
-            updatedWorkspace.Value.Solution,
-            [.. loadedWorkspace.Value.Diagnostics, .. updatedWorkspace.Value.Diagnostics]));
+        return Result.Ok(
+            new WorkspaceLoadResult(
+                updatedWorkspace.Value.Solution,
+                [.. loadedWorkspace.Value.Diagnostics, .. updatedWorkspace.Value.Diagnostics]));
     }
 
     private string? NormalizePath(string? path)

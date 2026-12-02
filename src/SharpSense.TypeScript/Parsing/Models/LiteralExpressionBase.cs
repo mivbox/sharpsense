@@ -8,7 +8,8 @@ public class LiteralExpressionBase(SyntaxKind kind, string? text)
         string? text,
         bool isUnterminated = false,
         bool hasExtendedUnicodeEscape = false,
-        bool isOctalLiteral = false) : this(kind, text)
+        bool isOctalLiteral = false)
+        : this(kind, text)
     {
         IsUnterminated = isUnterminated;
         HasExtendedUnicodeEscape = hasExtendedUnicodeEscape;

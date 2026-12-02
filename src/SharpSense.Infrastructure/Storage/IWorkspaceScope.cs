@@ -6,5 +6,9 @@ public interface IWorkspaceScope
     WorkspaceSelection Selection { get; }
     bool SkipEmbeddings { get; }
     bool DisableEmbeddingCache { get; }
-    void Bind(WorkspaceSelection selection, bool skipEmbeddings = false, bool disableEmbeddingCache = false);
+
+    void Bind(
+        WorkspaceSelection selection,
+        bool skipEmbeddings = false,
+        bool disableEmbeddingCache = false);
 }

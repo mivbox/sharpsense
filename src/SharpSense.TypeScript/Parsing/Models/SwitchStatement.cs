@@ -1,7 +1,9 @@
-
 namespace SharpSense.TypeScript.Parsing.Models;
 
-public class SwitchStatement(IExpression expression, CaseBlock caseBlock, bool possiblyExhaustive = false)
+public class SwitchStatement(
+    IExpression expression,
+    CaseBlock caseBlock,
+    bool possiblyExhaustive = false)
     : Statement(SyntaxKind.SwitchStatement), IFlowContainer, IGetRestChildren
 {
     public IExpression Expression { get; } = expression;

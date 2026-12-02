@@ -49,26 +49,29 @@ public sealed class MultiTargetProjectMigrationTests
         var retainedProject = await context.ProjectNodes.SingleAsync(project => project.Id == originalProjectId, ct);
         retainedProject.Should().BeEquivalentTo(existingProject);
         context.Database.HasPendingModelChanges().Should().BeFalse();
-        context.GraphNodes.Add(new GraphNodeRecord
-        {
-            Id = 999,
-            CanonicalId = "project:Fixture.App/Fixture.App.csproj#another-target",
-            Kind = GraphNodeKind.Project
-        });
-        context.ProjectNodes.Add(new ProjectNodeRecord
-        {
-            Id = 999,
-            Name = "Fixture.App(another-target)",
-            ProjectDocumentId = existingProject.ProjectDocumentId,
-            ContentHash = existingProject.ContentHash
-        });
+        context.GraphNodes.Add(
+            new GraphNodeRecord
+            {
+                Id = 999,
+                CanonicalId = "project:Fixture.App/Fixture.App.csproj#another-target",
+                Kind = GraphNodeKind.Project
+            });
+        context.ProjectNodes.Add(
+            new ProjectNodeRecord
+            {
+                Id = 999,
+                Name = "Fixture.App(another-target)",
+                ProjectDocumentId = existingProject.ProjectDocumentId,
+                ContentHash = existingProject.ContentHash
+            });
         await context.SaveChangesAsync(ct);
         context.ChangeTracker.Clear();
 
         (await context.ProjectNodes
-            .Where(project => project.ProjectDocumentId == existingProject.ProjectDocumentId)
-            .Select(project => project.Id)
-            .ToArrayAsync(ct)).Should().BeEquivalentTo([originalProjectId, 999]);
+                .Where(project => project.ProjectDocumentId == existingProject.ProjectDocumentId)
+                .Select(project => project.Id)
+                .ToArrayAsync(ct)).Should()
+            .BeEquivalentTo([originalProjectId, 999]);
         (await context.MemoryNodes.SingleAsync(ct)).Should().BeEquivalentTo(memory);
     }
 }

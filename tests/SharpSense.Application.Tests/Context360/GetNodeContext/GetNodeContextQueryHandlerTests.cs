@@ -61,7 +61,9 @@ public sealed class GetNodeContextQueryHandlerTests
         result.IsFailed.Should().BeTrue();
         var error = result.Errors
             .OfType<ServiceError>()
-            .Should().ContainSingle().Which;
+            .Should()
+            .ContainSingle()
+            .Which;
         error.ErrorCode.Should().Be(ServiceErrorCode.NotFound);
         error.Message.Should().Be("No persisted node exists for id 42.");
         repository.Verify(candidate => candidate.GetNodeContext(42, 10, null, ct), Times.Once);
@@ -80,7 +82,9 @@ public sealed class GetNodeContextQueryHandlerTests
         result.IsFailed.Should().BeTrue();
         var error = result.Errors
             .OfType<ServiceError>()
-            .Should().ContainSingle().Which;
+            .Should()
+            .ContainSingle()
+            .Which;
         error.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
@@ -96,8 +100,11 @@ public sealed class GetNodeContextQueryHandlerTests
             TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.OfType<ServiceError>().Should().ContainSingle()
-            .Which.ErrorCode.Should().Be(ServiceErrorCode.InvalidArgument);
+        result.Errors.OfType<ServiceError>()
+            .Should()
+            .ContainSingle()
+            .Which.ErrorCode.Should()
+            .Be(ServiceErrorCode.InvalidArgument);
         repository.VerifyNoOtherCalls();
     }
 

@@ -59,8 +59,7 @@ internal sealed class TypeScriptProjectResolver(
         var directory = fileSystem.Path.GetDirectoryName(absoluteFilePath);
         string? nearestTsConfig = null;
 
-        while (!string.IsNullOrWhiteSpace(directory) &&
-               repositoryWorkspace.IsSameOrSubPath(directory))
+        while (!string.IsNullOrWhiteSpace(directory) && repositoryWorkspace.IsSameOrSubPath(directory))
         {
             var packageJsonPath = fileSystem.Path.Combine(directory, "package.json");
             if (fileSystem.File.Exists(packageJsonPath))
@@ -108,9 +107,9 @@ internal sealed class TypeScriptProjectResolver(
     private string ResolveProjectName(string manifestPath, byte[] contentBytes)
     {
         if (string.Equals(
-            fileSystem.Path.GetFileName(manifestPath),
-            "package.json",
-            StringComparison.OrdinalIgnoreCase))
+                fileSystem.Path.GetFileName(manifestPath),
+                "package.json",
+                StringComparison.OrdinalIgnoreCase))
         {
             try
             {
@@ -135,7 +134,8 @@ internal sealed class TypeScriptProjectResolver(
         var directoryPath = fileSystem.Path.GetDirectoryName(manifestPath);
         var directoryName = string.IsNullOrWhiteSpace(directoryPath)
             ? null
-            : fileSystem.Path.GetFileName(directoryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            : fileSystem.Path.GetFileName(
+                directoryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
         if (!string.IsNullOrWhiteSpace(directoryName))
         {

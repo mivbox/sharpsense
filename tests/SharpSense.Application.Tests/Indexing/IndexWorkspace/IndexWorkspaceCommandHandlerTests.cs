@@ -33,30 +33,29 @@ public sealed class IndexWorkspaceCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [
-                    new IndexedProject("project-app", "App", "/repo/src/App/App.csproj", "hash-1")
-                ],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText)
-                ],
-                [
-                    new IndexedDependency(
-                        "code:project-app:App.Feature.Run()",
-                        "code:project-app:App.Dependency.Execute()",
-                        EdgeType.MethodCall)
-                ],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [new IndexedProject("project-app", "App", "/repo/src/App/App.csproj", "hash-1")],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText)
+                    ],
+                    [
+                        new IndexedDependency(
+                            "code:project-app:App.Feature.Run()",
+                            "code:project-app:App.Dependency.Execute()",
+                            EdgeType.MethodCall)
+                    ],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         embeddingGenerator
             .Setup(candidate => candidate.GenerateBatch(
@@ -146,45 +145,46 @@ public sealed class IndexWorkspaceCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText,
+                            bodyHash)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         ExtractedNodes? persistedGraph = null;
         var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
         repository
             .Setup(candidate => candidate.GetPersistedCodeNodes(ct))
             .ReturnsAsync(
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash,
-                        expectedEmbedding)
-                ]);
+            [
+                new IndexedCodeNode(
+                    "code:project-app:App.Feature.Run()",
+                    "project-app",
+                    "App.Feature.Run()",
+                    "Feature.Run()",
+                    NodeType.Method,
+                    "src/App/Feature.cs",
+                    10,
+                    20,
+                    "Runs the feature.",
+                    expectedSearchText,
+                    bodyHash,
+                    expectedEmbedding)
+            ]);
         repository
             .Setup(candidate => candidate.ReplaceWorkspace(
                 It.IsAny<ExtractedNodes>(),
@@ -252,24 +252,25 @@ public sealed class IndexWorkspaceCommandHandlerTests : IDisposable
             .Setup(candidate => candidate.Extract(
                 It.IsAny<ExtractionContext>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ExtractedNodes(
-                [],
-                [
-                    new IndexedCodeNode(
-                        "code:project-app:App.Feature.Run()",
-                        "project-app",
-                        "App.Feature.Run()",
-                        "Feature.Run()",
-                        NodeType.Method,
-                        "/repo/src/App/Feature.cs",
-                        10,
-                        20,
-                        "Runs the feature.",
-                        expectedSearchText,
-                        bodyHash)
-                ],
-                [],
-                []));
+            .ReturnsAsync(
+                new ExtractedNodes(
+                    [],
+                    [
+                        new IndexedCodeNode(
+                            "code:project-app:App.Feature.Run()",
+                            "project-app",
+                            "App.Feature.Run()",
+                            "Feature.Run()",
+                            NodeType.Method,
+                            "/repo/src/App/Feature.cs",
+                            10,
+                            20,
+                            "Runs the feature.",
+                            expectedSearchText,
+                            bodyHash)
+                    ],
+                    [],
+                    []));
         var embeddingGenerator = new Mock<IEmbeddingGenerator>(MockBehavior.Strict);
         embeddingGenerator
             .Setup(candidate => candidate.GenerateBatch(
@@ -330,5 +331,4 @@ public sealed class IndexWorkspaceCommandHandlerTests : IDisposable
                 ct),
             Times.Once);
     }
-
 }

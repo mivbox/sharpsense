@@ -46,7 +46,8 @@ internal sealed class WorkspaceSourceDiscovery(IFileSystem fileSystem)
             ct.ThrowIfCancellationRequested();
             if (++visited > 10_000)
             {
-                throw new ArgumentException("Repository contains too many source candidates to discover automatically. Add explicit sources instead.");
+                throw new ArgumentException(
+                    "Repository contains too many source candidates to discover automatically. Add explicit sources instead.");
             }
 
             foreach (var file in fileSystem.Directory.EnumerateFiles(directory))
@@ -54,7 +55,8 @@ internal sealed class WorkspaceSourceDiscovery(IFileSystem fileSystem)
                 ct.ThrowIfCancellationRequested();
                 if (++visitedFiles > 100_000 || candidates.Count + markdownDirectories.Count > 2_000)
                 {
-                    throw new ArgumentException("Repository contains too many files or source candidates to discover automatically. Add explicit sources instead.");
+                    throw new ArgumentException(
+                        "Repository contains too many files or source candidates to discover automatically. Add explicit sources instead.");
                 }
 
                 var extension = fileSystem.Path.GetExtension(file);
@@ -76,9 +78,10 @@ internal sealed class WorkspaceSourceDiscovery(IFileSystem fileSystem)
                     var relativeDirectory = fileSystem.Path
                         .GetRelativePath(root, directory)
                         .Replace('\\', '/');
-                    markdownDirectories.Add(relativeDirectory == "."
-                        ? "*.md"
-                        : $"{relativeDirectory}/*.md");
+                    markdownDirectories.Add(
+                        relativeDirectory == "."
+                            ? "*.md"
+                            : $"{relativeDirectory}/*.md");
                 }
             }
 
@@ -92,10 +95,11 @@ internal sealed class WorkspaceSourceDiscovery(IFileSystem fileSystem)
             }
         }
 
-        candidates.AddRange(markdownDirectories
-            .Select(static path => new WorkspaceSource(
-                WorkspaceSourceKind.Markdown,
-                path)));
+        candidates.AddRange(
+            markdownDirectories
+                .Select(static path => new WorkspaceSource(
+                    WorkspaceSourceKind.Markdown,
+                    path)));
 
         return new DiscoveredWorkspaceSources(
             root,

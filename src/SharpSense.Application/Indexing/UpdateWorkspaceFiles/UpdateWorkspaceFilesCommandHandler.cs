@@ -44,9 +44,10 @@ internal sealed class UpdateWorkspaceFilesCommandHandler(
             return Result.Fail(result.Errors);
         }
 
-        return Result.Ok(new UpdateWorkspaceFilesOutcome(
-            result.Value.ProjectsIndexed,
-            result.Value.CodeNodesPersisted,
-            result.Value.DependencyEdgesPersisted));
+        return Result.Ok(
+            new UpdateWorkspaceFilesOutcome(
+                result.Value.ProjectsIndexed,
+                result.Value.CodeNodesPersisted,
+                result.Value.DependencyEdgesPersisted));
     }
 }

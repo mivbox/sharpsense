@@ -16,19 +16,20 @@ internal static class WorkspaceExecutionServiceCollectionExtensions
         services.AddScoped(provider => provider.GetRequiredService<WorkspaceSelection>().Workspace);
         services
             .AddScoped<IOptions<WorkspaceExecutionOptions>>(provider =>
-        {
-            var scope = provider.GetRequiredService<IWorkspaceScope>();
-            var selection = scope.Selection;
-
-            return Options.Create(new WorkspaceExecutionOptions
             {
-                WorkspaceId = selection.Definition.Id.ToString(),
-                RepositoryRoot = selection.Workspace.RootPath,
-                WorkspaceSources = selection.Definition.Sources,
-                SkipEmbeddings = scope.SkipEmbeddings,
-                DisableEmbeddingCache = scope.DisableEmbeddingCache
+                var scope = provider.GetRequiredService<IWorkspaceScope>();
+                var selection = scope.Selection;
+
+                return Options.Create(
+                    new WorkspaceExecutionOptions
+                    {
+                        WorkspaceId = selection.Definition.Id.ToString(),
+                        RepositoryRoot = selection.Workspace.RootPath,
+                        WorkspaceSources = selection.Definition.Sources,
+                        SkipEmbeddings = scope.SkipEmbeddings,
+                        DisableEmbeddingCache = scope.DisableEmbeddingCache
+                    });
             });
-        });
         services.AddPersistence(initializeOnStartup: false, factoryLifetime: ServiceLifetime.Scoped);
 
         return services;

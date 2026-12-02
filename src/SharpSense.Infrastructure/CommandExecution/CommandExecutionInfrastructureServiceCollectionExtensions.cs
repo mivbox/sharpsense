@@ -7,7 +7,9 @@ namespace SharpSense.Infrastructure.CommandExecution;
 
 public static class CommandExecutionInfrastructureServiceCollectionExtensions
 {
-    public static IServiceCollection AddCommandExecutionInfrastructure(this IServiceCollection services, CommandProcessHost host)
+    public static IServiceCollection AddCommandExecutionInfrastructure(
+        this IServiceCollection services,
+        CommandProcessHost host)
     {
         ArgumentNullException.ThrowIfNull(services);
 

@@ -11,8 +11,7 @@ internal sealed partial class Scanner
         [CharacterCodes.LowercaseS] = RegularExpressionFlags.DotAll,
         [CharacterCodes.LowercaseU] = RegularExpressionFlags.Unicode,
         [CharacterCodes.LowercaseV] = RegularExpressionFlags.UnicodeSets,
-        [CharacterCodes.LowercaseY] = RegularExpressionFlags.Sticky
-,
+        [CharacterCodes.LowercaseY] = RegularExpressionFlags.Sticky,
     };
 
     private RegularExpressionFlags? CharacterCodeToRegularExpressionFlag(int ch)
@@ -20,14 +19,15 @@ internal sealed partial class Scanner
         return _charCodeToRegExpFlag.TryGetValue(ch, out RegularExpressionFlags value) ? value : null;
     }
 
-    private static readonly Dictionary<RegularExpressionFlags, LanguageFeatureMinimumTarget> _regExpFlagToFirstAvailableLanguageVersion = new()
-    {
-        [RegularExpressionFlags.HasIndices] = LanguageFeatureMinimumTarget.RegularExpressionFlagsHasIndices,
-        [RegularExpressionFlags.DotAll] = LanguageFeatureMinimumTarget.RegularExpressionFlagsDotAll,
-        [RegularExpressionFlags.Unicode] = LanguageFeatureMinimumTarget.RegularExpressionFlagsUnicode,
-        [RegularExpressionFlags.UnicodeSets] = LanguageFeatureMinimumTarget.RegularExpressionFlagsUnicodeSets,
-        [RegularExpressionFlags.Sticky] = LanguageFeatureMinimumTarget.RegularExpressionFlagsSticky
-    };
+    private static readonly Dictionary<RegularExpressionFlags, LanguageFeatureMinimumTarget>
+        _regExpFlagToFirstAvailableLanguageVersion = new()
+        {
+            [RegularExpressionFlags.HasIndices] = LanguageFeatureMinimumTarget.RegularExpressionFlagsHasIndices,
+            [RegularExpressionFlags.DotAll] = LanguageFeatureMinimumTarget.RegularExpressionFlagsDotAll,
+            [RegularExpressionFlags.Unicode] = LanguageFeatureMinimumTarget.RegularExpressionFlagsUnicode,
+            [RegularExpressionFlags.UnicodeSets] = LanguageFeatureMinimumTarget.RegularExpressionFlagsUnicodeSets,
+            [RegularExpressionFlags.Sticky] = LanguageFeatureMinimumTarget.RegularExpressionFlagsSticky
+        };
 
     public class RegexGroupNameRef : TextRange
     {

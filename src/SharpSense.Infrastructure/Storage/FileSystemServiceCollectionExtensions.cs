@@ -13,7 +13,7 @@ public static class FileSystemServiceCollectionExtensions
         services.TryAddSingleton<IFileSystem, FileSystem>();
         services
             .TryAddSingleton<IFileSystemWatcherFactory>(serviceProvider =>
-            serviceProvider.GetRequiredService<IFileSystem>().FileSystemWatcher);
+                serviceProvider.GetRequiredService<IFileSystem>().FileSystemWatcher);
 
         return services;
     }

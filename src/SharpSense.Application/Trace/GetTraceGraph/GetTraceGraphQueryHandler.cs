@@ -17,18 +17,22 @@ internal sealed class GetTraceGraphQueryHandler(ITraceNavigator navigator, IImpa
 {
     public async Task<Result<TraceGraphResult>> Handle(GetTraceGraphQuery query, CancellationToken ct)
     {
-        if (query.NodeId <= 0 || query.MaxDepth is < 1 or > 10 || query.Direction is not (TraceDirection.Caller or TraceDirection.Callee))
+        if (query.NodeId <= 0 ||
+            query.MaxDepth is < 1 or > 10 ||
+            query.Direction is not (TraceDirection.Caller or TraceDirection.Callee))
         {
-            return Result.Fail(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "A positive nodeId, caller/callee direction, and maxDepth between 1 and 10 are required."));
+            return Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "A positive nodeId, caller/callee direction, and maxDepth between 1 and 10 are required."));
         }
 
         if (query.IncludedEdgeTypes?.Any(static edgeType => !Enum.IsDefined(edgeType)) == true)
         {
-            return Result.Fail(new ServiceError(
-                ServiceErrorCode.InvalidArgument,
-                "Included edge types must be valid graph edge types."));
+            return Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.InvalidArgument,
+                    "Included edge types must be valid graph edge types."));
         }
 
         var includedEdgeTypes = query.IncludedEdgeTypes is { Length: > 0 }
@@ -40,9 +44,10 @@ internal sealed class GetTraceGraphQueryHandler(ITraceNavigator navigator, IImpa
         var root = await navigator.GetRootNode(identifier, ct);
         if (root is null)
         {
-            return Result.Fail(new ServiceError(
-                ServiceErrorCode.NotFound,
-                $"No indexed code node exists for id {query.NodeId}."));
+            return Result.Fail(
+                new ServiceError(
+                    ServiceErrorCode.NotFound,
+                    $"No indexed code node exists for id {query.NodeId}."));
         }
 
         if (query.Direction == TraceDirection.Caller)
@@ -72,14 +77,8 @@ internal sealed class GetTraceGraphQueryHandler(ITraceNavigator navigator, IImpa
 
         // The root counts towards the visible graph budget and must also participate in cycle detection.
         const int maximumNodes = 1000;
-        var visited = new Dictionary<int, CodeNodeResult>
-        {
-            [root.Id] = root
-        };
-        var frontier = new List<int>
-        {
-            root.Id
-        };
+        var visited = new Dictionary<int, CodeNodeResult> { [root.Id] = root };
+        var frontier = new List<int> { root.Id };
         var truncated = false;
 
         for (var depth = 0; depth < query.MaxDepth && frontier.Count > 0; depth++)

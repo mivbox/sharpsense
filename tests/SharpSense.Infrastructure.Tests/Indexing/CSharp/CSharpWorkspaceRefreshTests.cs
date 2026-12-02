@@ -31,7 +31,8 @@ public sealed class CSharpWorkspaceRefreshTests
         var ct = TestContext.Current.CancellationToken;
         var root = Path.Combine(
             Path.GetTempPath(),
-            "sharpsense-csharp-refresh-" + Guid.NewGuid()
+            "sharpsense-csharp-refresh-" +
+            Guid.NewGuid()
                 .ToString("N"));
         Directory.CreateDirectory(root);
         try
@@ -54,12 +55,13 @@ public sealed class CSharpWorkspaceRefreshTests
             var workspace = new RepositoryWorkspace(root, Path.Combine(root, "unused.db"), fileSystem);
             var target = Path.Combine(root, "Workspace.slnx");
             var paths = new IndexingWorkspacePaths(workspace);
-            var options = Options.Create(new WorkspaceExecutionOptions
-            {
-                WorkspaceSources = [new(WorkspaceSourceKind.CSharp, target)],
-                RepositoryRoot = root,
-                SkipEmbeddings = true
-            });
+            var options = Options.Create(
+                new WorkspaceExecutionOptions
+                {
+                    WorkspaceSources = [new(WorkspaceSourceKind.CSharp, target)],
+                    RepositoryRoot = root,
+                    SkipEmbeddings = true
+                });
             var embeddings = new Mock<IEmbeddingGenerator>(MockBehavior.Strict).Object;
             using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
             var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
@@ -84,7 +86,8 @@ public sealed class CSharpWorkspaceRefreshTests
                 Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
             var update = new UpdateWorkspaceFilesCommandHandler(
                 index,
-                Mock.Of<IWorkspaceChangeFilter>(filter => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                Mock.Of<IWorkspaceChangeFilter>(filter
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
 
             var initial = await index.Handle(new IndexWorkspaceCommand(), ct);
             initial.IsSuccess.Should().BeTrue(Errors(initial));
@@ -100,20 +103,23 @@ public sealed class CSharpWorkspaceRefreshTests
             signatureUpdate.IsSuccess.Should().BeTrue(Errors(signatureUpdate));
             (await ConsumerId()).Should().Be(callerId);
             var afterSignature = await repository.GetPersistedCodeNodes(ct);
-            afterSignature.Should().Contain(node => node.FullyQualifiedName.Contains(
-                "Read(long)",
-                StringComparison.Ordinal));
-            afterSignature.Should().NotContain(node => node.FullyQualifiedName.Contains(
-                "Read(int)",
-                StringComparison.Ordinal));
+            afterSignature.Should()
+                .Contain(node => node.FullyQualifiedName.Contains(
+                    "Read(long)",
+                    StringComparison.Ordinal));
+            afterSignature.Should()
+                .NotContain(node => node.FullyQualifiedName.Contains(
+                    "Read(int)",
+                    StringComparison.Ordinal));
             await AssertMatchesFreshIndex();
             await using (var context = await database.GetContext(ct))
             {
-                var targets = await (from edge in context.DependencyEdges
-                                     join node in context.CodeNodes on edge.CalleeNodeId equals node.Id
-                                     where edge.CallerNodeId == callerId && edge.EdgeType == EdgeType.MethodCall
-                                     select node.FullyQualifiedName)
-                    .ToArrayAsync(ct);
+                var targetQuery =
+                    from edge in context.DependencyEdges
+                    join node in context.CodeNodes on edge.CalleeNodeId equals node.Id
+                    where edge.CallerNodeId == callerId && edge.EdgeType == EdgeType.MethodCall
+                    select node.FullyQualifiedName;
+                var targets = await targetQuery.ToArrayAsync(ct);
                 targets.Should().Contain(name => name.Contains("Read(long)", StringComparison.Ordinal));
             }
 
@@ -122,28 +128,32 @@ public sealed class CSharpWorkspaceRefreshTests
             File.Delete(Path.Combine(root, "App/PartA.cs"));
             var membershipUpdate = await update.Handle(
                 new UpdateWorkspaceFilesCommand(
-                    [
-                        new(WorkspaceFileChangeAction.Modified, NewPath: Path.Combine(root, "App/App.csproj")),
-                        new(WorkspaceFileChangeAction.Deleted, OldPath: Path.Combine(root, "App/Deleted.cs")),
-                        new(WorkspaceFileChangeAction.Deleted, OldPath: Path.Combine(root, "App/PartA.cs"))
-                    ]),
+                [
+                    new(WorkspaceFileChangeAction.Modified, NewPath: Path.Combine(root, "App/App.csproj")),
+                    new(WorkspaceFileChangeAction.Deleted, OldPath: Path.Combine(root, "App/Deleted.cs")),
+                    new(WorkspaceFileChangeAction.Deleted, OldPath: Path.Combine(root, "App/PartA.cs"))
+                ]),
                 ct);
             membershipUpdate.IsSuccess.Should().BeTrue(Errors(membershipUpdate));
             var afterMembership = await repository.GetPersistedCodeNodes(ct);
             afterMembership
-                .Where(node => node.RelativeFilePath is "App/Excluded.cs" or "App/Deleted.cs" or "App/PartA.cs").Should().BeEmpty();
-            afterMembership.Should().Contain(node => node.FullyQualifiedName == "Fixture.Shared" && node.RelativeFilePath == "App/PartB.cs");
+                .Where(node => node.RelativeFilePath is "App/Excluded.cs" or "App/Deleted.cs" or "App/PartA.cs")
+                .Should()
+                .BeEmpty();
+            afterMembership.Should()
+                .Contain(node
+                    => node.FullyQualifiedName == "Fixture.Shared" && node.RelativeFilePath == "App/PartB.cs");
             await AssertMatchesFreshIndex();
 
             await Write("Workspace.slnx", Solution(includeOther: false));
             var projectUpdate = await update.Handle(
-                new UpdateWorkspaceFilesCommand(
-                    [new(WorkspaceFileChangeAction.Modified, NewPath: target)]),
+                new UpdateWorkspaceFilesCommand([new(WorkspaceFileChangeAction.Modified, NewPath: target)]),
                 ct);
             projectUpdate.IsSuccess.Should().BeTrue(Errors(projectUpdate));
-            (await repository.GetPersistedCodeNodes(ct)).Should().NotContain(node => node.FullyQualifiedName.Contains(
-                "RemovedProjectType",
-                StringComparison.Ordinal));
+            (await repository.GetPersistedCodeNodes(ct)).Should()
+                .NotContain(node => node.FullyQualifiedName.Contains(
+                    "RemovedProjectType",
+                    StringComparison.Ordinal));
             await using (var context = await database.GetContext(ct))
             {
                 (await context.ProjectNodes.CountAsync(ct)).Should().Be(1);
@@ -154,8 +164,7 @@ public sealed class CSharpWorkspaceRefreshTests
             var savedSnapshot = await Snapshot(database, repository);
             await Write("Workspace.slnx", "<not-valid-xml");
             var failedUpdate = await update.Handle(
-                new UpdateWorkspaceFilesCommand(
-                    [new(WorkspaceFileChangeAction.Modified, NewPath: target)]),
+                new UpdateWorkspaceFilesCommand([new(WorkspaceFileChangeAction.Modified, NewPath: target)]),
                 ct);
             failedUpdate.IsFailed.Should().BeTrue();
             (await Snapshot(database, repository)).Should().Be(savedSnapshot);
@@ -202,38 +211,41 @@ public sealed class CSharpWorkspaceRefreshTests
             {
                 var nodes = await graphRepository.GetPersistedCodeNodes(ct);
                 await using var context = await factory.GetContext(ct);
-                var edges = await (from edge in context.DependencyEdges
-                                   join caller in context.GraphNodes on edge.CallerNodeId equals caller.Id
-                                   join callee in context.GraphNodes on edge.CalleeNodeId equals callee.Id
-                                   select new
-                                   {
-                                       Caller = caller.CanonicalId,
-                                       Callee = callee.CanonicalId,
-                                       edge.EdgeType,
-                                       edge.Metadata
-                                   })
-                    .ToArrayAsync(ct);
-                var projects = await (from project in context.ProjectNodes
-                                      join graph in context.GraphNodes on project.Id equals graph.Id
-                                      join document in context.Documents on project.ProjectDocumentId equals document.Id
-                                      select new
-                                      {
-                                          graph.CanonicalId,
-                                          project.Name,
-                                          document.RelativePath,
-                                          project.ContentHash
-                                      })
-                    .ToArrayAsync(ct);
+                var edgesQuery =
+                    from edge in context.DependencyEdges
+                    join caller in context.GraphNodes on edge.CallerNodeId equals caller.Id
+                    join callee in context.GraphNodes on edge.CalleeNodeId equals callee.Id
+                    select new
+                    {
+                        Caller = caller.CanonicalId,
+                        Callee = callee.CanonicalId,
+                        edge.EdgeType,
+                        edge.Metadata
+                    };
+                var edges = await edgesQuery.ToArrayAsync(ct);
+                var projectsQuery =
+                    from project in context.ProjectNodes
+                    join graph in context.GraphNodes on project.Id equals graph.Id
+                    join document in context.Documents on project.ProjectDocumentId equals document.Id
+                    select new
+                    {
+                        graph.CanonicalId,
+                        project.Name,
+                        document.RelativePath,
+                        project.ContentHash
+                    };
+                var projects = await projectsQuery.ToArrayAsync(ct);
 
-                return JsonSerializer.Serialize(new
-                {
-                    Nodes = nodes.OrderBy(node => node.CanonicalId, StringComparer.Ordinal),
-                    Edges = edges
-                        .OrderBy(edge => edge.Caller, StringComparer.Ordinal)
-                        .ThenBy(edge => edge.Callee, StringComparer.Ordinal)
-                        .ThenBy(edge => edge.EdgeType),
-                    Projects = projects.OrderBy(project => project.CanonicalId, StringComparer.Ordinal)
-                });
+                return JsonSerializer.Serialize(
+                    new
+                    {
+                        Nodes = nodes.OrderBy(node => node.CanonicalId, StringComparer.Ordinal),
+                        Edges = edges
+                            .OrderBy(edge => edge.Caller, StringComparer.Ordinal)
+                            .ThenBy(edge => edge.Callee, StringComparer.Ordinal)
+                            .ThenBy(edge => edge.EdgeType),
+                        Projects = projects.OrderBy(project => project.CanonicalId, StringComparer.Ordinal)
+                    });
             }
 
             async Task Write(string relativePath, string content)
@@ -254,7 +266,8 @@ public sealed class CSharpWorkspaceRefreshTests
 
     private static string Solution(bool includeOther)
         => "<Solution><Project Path=\"App/App.csproj\" />" +
-           (includeOther ? "<Project Path=\"Other/Other.csproj\" />" : "") + "</Solution>";
+            (includeOther ? "<Project Path=\"Other/Other.csproj\" />" : "") +
+            "</Solution>";
 
     private static string Errors(FluentResults.ResultBase result)
         => string.Join("; ", result.Errors.Select(error => error.Message));

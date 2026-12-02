@@ -37,7 +37,9 @@ namespace SharpSense.Cli.Mcp;
 [SuppressMessage("ReSharper", "InconsistentNaming")]
 internal sealed class SharpSenseMcpTools
 {
-    [McpServerTool(ReadOnly = true), Description("Read workspace graph statistics, language and embedding coverage, the last successful index, indexing phase timings, and actionable diagnostics. Does not modify the graph. No node ID is required.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "Read workspace graph statistics, language and embedding coverage, the last successful index, indexing phase timings, and actionable diagnostics. Does not modify the graph. No node ID is required.")]
     public static async Task<GraphStatsSnapshot> graph_stats(
         IQueryHandler<GetGraphStatsQuery, GraphStatsSnapshot> handler,
         CancellationToken ct = default)
@@ -56,11 +58,17 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool, Description("Run an authorized build, test, or diagnostic command expected to produce large output and return bounded matching excerpts. Use semantic_search to discover code and ordinary source tools for small file reads.")]
+    [McpServerTool,
+     Description(
+         "Run an authorized build, test, or diagnostic command expected to produce large output and return bounded matching excerpts. Use semantic_search to discover code and ordinary source tools for small file reads.")]
     public static async Task<CallToolResult> ctx_execute(
         ICommandHandler<ExecuteProcessCommand, Result<CommandExecutionResult>> handler,
-        [Description("Executable followed by arguments. No implicit shell is used. Quote individual arguments containing spaces; pipelines, redirection, and chaining require an explicit shell.")] string command,
-        [Description("Optional FTS expression selecting relevant output lines, for example error OR warning OR failed. This is not a natural-language instruction. Missing or unmatched queries return a compact summary.")] string? query = null,
+        [Description(
+            "Executable followed by arguments. No implicit shell is used. Quote individual arguments containing spaces; pipelines, redirection, and chaining require an explicit shell.")]
+        string command,
+        [Description(
+            "Optional FTS expression selecting relevant output lines, for example error OR warning OR failed. This is not a natural-language instruction. Missing or unmatched queries return a compact summary.")]
+        string? query = null,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.ctx_execute");
@@ -97,15 +105,25 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("Find code implementing a behavior or concept when its symbol name or file location is unknown. Use for discovery during debugging, feature work, refactoring, and review. Returns source locations and node IDs for inspection. Use ordinary text search for exact strings and exhaustive occurrence checks.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "Find code implementing a behavior or concept when its symbol name or file location is unknown. Use for discovery during debugging, feature work, refactoring, and review. Returns source locations and node IDs for inspection. Use ordinary text search for exact strings and exhaustive occurrence checks.")]
     public static async Task<CallToolResult> semantic_search(
         IQueryHandler<HybridSearchQuery, Result<HybridSearchResult>> searchHandler,
-        [Description("A concise behavior, concept, or distinctive symbol to locate. Plain text only; FTS operators and column selectors are not supported.")] string query,
-        [Description("Maximum number of hits to return (1-50). Defaults to 10.")] int limit = 10,
-        [Description("Optional project name or canonical project ID to scope results.")] string? project = null,
-        [Description("Optional node types to include (Class, Interface, Method, Property, Field, Document, Component).")] NodeType[]? nodeTypes = null,
-        [Description("When true, persisted memory content and tags also contribute to ranking.")] bool includeMemories = false,
-        [Description("Optional memory tag filters applied when includeMemories is true.")] string[]? tags = null,
+        [Description(
+            "A concise behavior, concept, or distinctive symbol to locate. Plain text only; FTS operators and column selectors are not supported.")]
+        string query,
+        [Description("Maximum number of hits to return (1-50). Defaults to 10.")]
+        int limit = 10,
+        [Description("Optional project name or canonical project ID to scope results.")]
+        string? project = null,
+        [Description(
+            "Optional node types to include (Class, Interface, Method, Property, Field, Document, Component).")]
+        NodeType[]? nodeTypes = null,
+        [Description("When true, persisted memory content and tags also contribute to ranking.")]
+        bool includeMemories = false,
+        [Description("Optional memory tag filters applied when includeMemories is true.")]
+        string[]? tags = null,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.semantic_search");
@@ -143,13 +161,20 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool, Description("Attach persistent semantic memory to a persisted code node id. Returns the created memory GUID. The intent classifies the memory so it can be filtered at retrieval time.")]
+    [McpServerTool,
+     Description(
+         "Attach persistent semantic memory to a persisted code node id. Returns the created memory GUID. The intent classifies the memory so it can be filtered at retrieval time.")]
     public static async Task<CallToolResult> attach_memory(
         ICommandHandler<AttachMemoryCommand, Result<MemoryNode>> handler,
-        [Description("The persisted integer ID of the target node.")] int nodeId,
-        [Description("The markdown-formatted memory payload to attach.")] string content,
-        [Description("Optional tags used for filtering and classification.")] string[]? tags = null,
-        [Description("The memory's intent classification. One of: Convention, Invariant, Todo, Warning, Decision. Defaults to Convention.")] MemoryIntent intent = MemoryIntent.Convention,
+        [Description("The persisted integer ID of the target node.")]
+        int nodeId,
+        [Description("The markdown-formatted memory payload to attach.")]
+        string content,
+        [Description("Optional tags used for filtering and classification.")]
+        string[]? tags = null,
+        [Description(
+            "The memory's intent classification. One of: Convention, Invariant, Todo, Warning, Decision. Defaults to Convention.")]
+        MemoryIntent intent = MemoryIntent.Convention,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.attach_memory");
@@ -182,15 +207,23 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("List persisted semantic memories across the workspace with optional intent, tag, staleness, text, and paging filters. Returns metadata and short previews; fetch full Markdown with get_memory or get_memories.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "List persisted semantic memories across the workspace with optional intent, tag, staleness, text, and paging filters. Returns metadata and short previews; fetch full Markdown with get_memory or get_memories.")]
     public static async Task<CallToolResult> list_memories(
         IQueryHandler<ListMemoriesQuery, Result<ListMemoriesResult>> handler,
-        [Description("Optional intent filter: Convention, Invariant, Todo, Warning, or Decision.")] MemoryIntent[]? intents = null,
-        [Description("Optional tags; all supplied tags must match.")] string[]? tags = null,
-        [Description("When true, returns only memories whose target node hash has changed.")] bool staleOnly = false,
-        [Description("Optional case-insensitive text matched against content, target symbol, path, and tags.")] string? searchText = null,
-        [Description("Maximum number of memories to return (1-200). Defaults to 50.")] int limit = 50,
-        [Description("Number of matching memories to skip for pagination. Defaults to 0.")] int offset = 0,
+        [Description("Optional intent filter: Convention, Invariant, Todo, Warning, or Decision.")]
+        MemoryIntent[]? intents = null,
+        [Description("Optional tags; all supplied tags must match.")]
+        string[]? tags = null,
+        [Description("When true, returns only memories whose target node hash has changed.")]
+        bool staleOnly = false,
+        [Description("Optional case-insensitive text matched against content, target symbol, path, and tags.")]
+        string? searchText = null,
+        [Description("Maximum number of memories to return (1-200). Defaults to 50.")]
+        int limit = 50,
+        [Description("Number of matching memories to skip for pagination. Defaults to 0.")]
+        int offset = 0,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.list_memories");
@@ -225,7 +258,8 @@ internal sealed class SharpSenseMcpTools
     [McpServerTool, Description("Remove a previously attached semantic memory by its persistent Guid.")]
     public static async Task<CallToolResult> delete_memory(
         ICommandHandler<DeleteMemoryCommand, Result> handler,
-        [Description("The persistent Guid of the memory to remove.")] Guid memoryId,
+        [Description("The persistent Guid of the memory to remove.")]
+        Guid memoryId,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.delete_memory");
@@ -250,10 +284,13 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("Fetch the full markdown content of a previously attached semantic memory by its persistent Guid. Use this after context or trace surfaces a memory id and you need the full text.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "Fetch the full markdown content of a previously attached semantic memory by its persistent Guid. Use this after context or trace surfaces a memory id and you need the full text.")]
     public static async Task<CallToolResult> get_memory(
         IQueryHandler<GetMemoryQuery, Result<MemoryNode>> handler,
-        [Description("The persistent Guid of the memory to fetch.")] Guid memoryId,
+        [Description("The persistent Guid of the memory to fetch.")]
+        Guid memoryId,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.get_memory");
@@ -282,10 +319,13 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("Batch-fetch the full content of multiple memories by their persistent Guids. Returns one rendered memory block per id, in a single round-trip. Use this after a multi-step trace surfaces a list of memory ids.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "Batch-fetch the full content of multiple memories by their persistent Guids. Returns one rendered memory block per id, in a single round-trip. Use this after a multi-step trace surfaces a list of memory ids.")]
     public static async Task<CallToolResult> get_memories(
         IQueryHandler<GetMemoriesQuery, Result<IReadOnlyDictionary<Guid, MemoryNode>>> handler,
-        [Description("The persistent Guids of the memories to fetch.")] Guid[] memoryIds,
+        [Description("The persistent Guids of the memories to fetch.")]
+        Guid[] memoryIds,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.get_memories");
@@ -315,14 +355,21 @@ internal sealed class SharpSenseMcpTools
     }
 
     [McpServerTool(ReadOnly = true)]
-    [Description("Gets an instant 360-degree architectural snapshot of a node. Returns immediate callers, callees, and inheritance hierarchy for a persisted node ID, reporting totals when a bucket is truncated. Use sections to narrow output.")]
+    [Description(
+        "Gets an instant 360-degree architectural snapshot of a node. Returns immediate callers, callees, and inheritance hierarchy for a persisted node ID, reporting totals when a bucket is truncated. Use sections to narrow output.")]
     public static async Task<CallToolResult> context(
         IQueryHandler<GetNodeContextQuery, Result<Context360Result>> handler,
         IQueryHandler<GetNodeMemoriesQuery, Result<MemoryNode[]>> memoryHandler,
-        [Description("The persisted integer ID of the target node.")] int nodeId,
-        [Description("Optional edge-category mask: None, Structural, Semantic or All. Defaults to Structural; use All to include memory metadata.")] EdgeCategory edgeCategories = EdgeCategory.Structural,
-        [Description("Maximum related nodes per section (1-50). Defaults to 10.")] int limit = 10,
-        [Description("Optional subset of sections to return: Callers, Implementers, Callees, Inherits, Parents, Children. Omit for all sections.")] ContextSection[]? sections = null,
+        [Description("The persisted integer ID of the target node.")]
+        int nodeId,
+        [Description(
+            "Optional edge-category mask: None, Structural, Semantic or All. Defaults to Structural; use All to include memory metadata.")]
+        EdgeCategory edgeCategories = EdgeCategory.Structural,
+        [Description("Maximum related nodes per section (1-50). Defaults to 10.")]
+        int limit = 10,
+        [Description(
+            "Optional subset of sections to return: Callers, Implementers, Callees, Inherits, Parents, Children. Omit for all sections.")]
+        ContextSection[]? sections = null,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.context");
@@ -372,16 +419,25 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("Trace dependencies for a persisted integer Node ID. Use direction='caller' for upstream blast radius (default depth 3) or direction='callee' for downstream dependencies (default depth 1). Static relationships do not establish execution order.")]
+    [McpServerTool(ReadOnly = true),
+     Description(
+         "Trace dependencies for a persisted integer Node ID. Use direction='caller' for upstream blast radius (default depth 3) or direction='callee' for downstream dependencies (default depth 1). Static relationships do not establish execution order.")]
     public static async Task<CallToolResult> trace_node(
         IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>> traceGraphHandler,
         IMemoryRepository memoryRepository,
-        [Description("The persisted integer ID of the target node to trace.")] int nodeId,
-        [Description("Direction of the trace: 'caller' (upstream) or 'callee' (downstream). Defaults to 'callee'.")] TraceDirection direction = TraceDirection.Callee,
-        [Description("Optional edge-category mask: None, Structural, Semantic or All. Defaults to Structural; use All to include memory metadata.")] EdgeCategory edgeCategories = EdgeCategory.Structural,
-        [Description("Maximum traversal depth (1-10). Defaults to 3 for caller traces and 1 for callee traces.")] int? maxDepth = null,
-        [Description("When true, include ParentOf structural containment edges in addition to functional edges.")] bool includeStructural = false,
-        [Description("Optional explicit edge types to traverse (overrides includeStructural).")] EdgeType[]? includedEdgeTypes = null,
+        [Description("The persisted integer ID of the target node to trace.")]
+        int nodeId,
+        [Description("Direction of the trace: 'caller' (upstream) or 'callee' (downstream). Defaults to 'callee'.")]
+        TraceDirection direction = TraceDirection.Callee,
+        [Description(
+            "Optional edge-category mask: None, Structural, Semantic or All. Defaults to Structural; use All to include memory metadata.")]
+        EdgeCategory edgeCategories = EdgeCategory.Structural,
+        [Description("Maximum traversal depth (1-10). Defaults to 3 for caller traces and 1 for callee traces.")]
+        int? maxDepth = null,
+        [Description("When true, include ParentOf structural containment edges in addition to functional edges.")]
+        bool includeStructural = false,
+        [Description("Optional explicit edge types to traverse (overrides includeStructural).")]
+        EdgeType[]? includedEdgeTypes = null,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.trace_node");
@@ -450,11 +506,13 @@ internal sealed class SharpSenseMcpTools
         }
     }
 
-    [McpServerTool(ReadOnly = true), Description("Find direct derived classes or interface implementers for a persisted node ID.")]
+    [McpServerTool(ReadOnly = true),
+     Description("Find direct derived classes or interface implementers for a persisted node ID.")]
     public static async Task<CallToolResult> get_inheritors(
         IQueryHandler<GetInheritorsQuery, CodeNodeResult[]> inheritorsHandler,
         ITraceNavigator traceNavigator,
-        [Description("The integer ID of the target base class, abstract class, or interface.")] int nodeId,
+        [Description("The integer ID of the target base class, abstract class, or interface.")]
+        int nodeId,
         CancellationToken ct = default)
     {
         using var activity = SharpSenseTraceSpan.Start("mcp.tool.get_inheritors");
@@ -503,18 +561,11 @@ internal sealed class SharpSenseMcpTools
             intents: null,
             ct);
 
-
     private static CallToolResult TextResult(string text, bool isError = false)
         => new()
         {
             IsError = isError,
-            Content =
-            [
-                new TextContentBlock
-                {
-                    Text = text
-                }
-            ]
+            Content = [new TextContentBlock { Text = text }]
         };
 
     private static string GetErrorMessage(IEnumerable<IError> errors)

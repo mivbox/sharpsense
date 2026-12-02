@@ -15,7 +15,8 @@ public sealed class TraceNavigatorTests
     public async Task WhenCalleesExceedSqliteParameterLimit_ThenReturnsEveryCalleeInOrder()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var factory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var factory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await factory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var callees = await KnowledgeGraphFixture.AddCodeNodes(
@@ -24,12 +25,13 @@ public sealed class TraceNavigatorTests
             96,
             NodeType.Method,
             ct);
-        context.DependencyEdges.AddRange(callees.Select(node => new DependencyEdgeRecord
-        {
-            CallerNodeId = KnowledgeGraphFixture.TargetNodeId,
-            CalleeNodeId = node.Id,
-            EdgeType = EdgeType.MethodCall
-        }));
+        context.DependencyEdges.AddRange(
+            callees.Select(node => new DependencyEdgeRecord
+            {
+                CallerNodeId = KnowledgeGraphFixture.TargetNodeId,
+                CalleeNodeId = node.Id,
+                EdgeType = EdgeType.MethodCall
+            }));
 
         await context.SaveChangesAsync(ct);
         SQLitePCL.raw.sqlite3_limit(
@@ -43,18 +45,17 @@ public sealed class TraceNavigatorTests
         result
             .Select(node => node.Id)
             .Should()
-            .Equal(new[]
-            {
-                KnowledgeGraphFixture.FormatterNodeId,
-                KnowledgeGraphFixture.MessageNodeId
-            }.Concat(callees.Select(node => node.Id)));
+            .Equal(
+                new[] { KnowledgeGraphFixture.FormatterNodeId, KnowledgeGraphFixture.MessageNodeId }.Concat(
+                    callees.Select(node => node.Id)));
     }
 
     [Fact]
     public async Task WhenGetCalleesUsesCaseInsensitiveIdentifier_ThenReturnsDistinctOrderedCallees()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var navigator = new TraceNavigator(inMemoryFactory.CreateDbContextFactory());
@@ -63,16 +64,18 @@ public sealed class TraceNavigatorTests
             new TraceQuery(KnowledgeGraphFixture.TargetFullyQualifiedName.ToLowerInvariant()),
             ct);
 
-        result.Should().SatisfyRespectively(
-            node => node.Id.Should().Be(KnowledgeGraphFixture.FormatterNodeId),
-            node => node.Id.Should().Be(KnowledgeGraphFixture.MessageNodeId));
+        result.Should()
+            .SatisfyRespectively(
+                node => node.Id.Should().Be(KnowledgeGraphFixture.FormatterNodeId),
+                node => node.Id.Should().Be(KnowledgeGraphFixture.MessageNodeId));
     }
 
     [Fact]
     public async Task WhenGetCalleesIncludesStructuralEdges_ThenItReturnsChildNodes()
     {
         var ct = TestContext.Current.CancellationToken;
-        await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
+        await using var inMemoryFactory =
+            new InMemoryContextFactory<SharpSenseDbContext>(options => new SharpSenseDbContext(options));
         await using var context = await inMemoryFactory.GetContext(ct);
         await KnowledgeGraphFixture.Seed(context, ct);
         var navigator = new TraceNavigator(inMemoryFactory.CreateDbContextFactory());
@@ -81,8 +84,9 @@ public sealed class TraceNavigatorTests
             new TraceQuery(KnowledgeGraphFixture.MessageProviderTypeFullyQualifiedName, KnowledgeGraphEdgeTypes.All),
             ct);
 
-        result.Should().SatisfyRespectively(
-            node => node.Id.Should().Be(KnowledgeGraphFixture.CachedMessageNodeId),
-            node => node.Id.Should().Be(KnowledgeGraphFixture.TargetNodeId));
+        result.Should()
+            .SatisfyRespectively(
+                node => node.Id.Should().Be(KnowledgeGraphFixture.CachedMessageNodeId),
+                node => node.Id.Should().Be(KnowledgeGraphFixture.TargetNodeId));
     }
 }
