@@ -48,6 +48,7 @@ internal static class UiApiExtensions
         => exception switch
         {
             WorkspaceBusyException or
+                WorkspaceUseBusyException or
                 WorkspaceIndexBusyException or
                 WorkspaceDefinitionChangedException or
                 GraphRevisionChangedException => 409,

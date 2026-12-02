@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using SharpSense.Application.Shared.Options;
 using SharpSense.Infrastructure.Storage;
 
@@ -15,14 +14,13 @@ internal static class WorkspaceCommandServiceCollectionExtensions
         if (discoverFromDirectory && settings.Workspace is null)
         {
             var workingDirectory = CommandPathResolver.ResolveWorkspaceRoot(settings.WorkspaceRoot);
-            services.AddWorkspaceCatalog();
-            services
-                .TryAddSingleton(provider =>
-                    provider.GetRequiredService<IWorkspaceCatalog>()
-                        .ResolveFromDirectory(workingDirectory));
+            services.AddRepositoryWorkspaceFromDirectory(workingDirectory);
+        }
+        else
+        {
+            services.AddRepositoryWorkspace(settings.Workspace);
         }
 
-        services.AddRepositoryWorkspace(settings.Workspace);
         services.AddOptions<WorkspaceExecutionOptions>()
             .Configure<WorkspaceSelection>((options, selection) =>
             {

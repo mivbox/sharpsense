@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using SharpSense.Application.Workspaces;
 using SharpSense.Cli.Shared;
+using SharpSense.Infrastructure.Storage;
 
 namespace SharpSense.Cli.Ui.Api;
 
@@ -11,6 +13,8 @@ internal static class WorkspaceUiServiceCollectionExtensions
     {
         services.AddSingleton(options);
 
-        return services.AddWorkspaceExecution();
+        return services.AddWorkspaceExecution()
+            .AddWorkspaces()
+            .AddWorkspaceDeletionInfrastructure();
     }
 }

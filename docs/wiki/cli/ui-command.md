@@ -12,7 +12,9 @@ The optional workspace selects the initial view; the server remains a global cat
 
 ## Workspace workflow
 
-Use Workspaces to create or edit a source selection, discover available sources, or merge existing definitions. Open a workspace to run analysis, start/stop watch, inspect index diagnostics, browse the graph, search, try tools, and manage memories.
+Use Workspaces to create or edit a source selection, discover available sources, merge existing definitions, or delete an old workspace. Open a workspace to run analysis, start/stop watch, inspect index diagnostics, browse the graph, search, try tools, and manage memories.
+
+Choose **Delete** on a workspace card and confirm to permanently remove its registration, index, and memories. Your source files stay intact. Stop any active indexing, watch, or MCP session using that workspace before deleting it. If the workspace is the CLI default, choose another with [`workspace use`](workspace-command.md#select-a-workspace) first.
 
 The explorer loads persisted directories and documents on demand. Graph nodes and optional relationships load progressively without a total-result cap. A deleted selected symbol clears its inspector actions; a server restart refreshes cached graph data even before its first index. Progress counts and Pause/Resume controls stay available while loading. Projects, classes, interfaces, components, documents, and external dependencies are visible by default; the type menu can also show methods, properties, and fields. Choose a smaller folder or use Search to focus on a symbol. The UI uses Material UI, TanStack Router and React Query, and a Kiota-generated API client. Query state and clients are isolated by workspace.
 
@@ -36,7 +38,7 @@ The CLI and UI host consume the same application notification contract. SSE expo
 | Route | Scope |
 | --- | --- |
 | `GET/POST /api/workspaces` | Global catalog listing and creation. |
-| `GET/PUT /api/workspaces/{workspaceId}` | Definition selected by route ID. |
+| `GET/PUT/DELETE /api/workspaces/{workspaceId}` | Definition selected by route ID. DELETE returns `204` when complete and `409` if the workspace is in use, is the saved CLI default, or its storage is unsafe to remove. |
 | `POST /api/workspaces/discover` | Candidate sources for a repository root. |
 | `POST /api/workspaces/merge` | Create an independent merged definition. |
 | `GET/POST/DELETE /api/workspaces/{workspaceId}/indexing` | Read status, start analysis/watch, or stop a job. |

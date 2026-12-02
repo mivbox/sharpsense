@@ -1,13 +1,51 @@
 using AwesomeAssertions;
 using Moq;
+using SharpSense.Application.Shared.Errors;
 using SharpSense.Cli.Ui.Indexing;
 using SharpSense.Infrastructure.Storage;
 using System.Collections.Concurrent;
+using System.IO.Abstractions;
 
 namespace SharpSense.IntegrationTests;
 
 public sealed class WorkspaceIndexingCoordinatorTests
 {
+    [Fact]
+    public async Task WhenIndexingIsQueued_ThenWorkspaceDeletionRefusesUntilTheJobStops()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var directory = Directory.CreateTempSubdirectory("sharpsense-queued-delete-");
+        try
+        {
+            var catalog = new WorkspaceCatalog(new FileSystem(), Path.Combine(directory.FullName, "home"));
+            var target = catalog.Create("queued", directory.FullName, []);
+            await using var coordinator = new WorkspaceIndexingCoordinator(
+                (
+                    _, _,
+                    _, cancellation) => Task.Delay(Timeout.InfiniteTimeSpan, cancellation),
+                ct,
+                catalog.AcquireUseLease);
+            var id = target.Definition.Id;
+            coordinator.Start(target, new StartWorkspaceIndexingRequest());
+
+            var denied = catalog.Delete(id, ct);
+
+            denied.Errors.Should()
+                .ContainSingle()
+                .Which.Should()
+                .BeOfType<ServiceError>()
+                .Which.ErrorCode.Should()
+                .Be(ServiceErrorCode.Conflict);
+            var stopped = await coordinator.Stop(id, ct);
+            stopped.State.Should().Be("stopped");
+            catalog.Delete(id, ct).IsSuccess.Should().BeTrue();
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task WhenWorkspacesRunIndependentlyAndDuplicate_ThenStartReusesActiveJob()
     {

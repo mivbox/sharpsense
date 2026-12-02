@@ -66,7 +66,7 @@ internal sealed partial class WorkspaceCatalog
 
     private WorkspaceSelection CreateSelection(WorkspaceDefinition definition)
     {
-        var directory = _fileSystem.Path.Combine(HomeDirectory, "workspaces", definition.Id.ToString("D"));
+        var directory = _fileSystem.Path.Combine(WorkspacesDirectory, definition.Id.ToString("D"));
         var databasePath = _fileSystem.Path.Combine(directory, "index.db");
 
         return new WorkspaceSelection(
@@ -257,15 +257,14 @@ internal sealed partial class WorkspaceCatalog
         _fileSystem.Directory.CreateDirectory(HomeDirectory);
         try
         {
-            return _fileSystem.FileStream.New(
+            return WorkspaceUseLease.OpenLockFile(
+                _fileSystem,
                 _fileSystem.Path.Combine(HomeDirectory, ".workspaces.lock"),
-                FileMode.OpenOrCreate,
-                FileAccess.ReadWrite,
-                FileShare.None);
+                exclusive: true);
         }
-        catch (IOException exception)
+        catch (IOException exception) when (WorkspaceUseLease.IsContended(exception))
         {
-            throw new InvalidOperationException(
+            throw new WorkspaceUseBusyException(
                 "Another process is updating the workspace catalog. Retry this command when it completes.",
                 exception);
         }

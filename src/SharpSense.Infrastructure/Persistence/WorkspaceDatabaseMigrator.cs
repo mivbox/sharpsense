@@ -58,7 +58,8 @@ internal static class WorkspaceDatabaseMigrator
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWrite,
-            Cache = SqliteCacheMode.Shared
+            Cache = SqliteCacheMode.Shared,
+            Pooling = false
         }.ToString();
         await using var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(ct);

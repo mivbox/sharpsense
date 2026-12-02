@@ -1,6 +1,6 @@
 namespace SharpSense.Infrastructure.Storage;
 
-/// <summary>Pins workspace services to one immutable selection for a request or analysis session.</summary>
+/// <summary>Pins a workspace and prevents its deletion for the lifetime of the bound service scope.</summary>
 public interface IWorkspaceScope
 {
     WorkspaceSelection Selection { get; }

@@ -173,6 +173,11 @@ internal partial class Program
                         .WithDescription("Remove selected sources; preserve the workspace and its database."),
                     executionContext);
                 AttachData(
+                    workspace.AddCommand<WorkspaceDeleteCommand>("delete")
+                        .WithDescription(
+                            "Permanently delete a workspace, its index, and its memories; preserve source files."),
+                    executionContext);
+                AttachData(
                     workspace.AddCommand<WorkspaceMergeCommand>("merge")
                         .WithDescription(
                             "Create a workspace combining sources from existing workspaces in the same repository."),

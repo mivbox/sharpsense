@@ -1,13 +1,17 @@
 using SharpSense.Application.Indexing;
+using SharpSense.Application.Workspaces.Abstractions;
 
 namespace SharpSense.Infrastructure.Storage;
 
 /// <summary>Manages named workspace definitions and exclusive indexing leases in the SharpSense home directory.</summary>
-public interface IWorkspaceCatalog
+public interface IWorkspaceCatalog : IWorkspaceDeletion
 {
     Guid? GetDefaultWorkspaceId();
 
     WorkspaceSelection Use(string nameOrId);
+
+    /// <summary>Prevents deletion while the selected registration is in use.</summary>
+    IDisposable AcquireUseLease(WorkspaceSelection selection);
 
     IDisposable AcquireIndexLease(WorkspaceSelection selection);
 

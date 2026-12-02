@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using Microsoft.Data.Sqlite;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
+using SharpSense.Application.Shared.Errors;
 using SharpSense.Infrastructure.Storage;
 using System.IO.Abstractions;
 using System.Text.Json;
@@ -10,6 +11,53 @@ namespace SharpSense.IntegrationTests;
 
 public sealed class McpHostIntegrationTests
 {
+    [Fact]
+    public async Task WhenMcpOwnsWorkspace_ThenDeletionIsBlockedUntilTheHostExits()
+    {
+        var directory = Directory.CreateTempSubdirectory("sharpsense-mcp-delete-");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        var ct = timeout.Token;
+        try
+        {
+            var home = Path.Combine(directory.FullName, "home");
+            var catalog = new WorkspaceCatalog(new FileSystem(), home);
+            var target = catalog.Create("old", directory.FullName, []);
+            var transport = new StdioClientTransport(
+                new StdioClientTransportOptions
+                {
+                    Command = "dotnet",
+                    Arguments = [typeof(Cli.Program).Assembly.Location, "mcp", "--workspace", "old"],
+                    WorkingDirectory = directory.FullName,
+                    EnvironmentVariables = new Dictionary<string, string?> { ["SHARPSENSE_HOME"] = home }
+                });
+            await using (var client = await McpClient.CreateAsync(transport, cancellationToken: ct))
+            {
+                var response = await client.CallToolAsync("graph_stats", cancellationToken: ct);
+                response.IsError.Should().NotBe(true);
+
+                var denied = catalog.Delete(target.Definition.Id, ct);
+
+                denied.Errors.Should()
+                    .ContainSingle()
+                    .Which.Should()
+                    .BeOfType<ServiceError>()
+                    .Which.ErrorCode.Should()
+                    .Be(ServiceErrorCode.Conflict);
+                File.Exists(target.ConfigurationPath).Should().BeTrue();
+            }
+
+            var deleted = catalog.Delete(target.Definition.Id, ct);
+
+            deleted.IsSuccess.Should().BeTrue();
+            Directory.Exists(target.DirectoryPath).Should().BeFalse();
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(false, "missing")]
     [InlineData(true, "incompatible")]

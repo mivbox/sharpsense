@@ -25,6 +25,7 @@ import { ErrorState, LoadingRows } from "../../shared/ui/States";
 import { workspaceCatalogOptions } from "./queries";
 import { WorkspaceEditorDialog } from "./WorkspaceEditorDialog";
 import { MergeWorkspacesDialog } from "./MergeWorkspacesDialog";
+import { DeleteWorkspaceDialog } from "./DeleteWorkspaceDialog";
 import type { WorkspaceSummary } from "../../shared/workspace/models";
 
 export function WorkspacesPage({
@@ -35,6 +36,7 @@ export function WorkspacesPage({
   const catalog = useQuery(workspaceCatalogOptions);
   const [editor, setEditor] = useState<WorkspaceSummary | "new" | null>(null);
   const [merging, setMerging] = useState(false);
+  const [deleting, setDeleting] = useState<WorkspaceSummary | null>(null);
   const workspaces = catalog.data?.workspaces ?? [];
 
   return (
@@ -161,7 +163,7 @@ export function WorkspacesPage({
                         ))}
                       </Stack>
                     </CardContent>
-                    <CardActions sx={{ px: 2, pb: 2 }}>
+                    <CardActions sx={{ px: 2, pb: 2, flexWrap: "wrap" }}>
                       <Button onClick={() => onOpen(workspace)}>
                         Open workspace
                       </Button>
@@ -170,6 +172,13 @@ export function WorkspacesPage({
                         onClick={() => setEditor(workspace)}
                       >
                         Edit sources
+                      </Button>
+                      <Button
+                        color="error"
+                        aria-label={`Delete ${workspace.name}`}
+                        onClick={() => setDeleting(workspace)}
+                      >
+                        Delete
                       </Button>
                     </CardActions>
                   </Card>
@@ -197,6 +206,12 @@ export function WorkspacesPage({
             setMerging(false);
             onOpen(workspace);
           }}
+        />
+      )}
+      {deleting && (
+        <DeleteWorkspaceDialog
+          workspace={deleting}
+          onClose={() => setDeleting(null)}
         />
       )}
     </Box>
