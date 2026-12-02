@@ -512,7 +512,7 @@ public sealed class WorkspaceCatalogTests
         var (_, catalog) = CreateCatalog();
         var first = catalog.Create("first", "/repo", []);
         var second = catalog.Create("second", "/repo", []);
-        var scope = new WorkspaceScope();
+        using var scope = new WorkspaceScope(catalog);
         scope.Bind(first, skipEmbeddings: true);
 
         ((Action)(() => scope.Bind(second))).Should().ThrowExactly<InvalidOperationException>();

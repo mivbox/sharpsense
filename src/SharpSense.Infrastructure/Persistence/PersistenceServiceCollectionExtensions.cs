@@ -31,7 +31,8 @@ public static class PersistenceServiceCollectionExtensions
                 {
                     DataSource = repositoryWorkspace.DatabasePath,
                     Mode = SqliteOpenMode.ReadWriteCreate,
-                    Cache = SqliteCacheMode.Shared
+                    Cache = SqliteCacheMode.Shared,
+                    Pooling = false
                 }.ToString();
 
                 options.UseSqlite(

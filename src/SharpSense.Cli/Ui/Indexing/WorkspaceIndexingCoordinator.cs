@@ -18,6 +18,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
     private readonly Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>,
         CancellationToken, Task> _run;
 
+    private readonly Func<WorkspaceSelection, IDisposable>? _acquireUseLease;
     private readonly CancellationToken _applicationStopping;
     private bool _stopping;
 
@@ -37,17 +38,20 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 request,
                 update,
                 ct),
-            lifetime.ApplicationStopping)
+            lifetime.ApplicationStopping,
+            catalog.AcquireUseLease)
     {
     }
 
     internal WorkspaceIndexingCoordinator(
         Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
             Task> run,
-        CancellationToken applicationStopping)
+        CancellationToken applicationStopping,
+        Func<WorkspaceSelection, IDisposable>? acquireUseLease = null)
     {
         _run = run;
         _applicationStopping = applicationStopping;
+        _acquireUseLease = acquireUseLease;
     }
 
     public WorkspaceIndexingStatus GetStatus(Guid workspaceId)
@@ -120,6 +124,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 _applicationStopping);
             try
             {
+                job.HoldUseLease(_acquireUseLease?.Invoke(selection));
                 _jobs[workspaceId] = job;
                 Publish(job);
                 job.Task = Task.Run(() => Execute(job, selection, request), CancellationToken.None);
@@ -306,6 +311,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
     {
         lock (_gate)
         {
+            job.ReleaseUseLease();
             job.Status = job.Status with
             {
                 State = state,
@@ -341,12 +347,22 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
 
     private sealed class Job(WorkspaceIndexingStatus status, CancellationToken applicationStopping) : IDisposable
     {
+        private IDisposable? _useLease;
+
         public CancellationTokenSource Cancellation { get; } =
             CancellationTokenSource.CreateLinkedTokenSource(applicationStopping);
 
         public WorkspaceIndexingStatus Status { get; set; } = status;
         public Task? Task { get; set; }
 
-        public void Dispose() => Cancellation.Dispose();
+        public void HoldUseLease(IDisposable? lease) => _useLease = lease;
+
+        public void ReleaseUseLease() => Interlocked.Exchange(ref _useLease, null)?.Dispose();
+
+        public void Dispose()
+        {
+            ReleaseUseLease();
+            Cancellation.Dispose();
+        }
     }
 }

@@ -18,6 +18,14 @@ export interface WithWorkspaceItemRequestBuilder extends BaseRequestBuilder<With
     get indexing(): IndexingRequestBuilder;
     /**
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+     * @throws {ProblemDetails} error when the service returns a 400 status code
+     * @throws {ProblemDetails} error when the service returns a 404 status code
+     * @throws {ProblemDetails} error when the service returns a 409 status code
+     * @throws {ProblemDetails} error when the service returns a 500 status code
+     */
+     delete(requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<void>;
+    /**
+     * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {Promise<WorkspaceSummary>}
      * @throws {ProblemDetails} error when the service returns a 404 status code
      */
@@ -31,6 +39,11 @@ export interface WithWorkspaceItemRequestBuilder extends BaseRequestBuilder<With
      * @throws {ProblemDetails} error when the service returns a 409 status code
      */
      put(body: UpdateWorkspaceRequest, requestConfiguration?: RequestConfiguration<object> | undefined) : Promise<WorkspaceSummary | undefined>;
+    /**
+     * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
+     * @returns {RequestInformation}
+     */
+     toDeleteRequestInformation(requestConfiguration?: RequestConfiguration<object> | undefined) : RequestInformation;
     /**
      * @param requestConfiguration Configuration for the request such as headers, query parameters, and middleware options.
      * @returns {RequestInformation}
@@ -60,6 +73,17 @@ export const WithWorkspaceItemRequestBuilderNavigationMetadata: Record<Exclude<k
  * Metadata for all the requests in the request builder.
  */
 export const WithWorkspaceItemRequestBuilderRequestsMetadata: RequestsMetadata = {
+    delete: {
+        uriTemplate: WithWorkspaceItemRequestBuilderUriTemplate,
+        responseBodyContentType: "application/problem+json",
+        errorMappings: {
+            400: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            404: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            409: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+            500: createProblemDetailsFromDiscriminatorValue as ParsableFactory<Parsable>,
+        },
+        adapterMethodName: "sendNoResponseContent",
+    },
     get: {
         uriTemplate: WithWorkspaceItemRequestBuilderUriTemplate,
         responseBodyContentType: "application/json",

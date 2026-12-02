@@ -250,6 +250,24 @@ public sealed class WorkspaceInteractionsTests
     }
 
     [Fact]
+    public async Task WhenDeletionIsDeclined_ThenWorkspaceRemainsRegistered()
+    {
+        var fixture = new Fixture();
+        var target = fixture.Catalog.Create("old", "/repo", []);
+        fixture.Interactions.Setup(x => x.Confirm(
+                It.Is<string>(message => message.Contains("old", StringComparison.Ordinal) &&
+                    message.Contains("memories", StringComparison.Ordinal)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "delete", "old");
+
+        result.Exit.Should().Be(0);
+        fixture.Catalog.Resolve("old").Definition.Id.Should().Be(target.Definition.Id);
+        fixture.Interactions.Verify(x => x.Confirm(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public void WhenDiscoveringSources_ThenOnlySourceCandidatesAreIncluded()
     {
         var fixture = new Fixture();

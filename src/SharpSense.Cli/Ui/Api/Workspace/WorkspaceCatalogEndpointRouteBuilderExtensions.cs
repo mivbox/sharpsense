@@ -15,6 +15,7 @@ internal static class WorkspaceCatalogEndpointRouteBuilderExtensions
             .MapGetWorkspaceEndpoint()
             .MapCreateWorkspaceEndpoint()
             .MapUpdateWorkspaceEndpoint()
+            .MapDeleteWorkspaceEndpoint()
             .MapMergeWorkspacesEndpoint()
             .MapDiscoverWorkspaceSourcesEndpoint();
 

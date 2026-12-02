@@ -9,10 +9,32 @@ namespace SharpSense.Infrastructure.Storage;
 internal sealed class WorkspaceIndexLease : IDisposable
 {
     private Stream? _handle;
+    private readonly IDisposable _useLease;
 
-    private WorkspaceIndexLease(Stream handle) => _handle = handle;
+    private WorkspaceIndexLease(Stream handle, IDisposable useLease)
+    {
+        _handle = handle;
+        _useLease = useLease;
+    }
 
     internal static WorkspaceIndexLease Acquire(
+        IFileSystem fileSystem,
+        string directoryPath,
+        string workspaceName,
+        IDisposable useLease)
+    {
+        try
+        {
+            return new WorkspaceIndexLease(Open(fileSystem, directoryPath, workspaceName), useLease);
+        }
+        catch
+        {
+            useLease.Dispose();
+            throw;
+        }
+    }
+
+    private static Stream Open(
         IFileSystem fileSystem,
         string directoryPath,
         string workspaceName)
@@ -20,12 +42,7 @@ internal sealed class WorkspaceIndexLease : IDisposable
         var lockPath = fileSystem.Path.Combine(directoryPath, ".index.lock");
         try
         {
-            return new WorkspaceIndexLease(
-                fileSystem.FileStream.New(
-                    lockPath,
-                    FileMode.OpenOrCreate,
-                    FileAccess.ReadWrite,
-                    FileShare.None));
+            return WorkspaceUseLease.OpenLockFile(fileSystem, lockPath, exclusive: true);
         }
         catch (IOException exception)
         {
@@ -37,5 +54,16 @@ internal sealed class WorkspaceIndexLease : IDisposable
         }
     }
 
-    public void Dispose() => Interlocked.Exchange(ref _handle, null)?.Dispose();
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _handle, null) is not { } handle)
+        {
+            return;
+        }
+
+        using (_useLease)
+        {
+            handle.Dispose();
+        }
+    }
 }

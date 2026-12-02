@@ -97,6 +97,23 @@ internal static class WorkspaceOutput
         CommandOutput.Write(context, output);
     }
 
+    public static void WriteDeletion(
+        CommandContext context,
+        Guid workspaceId,
+        bool json)
+    {
+        var output = json
+            ? JsonSerializer.Serialize(
+                new
+                {
+                    id = workspaceId,
+                    deleted = true
+                },
+                _jsonOptions)
+            : $"Deleted workspace '{workspaceId:D}'.";
+        CommandOutput.Write(context, output + Environment.NewLine);
+    }
+
     private static string FormatRemoval(WorkspaceSourceRemoval removal)
     {
         var text = new StringBuilder();

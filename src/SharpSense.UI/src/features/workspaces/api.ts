@@ -57,6 +57,12 @@ export async function mergeWorkspaces(name: string, workspaceIds: string[]) {
   );
 }
 
+export async function deleteWorkspace(workspaceId: string) {
+  await workspaceRequest(() =>
+    apiClient.api.workspaces.byWorkspaceId(workspaceId).delete(),
+  );
+}
+
 export async function getIndexingStatus(
   workspaceId: string,
   signal?: AbortSignal,

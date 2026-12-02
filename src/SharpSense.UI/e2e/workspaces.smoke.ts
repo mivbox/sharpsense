@@ -153,6 +153,12 @@ try {
   await waitForIndexedUi(page, originalAlpha.codeNodeCount, true);
 
   await clickButton(page, "Manage workspaces");
+  await page.locator('[aria-label="Delete alpha"]').click();
+  await clickButton(page, "Delete workspace");
+  await page.locator("::-p-text(is in use.)").wait();
+  assert.ok((await catalog()).workspaces.some(({ id }) => id === alpha.id));
+  await clickButton(page, "Cancel");
+
   await createWorkspace(page, "beta", "docs/beta/**/*.md");
   const beta = (await catalog()).workspaces.find(
     (workspace) => workspace.name === "beta",
@@ -261,13 +267,32 @@ try {
     path: path.join(artifacts, "workspace-dashboard-mobile.png"),
     fullPage: true,
   });
-  assert.deepEqual(pageErrors, []);
   const definition = await readFile(
     path.join(home, "workspaces", combined.id, "workspace.yaml"),
     "utf8",
   );
   assert.match(definition, /docs\/alpha/);
   assert.match(definition, /docs\/beta/);
+  await page.locator('[aria-label="Delete beta"]').click();
+  await page
+    .locator("::-p-text(Your source files will not be deleted.)")
+    .wait();
+  await clickButton(page, "Cancel");
+  assert.ok((await catalog()).workspaces.some(({ id }) => id === beta.id));
+  await deleteWorkspace(page, beta.name);
+  assert.deepEqual(
+    (await catalog()).workspaces.map(({ id }) => id).sort(),
+    [alpha.id, combined.id].sort(),
+  );
+  await deleteWorkspace(page, alpha.name);
+  await deleteWorkspace(page, combined.name);
+  await page.locator("::-p-text(Create your first workspace)").wait();
+  assert.deepEqual((await catalog()).workspaces, []);
+  assert.match(
+    await readFile(path.join(repository, "docs", "beta", "guide.md"), "utf8"),
+    /New beta section/,
+  );
+  assert.deepEqual(pageErrors, []);
   console.log(
     JSON.stringify({
       result: "passed",
@@ -282,6 +307,7 @@ try {
         "graph isolation",
         "stop",
         "mobile",
+        "delete confirmation and busy refusal",
       ],
       artifacts,
     }),
@@ -409,6 +435,13 @@ async function fillField(page: Page, text: string, value: string) {
     selector,
     value,
   );
+}
+
+async function deleteWorkspace(page: Page, name: string) {
+  const action = `[aria-label="Delete ${name}"]`;
+  await page.locator(action).click();
+  await clickButton(page, "Delete workspace");
+  await page.waitForSelector(action, { hidden: true });
 }
 
 async function catalog(): Promise<{ workspaces: Workspace[] }> {

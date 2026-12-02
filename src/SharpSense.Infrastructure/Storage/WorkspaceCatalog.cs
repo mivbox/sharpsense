@@ -35,6 +35,8 @@ internal sealed partial class WorkspaceCatalog : IWorkspaceCatalog
 
     public string HomeDirectory { get; }
 
+    private string WorkspacesDirectory => _fileSystem.Path.Combine(HomeDirectory, "workspaces");
+
     public Guid? GetDefaultWorkspaceId()
     {
         var path = _fileSystem.Path.Combine(HomeDirectory, "default-workspace");
@@ -75,21 +77,40 @@ internal sealed partial class WorkspaceCatalog : IWorkspaceCatalog
         return selection;
     }
 
-    public IDisposable AcquireIndexLease(WorkspaceSelection selection)
+    public IDisposable AcquireUseLease(WorkspaceSelection selection)
     {
         ArgumentNullException.ThrowIfNull(selection);
-        var expected = CreateSelection(selection.Definition);
-        if (!PathsEqual(expected.DirectoryPath, selection.DirectoryPath) ||
-            !_fileSystem.File.Exists(expected.ConfigurationPath))
+        var id = selection.Definition.Id;
+        var directory = _fileSystem.Path.Combine(WorkspacesDirectory, id.ToString("D"));
+        var configurationPath = _fileSystem.Path.Combine(directory, "workspace.yaml");
+        if (!PathsEqual(directory, selection.DirectoryPath) ||
+            !PathsEqual(configurationPath, selection.ConfigurationPath))
         {
             throw new WorkspaceDefinitionChangedException(
-                "Workspace registration changed or belongs to another SharpSense home. Resolve the workspace again before indexing.");
+                "Workspace registration changed or belongs to another SharpSense home. Resolve the workspace again.");
         }
 
-        var lease = WorkspaceIndexLease.Acquire(_fileSystem, expected.DirectoryPath, selection.Definition.Name);
+        var lease = WorkspaceUseLease.Acquire(_fileSystem, WorkspacesDirectory, id, exclusive: false);
+        if (_fileSystem.File.Exists(configurationPath))
+        {
+            return lease;
+        }
+
+        lease.Dispose();
+        throw WorkspaceNotFound(id);
+    }
+
+    public IDisposable AcquireIndexLease(WorkspaceSelection selection)
+    {
+        var useLease = AcquireUseLease(selection);
+        var lease = WorkspaceIndexLease.Acquire(
+            _fileSystem,
+            selection.DirectoryPath,
+            selection.Definition.Name,
+            useLease);
         try
         {
-            var current = Read(expected.ConfigurationPath, selection.Definition.Id).Definition;
+            var current = Read(selection.ConfigurationPath, selection.Definition.Id).Definition;
             var selected = selection.Definition;
             if (current.Version != selected.Version ||
                 current.Id != selected.Id ||
@@ -112,7 +133,7 @@ internal sealed partial class WorkspaceCatalog : IWorkspaceCatalog
 
     public IReadOnlyList<WorkspaceSelection> List()
     {
-        var workspacesDirectory = _fileSystem.Path.Combine(HomeDirectory, "workspaces");
+        var workspacesDirectory = WorkspacesDirectory;
         if (!_fileSystem.Directory.Exists(workspacesDirectory))
         {
             return [];
@@ -218,18 +239,19 @@ internal sealed partial class WorkspaceCatalog : IWorkspaceCatalog
     public WorkspaceSelection ResolveById(Guid id)
     {
         var configurationPath = _fileSystem.Path.Combine(
-            HomeDirectory,
-            "workspaces",
+            WorkspacesDirectory,
             id.ToString("D"),
             "workspace.yaml");
         if (!_fileSystem.File.Exists(configurationPath))
         {
-            throw new KeyNotFoundException(
-                $"Workspace '{id:D}' was not found. Run 'sharpsense workspace list' to see registered workspaces.");
+            throw WorkspaceNotFound(id);
         }
 
         return Read(configurationPath, id);
     }
+
+    private static KeyNotFoundException WorkspaceNotFound(Guid id) =>
+        new($"Workspace '{id:D}' was not found. Run 'sharpsense workspace list' to see registered workspaces.");
 
     public WorkspaceSelection Create(
         string name,

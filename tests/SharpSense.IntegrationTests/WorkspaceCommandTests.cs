@@ -13,6 +13,48 @@ namespace SharpSense.IntegrationTests;
 
 public sealed class WorkspaceCommandTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhenWorkspaceDeletionIsNotConfirmed_ThenNonInteractiveCommandRefuses(bool json)
+    {
+        var fixture = new Fixture();
+        var target = fixture.Catalog.Create("old", "/repo", []);
+        string[] args = json ? ["workspace", "delete", "old", "--json"] : ["workspace", "delete", "old"];
+
+        var result = await fixture.Run(TestContext.Current.CancellationToken, args);
+
+        result.ExitCode.Should().Be(1);
+        result.Output.Should().Contain("--yes");
+        fixture.Catalog.Resolve("old").Definition.Id.Should().Be(target.Definition.Id);
+    }
+
+    [Fact]
+    public async Task WhenDefaultChanges_ThenConfirmedDeletionRemovesTheFormerDefaultById()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fixture = new Fixture();
+        var retired = fixture.Catalog.Create("old", "/repo", []);
+        var current = fixture.Catalog.Create("keep", "/repo", []);
+        fixture.Catalog.Use("old");
+        var refused = await fixture.Run(ct, "workspace", "delete", "old", "--yes");
+
+        refused.ExitCode.Should().Be(1, refused.Output);
+        refused.Output.Should().Contain("workspace use");
+        fixture.Catalog.Resolve(null).Definition.Id.Should().Be(retired.Definition.Id);
+
+        var selected = await fixture.Run(ct, "workspace", "use", "keep");
+        selected.ExitCode.Should().Be(0, selected.Output);
+        var deleted = await fixture.Run(ct, "workspace", "delete", retired.Definition.Id.ToString(), "--yes", "--json");
+
+        deleted.ExitCode.Should().Be(0, deleted.Output);
+        using var output = JsonDocument.Parse(deleted.Output);
+        output.RootElement.GetProperty("id").GetGuid().Should().Be(retired.Definition.Id);
+        output.RootElement.GetProperty("deleted").GetBoolean().Should().BeTrue();
+        fixture.FileSystem.Directory.Exists(retired.DirectoryPath).Should().BeFalse();
+        fixture.Catalog.Resolve(null).Definition.Id.Should().Be(current.Definition.Id);
+    }
+
     [Fact]
     public async Task WhenConfiguring_ThenCreatesCompositeWorkspaceWithoutDatabaseOrProjectConfiguration()
     {
