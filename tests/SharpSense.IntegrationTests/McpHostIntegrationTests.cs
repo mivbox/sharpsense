@@ -214,6 +214,7 @@ public sealed class McpHostIntegrationTests
                 "semantic_search",
                 "context",
                 "trace_node",
+                "cognitive_context",
                 "get_inheritors",
                 "get_memory",
                 "get_memories",

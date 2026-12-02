@@ -42,7 +42,7 @@ matters, attach it to the relevant symbol so the next investigation can retrieve
 | --- | --- |
 | **C# semantic analysis** | Roslyn-backed symbols and relationships across your selected projects. |
 | **One graph for your stack** | C#, TypeScript/TSX, and Markdown in a named workspace. |
-| **Focused agent context** | Search, immediate relationships, dependency traces, and impact analysis through MCP. |
+| **Focused agent context** | Search, symbol context, dependency traces, and a `cognitive_context` brief that shows what to inspect before a change. |
 | **Browser exploration** | Manage workspaces, run analysis, inspect the graph, and try queries visually. |
 | **Persistent memories** | Attach decisions and conventions to symbols; source changes can mark notes stale. |
 | **Watch mode** | Refresh the graph as files change and reuse unchanged embeddings. |
@@ -70,6 +70,22 @@ Results are medians of three independent runs per question and condition (`copil
 
 Tokens are provider-reported input plus output across the whole task, including cached input once. Time includes
 agent and MCP startup; the **4.7-second index refresh** is separate.
+
+### Investigation brief: MCP response size
+
+On the same indexed SharpSense workspace, we compared `cognitive_context` with `context` (defaults) plus
+`trace_node` filtered to `MethodCall`, `Implements`, `FieldAccess`, `Import`, and `HttpRequest`. Both traversal
+tools used the same anchor, `direction: "callee"`, and `maxDepth: 1`.
+
+| Anchor | `context` + `trace_node` | `cognitive_context` | Response tokens saved |
+| --- | ---: | ---: | ---: |
+| C# `GetTraceGraphQueryHandler.Handle` | 791 | 382 | **409 (51.7%)** |
+| TSX `ToolsPage` | 712 | 311 | **401 (56.3%)** |
+
+Counts are from the returned MCP text only, tokenized locally with `o200k_base`. They exclude prompts, protocol
+overhead, and model output. The C# brief showed both indexed contract leads; the TSX brief sampled 3 of 48
+indexed boundary leads. These two examples measure response size, not equal coverage, agent accuracy, or
+end-to-end cost.
 
 ## Connect your AI assistant
 
@@ -128,6 +144,7 @@ with a manual entry. Each server stays bound to one workspace; restart it to sel
 | `semantic_search` | Find implementations or docs from behavior; supports `project`, `nodeTypes`, `includeMemories`, and `tags` filters. |
 | `context` | Inspect a symbol's immediate callers, callees, and inheritance with `limit`, `sections`, and truncation totals. |
 | `trace_node` | Follow dependencies or inspect callers affected by a change with configurable `maxDepth` and edge filters. |
+| `cognitive_context` | See which contracts, state references, and boundaries to inspect before changing a method or component. Shows bounded static call-path evidence; optionally focus on one path with `focusNodeId`. |
 | `get_inheritors` | Find direct derived classes and interface implementations. |
 | `graph_stats` | Check graph coverage, indexing timings, and diagnostics. |
 | `attach_memory`, `list_memories`, `get_memory`, `get_memories`, `delete_memory` | List, filter, inspect, and maintain notes attached to indexed symbols. |

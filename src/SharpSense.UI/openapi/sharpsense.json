@@ -331,6 +331,275 @@
         ],
         "type": "object"
       },
+      "CognitiveContextAnalysisCoverage": {
+        "properties": {
+          "bodyStructure": {
+            "type": "string"
+          },
+          "controlFlow": {
+            "type": "string"
+          },
+          "dataFlow": {
+            "type": "string"
+          },
+          "stateReferences": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stateReferences",
+          "bodyStructure",
+          "controlFlow",
+          "dataFlow"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextBreadth": {
+        "description": "Observed code, document and project counts for the analyzed scope.",
+        "properties": {
+          "codeSymbols": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "projects": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "symbolsWithoutProject": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "codeSymbols",
+          "files",
+          "projects",
+          "symbolsWithoutProject"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextLead": {
+        "description": "An indexed relation and the static witness to its in-scope endpoint.",
+        "properties": {
+          "edgeKind": {
+            "$ref": "#/components/schemas/EdgeType"
+          },
+          "inScopeNodeId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathFromAnchor": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sourceId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "targetId": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sourceId",
+          "targetId",
+          "edgeKind",
+          "inScopeNodeId",
+          "pathFromAnchor",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextLeads": {
+        "description": "The observed total and bounded sample of indexed relationships in one bucket.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CognitiveContextLead"
+            },
+            "type": "array"
+          },
+          "observedRelations": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "observedRelations",
+          "items"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextReach": {
+        "description": "Observed unique callables by shortest distance from the anchor.",
+        "properties": {
+          "direct": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "transitive": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "direct",
+          "transitive"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextRequest": {
+        "properties": {
+          "direction": {
+            "default": "callee",
+            "type": "string"
+          },
+          "expectedAnchorCanonicalId": {
+            "type": "string"
+          },
+          "maxDepth": {
+            "default": 3,
+            "format": "int32",
+            "type": "integer"
+          },
+          "nodeId": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodeId",
+          "expectedAnchorCanonicalId"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextResponse": {
+        "properties": {
+          "anchorNodeId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "boundaries": {
+            "$ref": "#/components/schemas/CognitiveContextLeads"
+          },
+          "breadth": {
+            "$ref": "#/components/schemas/CognitiveContextBreadth"
+          },
+          "contracts": {
+            "$ref": "#/components/schemas/CognitiveContextLeads"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/CognitiveContextAnalysisCoverage"
+          },
+          "graphRevision": {
+            "type": "string"
+          },
+          "reach": {
+            "$ref": "#/components/schemas/CognitiveContextReach"
+          },
+          "stateReferences": {
+            "$ref": "#/components/schemas/CognitiveContextLeads"
+          },
+          "symbols": {
+            "items": {
+              "$ref": "#/components/schemas/CognitiveContextSymbol"
+            },
+            "type": "array"
+          },
+          "traversal": {
+            "$ref": "#/components/schemas/CognitiveContextTraversal"
+          }
+        },
+        "required": [
+          "graphRevision",
+          "anchorNodeId",
+          "traversal",
+          "reach",
+          "breadth",
+          "contracts",
+          "stateReferences",
+          "boundaries",
+          "symbols",
+          "coverage"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextSymbol": {
+        "description": "A code declaration used by the report. Locations are not call sites.",
+        "properties": {
+          "endLine": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NodeType"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "relativeFilePath": {
+            "type": "string"
+          },
+          "startLine": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "kind",
+          "relativeFilePath",
+          "startLine",
+          "endLine"
+        ],
+        "type": "object"
+      },
+      "CognitiveContextTraversal": {
+        "description": "The static traversal policy and the reason it stopped.",
+        "properties": {
+          "direction": {
+            "$ref": "#/components/schemas/TraceDirection"
+          },
+          "edgeKind": {
+            "$ref": "#/components/schemas/EdgeType"
+          },
+          "maxDepth": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "nodeLimit": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stopReason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "direction",
+          "edgeKind",
+          "maxDepth",
+          "nodeLimit",
+          "stopReason"
+        ],
+        "type": "object"
+      },
       "Context360Node": {
         "properties": {
           "endLine": {
@@ -1381,7 +1650,7 @@
         "type": "object"
       },
       "MemoryIntent": {
-        "description": "Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intent\nso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decision\ncan be queried separately from a MemoryIntent.Convention.",
+        "description": "Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intent\nso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decision\ncan be queried separately from a MemoryIntent.Convention.",
         "enum": [
           "Convention",
           "Invariant",
@@ -1634,6 +1903,13 @@
           "requiresNode"
         ],
         "type": "object"
+      },
+      "TraceDirection": {
+        "description": "Identifies upstream callers or downstream callees in a trace.",
+        "enum": [
+          "caller",
+          "callee"
+        ]
       },
       "TraceRequest": {
         "properties": {
@@ -2783,6 +3059,78 @@
         },
         "tags": [
           "Tools"
+        ]
+      }
+    },
+    "/api/tools/cognitive-context": {
+      "post": {
+        "operationId": "GetCognitiveContext",
+        "parameters": [
+          {
+            "description": "Stable ID of the registered workspace used for this request. Obtain it from the workspace catalog.",
+            "in": "header",
+            "name": "X-SharpSense-Workspace",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CognitiveContextRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CognitiveContextResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "tags": [
+          "Trace"
         ]
       }
     },

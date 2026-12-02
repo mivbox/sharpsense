@@ -15,6 +15,7 @@ internal static class ToolsEndpointRouteBuilderExtensions
             .MapSearchWorkspaceEndpoint()
             .MapGetNodeContextEndpoint()
             .MapTraceNodeEndpoint()
+            .MapGetCognitiveContextEndpoint()
             .MapGetImpactEndpoint()
             .MapGetInheritorsEndpoint();
 

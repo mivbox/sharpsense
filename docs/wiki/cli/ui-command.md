@@ -25,6 +25,8 @@ On smaller screens, Choose scopes opens the workspace tree in a side drawer. Sel
 
 An active indexing/watch job blocks source edits for that workspace. Stop the job, edit, and analyze again. Jobs belong to the running UI server; stopping the server cancels its jobs.
 
+After running **Trace** on a method or component, choose **Run investigation** below the result. The brief uses the same node, caller/callee direction and depth, but follows only indexed method-call relationships. It shows what contracts, state references and external boundaries to inspect, with declaration locations, static witnesses and coverage limits. Choose a related code symbol to set the next Trace target without running it. The brief is a separate graph snapshot, not an overlay on the original trace. If a rebuilt index replaced the anchor, rerun Trace before investigating.
+
 ## Live analysis progress
 
 Analysis and watch updates show phase, per-language source activity, elapsed time, embedding progress, and committed graph counts. Warnings remain available alongside the latest operation summary. A completed phase does not imply a saved graph: the graph refreshes only after a successful commit.
@@ -44,6 +46,7 @@ The CLI and UI host consume the same application notification contract. SSE expo
 | `GET/POST/DELETE /api/workspaces/{workspaceId}/indexing` | Read status, start analysis/watch, or stop a job. |
 | `GET /api/workspaces/{workspaceId}/indexing/events` | SSE `status` snapshots for the route workspace; periodic `heartbeat` events keep idle connections active. |
 | `GET /api/tools` | Global tool catalog. |
+| `POST /api/tools/cognitive-context` | Workspace-scoped investigation brief for a Trace anchor, with the expected canonical ID to reject stale anchor identities. |
 | `GET /api/graph/nodes/page`, `GET /api/graph/edges/page` | Cursor pages for selected directory IDs, tied to one graph revision. |
 | `GET /api/graph/nodes/{nodeId}/connections` | Selected node summary and paged distinct connected peers, independent of canvas scope and edge visibility. |
 | Graph, tree, overview, tool execution, statistics, and memory routes | Require `X-SharpSense-Workspace: <workspace-guid>`. |

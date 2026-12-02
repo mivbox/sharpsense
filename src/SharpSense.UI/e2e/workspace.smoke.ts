@@ -12,6 +12,7 @@ import { stopChildProcess } from "./stopChildProcess";
 import { clickButton } from "./browserActions";
 import { availablePort } from "./availablePort";
 import { launchBrowser } from "./browserFixture";
+import { verifyInvestigationWorkspaceSwitch } from "./investigationWorkspaceSwitch";
 
 type GraphPageNode = Omit<GraphNode, "id" | "projectId"> & {
   id: number;
@@ -157,7 +158,7 @@ try {
   const initialTreeRequests = requests.filter((url) =>
     url.includes("/api/tree"),
   ).length;
-  await page.click('[data-expand-path="src"]');
+  await page.locator('[data-expand-path="src"]').click();
   await page.waitForSelector('[data-tree-path="src/Fixture"]');
   assert.ok(
     requests.filter((url) => url.includes("/api/tree")).length >
@@ -272,7 +273,7 @@ try {
     {},
     selectedNode.codeNodeId,
   );
-  await page.click('[data-expand-path="src"]');
+  await page.locator('[data-expand-path="src"]').click();
   await page.waitForSelector('[data-tree-path="src/Fixture"]', {
     hidden: true,
   });
@@ -669,6 +670,81 @@ try {
     path: path.join(screenshotDir, "workspace-tools.png"),
     fullPage: true,
   });
+  const investigationRoute = "/api/tools/cognitive-context";
+  const investigations = () =>
+    requests.filter((url) => new URL(url).pathname === investigationRoute)
+      .length;
+  const investigationCount = investigations();
+  const investigationTraceUrl = workspaceUrl(
+    baseUrl,
+    `/tools?tool=trace&nodeId=${impactTarget.codeNodeId}&depth=1&direction=caller`,
+  );
+  await page.goto(investigationTraceUrl, { waitUntil: "domcontentloaded" });
+  await page.locator('[data-testid="run-tool"]').click();
+  const investigationPanel = 'section[aria-label="Investigation"]';
+  await page.waitForSelector(investigationPanel);
+  assert.equal(
+    investigations(),
+    investigationCount,
+    "Trace alone does not investigate.",
+  );
+  const failInvestigation = (request: HTTPRequest) => {
+    const action =
+      new URL(request.url()).pathname === investigationRoute
+        ? request.abort()
+        : request.continue();
+    void action.catch((error: unknown) => pageErrors.push(String(error)));
+  };
+  await page.setRequestInterception(true);
+  page.on("request", failInvestigation);
+  try {
+    await page.locator(`${investigationPanel} button`).click();
+    await page.waitForSelector(`${investigationPanel} [role="alert"]`);
+    await page.waitForSelector('[data-testid="tool-results"]');
+  } finally {
+    page.off("request", failInvestigation);
+    await page.setRequestInterception(false);
+  }
+
+  const investigationResponse = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === investigationRoute &&
+      response.request().method() === "POST",
+  );
+  await page.locator(`${investigationPanel} [role="alert"] button`).click();
+  const investigation = await investigationResponse;
+  assert.equal(investigation.status(), 200);
+  const investigationInput = JSON.parse(
+    investigation.request().postData() ?? "{}",
+  );
+  assert.equal(investigationInput.nodeId, impactTarget.codeNodeId);
+  assert.equal(investigationInput.direction, "caller");
+  assert.equal(investigationInput.maxDepth, 1);
+  assert.ok(investigationInput.expectedAnchorCanonicalId);
+  await page.waitForFunction(
+    (selector) => {
+      const text = document.querySelector(selector)?.textContent;
+      return (
+        text?.includes("Inspect the indexed contract") &&
+        text.includes("Static call path") &&
+        text.includes("data flow were not analyzed")
+      );
+    },
+    {},
+    investigationPanel,
+  );
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  assert.equal(
+    await page.$eval(
+      investigationPanel,
+      (panel) => panel.scrollWidth <= panel.clientWidth,
+    ),
+    true,
+    "Investigation remains readable at a narrow viewport.",
+  );
+  await page.locator(`${investigationPanel} li button`).click();
+  await page.waitForSelector(investigationPanel, { hidden: true });
+  assert.equal(investigations(), investigationCount + 2);
   await field(page, "Node ID", "0");
   assert.equal(
     await page.$eval(
@@ -928,6 +1004,46 @@ try {
     "Explorer must load graph pages instead of full graph arrays.",
   );
   await verifyProgressiveGraph(page, baseUrl, pageErrors);
+  const alternateName = "investigation-alternate";
+  await command("dotnet", [
+    cliDll,
+    "workspace",
+    "create",
+    alternateName,
+    "--repo-root",
+    fixture,
+    "--markdown",
+    "docs/**/*.md",
+  ]);
+  await command("dotnet", [
+    cliDll,
+    "analyze",
+    "--workspace",
+    alternateName,
+    "--no-embeddings",
+  ]);
+  const updatedCatalog = await fetch(baseUrl + "/api/workspaces");
+  assert.equal(updatedCatalog.status, 200);
+  const { workspaces } = (await updatedCatalog.json()) as typeof catalog;
+  const alternateWorkspace = workspaces.find(
+    ({ name }) => name === alternateName,
+  );
+  assert.ok(alternateWorkspace);
+  const switchPage = await browser.newPage();
+  try {
+    switchPage.setDefaultTimeout(timeout);
+    await switchPage.setViewport({ width: 1440, height: 1000 });
+    await verifyInvestigationWorkspaceSwitch(
+      switchPage,
+      investigationTraceUrl,
+      alternateWorkspace,
+    );
+  } finally {
+    await switchPage.close();
+  }
+  console.log(
+    "Investigation workspace switch passed: in-flight request aborted and returning to Trace starts fresh.",
+  );
   console.log(
     "Workspace smoke passed: lazy graph, independent inspector, numeric selection, real memory CRUD, safe labels, search, five tools, URL reload/history, mobile layout.",
   );

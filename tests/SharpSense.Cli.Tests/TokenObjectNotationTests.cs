@@ -5,6 +5,8 @@ using SharpSense.Application.HybridSearch.Models;
 using SharpSense.Application.ImpactAnalysis.Models;
 using SharpSense.Application.Memory.ListMemories.Models;
 using SharpSense.Application.Shared.Models;
+using SharpSense.Application.Trace.GetCognitiveContext.Models;
+using SharpSense.Application.Trace.Models;
 using SharpSense.Cli.Shared;
 using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Domain.KnowledgeGraph.Nodes;
@@ -14,6 +16,40 @@ namespace SharpSense.Cli.Tests;
 
 public sealed class TokenObjectNotationTests
 {
+    [Fact]
+    public void WhenInvestigationShowsPartOfTheFocusedEvidence_ThenDistinguishesTheWitnessAndObservedTotal()
+    {
+        var brief = new CognitiveContextResult(
+            "revision-1",
+            "witness",
+            42,
+            new CognitiveContextFocus(88, "found", [42, 71, 88]),
+            new CognitiveContextTraversal(TraceDirection.Callee, EdgeType.MethodCall, 3, 500, "focus_found"),
+            null,
+            null,
+            new CognitiveContextLeads(0, []),
+            new CognitiveContextLeads(0, []),
+            new CognitiveContextLeads(
+                4,
+                [new CognitiveContextLead(71, 104, EdgeType.HttpRequest, 71, [42, 71], "inspect_outbound_http")]),
+            [new CognitiveContextSymbol(71, "submitOrder", NodeType.Method, "src/submitOrder.ts", 21, 28)]);
+
+        var output = TokenObjectNotation.SerializeCognitiveContext(brief);
+
+        output.Split(Environment.NewLine)
+            .Should()
+            .ContainInConsecutiveOrder("focus:", "  id: 88", "  status: found", "  path_from_anchor: [42, 71, 88]")
+            .And.ContainInConsecutiveOrder(
+                "boundaries: 1 of 4",
+                "  HttpRequest 71 -> 104 (at 71)",
+                "    path_from_anchor: [42, 71]",
+                "    reason: inspect_outbound_http");
+
+        output.Should()
+            .Contain("  - [M] `71` submitOrder src/submitOrder.ts L21-28")
+            .And.NotContain("reach:");
+    }
+
     [Fact]
     public void WhenSearchContainsTsxComponent_ThenFormatsComponentAlongsideCodeNodes()
     {

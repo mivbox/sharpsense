@@ -924,6 +924,20 @@ public sealed partial class UiCommandIntegrationTests
                 .Should()
                 .Be(2);
 
+            var investigation = new
+            {
+                nodeId = 202,
+                expectedAnchorCanonicalId = "code:Fixture.App:Fixture.App.HttpEndpoint"
+            };
+            using var absentAnchor = await firstClient.PostAsJsonAsync(
+                "/api/tools/cognitive-context",
+                investigation,
+                ct);
+            using var nonCallableAnchor =
+                await secondClient.PostAsJsonAsync("/api/tools/cognitive-context", investigation, ct);
+            absentAnchor.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            nonCallableAnchor.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
             using var attached = await firstClient.PostAsJsonAsync(
                 "/api/memory/node/200",
                 new

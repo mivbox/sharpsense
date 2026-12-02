@@ -4,6 +4,8 @@
 // @ts-ignore
 import { createToolDescriptorFromDiscriminatorValue, type ToolDescriptor } from '../../models/index.js';
 // @ts-ignore
+import { CognitiveContextRequestBuilderRequestsMetadata, type CognitiveContextRequestBuilder } from './cognitiveContext/index.js';
+// @ts-ignore
 import { ContextRequestBuilderRequestsMetadata, type ContextRequestBuilder } from './context/index.js';
 // @ts-ignore
 import { GraphStatsRequestBuilderRequestsMetadata, type GraphStatsRequestBuilder } from './graphStats/index.js';
@@ -22,6 +24,10 @@ import { type BaseRequestBuilder, type KeysToExcludeForNavigationMetadata, type 
  * Builds and executes requests for operations under /api/tools
  */
 export interface ToolsRequestBuilder extends BaseRequestBuilder<ToolsRequestBuilder> {
+    /**
+     * The cognitiveContext property
+     */
+    get cognitiveContext(): CognitiveContextRequestBuilder;
     /**
      * The context property
      */
@@ -65,6 +71,9 @@ export const ToolsRequestBuilderUriTemplate = "{+baseurl}/api/tools";
  * Metadata for all the navigation properties in the request builder.
  */
 export const ToolsRequestBuilderNavigationMetadata: Record<Exclude<keyof ToolsRequestBuilder, KeysToExcludeForNavigationMetadata>, NavigationMetadata> = {
+    cognitiveContext: {
+        requestsMetadata: CognitiveContextRequestBuilderRequestsMetadata,
+    },
     context: {
         requestsMetadata: ContextRequestBuilderRequestsMetadata,
     },

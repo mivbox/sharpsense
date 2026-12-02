@@ -13,7 +13,8 @@ If the workspace is not yet verified in this session, call `graph_stats({})` **i
 
 | Step | Tool call |
 | --- | --- |
-| Locate unknown target | `semantic_search({query: "<behavior or symbol>", nodeTypes: ["Class", "Interface", "Method"], limit: 5})` |
+| Locate unknown target | `semantic_search({query: "<behavior or symbol>", nodeTypes: ["Class", "Interface", "Method", "Component"], limit: 5})` |
+| Get an investigation brief for an indexed method or component | `cognitive_context({nodeId: 42, direction: "caller", maxDepth: 3})` |
 | Inspect direct callers, implementers & notes (with `@ path:line`) | `context({nodeId: 42, sections: ["Callers", "Implementers"], limit: 25, edgeCategories: "All"})` |
 | Trace indirect upstream callers | `trace_node({nodeId: 42, direction: "caller", maxDepth: 3})` |
 | Find interface/base implementations | `get_inheritors({nodeId: 42})` |
@@ -22,9 +23,15 @@ If the workspace is not yet verified in this session, call `graph_stats({})` **i
 ## Worked sequence
 
 1. Resolve the target with `semantic_search` (in parallel with `graph_stats({})` on the first turn; reuse already-known IDs) and read its declaration with a bounded `view_range`.
-2. Run `context({nodeId: 42, sections: ["Callers", "Implementers"], limit: 25, edgeCategories: "All"})` (and `get_inheritors({nodeId: 42})` in parallel for interfaces/base types). Use the returned `@ path:line` locations to read only the affected call sites; widen `limit` up to `50` or follow up with `rg` when totals show truncation (for example `callers (25 of 64)`).
-3. Run `trace_node({nodeId: 42, direction: "caller", maxDepth: 3})` when transitive callers matter, fetch surfaced memory IDs with `get_memories`, and verify stale notes against current source.
-4. Read each candidate consumer before classifying its consequence. Check serialization, persistence, DI registrations, cancellation, and external/cross-language boundaries when touched.
+2. For a method or component, start with `cognitive_context` if you need an inspection agenda across the call neighborhood. Skip it if you only need direct relationships or interface implementations.
+3. Use `context` for direct callers, implementers, and attached notes; read the affected call sites at the returned `@ path:line` locations. Widen `limit` up to `50` or follow up with `rg` when totals show truncation (for example `callers (25 of 64)`). Use `get_inheritors` for interfaces/base types and `trace_node` when you need to navigate transitive paths beyond the brief.
+4. Fetch surfaced memory IDs with `get_memories` and verify stale notes against current source. Read each candidate consumer before classifying its consequence. Check serialization, persistence, DI registrations, cancellation, and external/cross-language boundaries when touched.
+
+## Choose the investigation brief when you need an inspection agenda
+
+Use `cognitive_context` when deciding what to inspect before changing a method or component: `direction: "caller"` looks upstream for affected callers; `direction: "callee"` looks downstream for dependencies. The brief samples indexed contracts, C# field/property references, and HTTP/package boundaries, with a static witness to each lead. Add `focusNodeId` for a question about a second known callable: the brief covers one shortest observed path only, and `not_observed` does not mean no path exists.
+
+Read the relevant declarations and check the reported scope, stop reason, and shown/total counts. The brief does not analyze control flow, data flow, or runtime dispatch. Use `context` for direct relationships and notes, or `trace_node` to navigate more of the graph. Use that same `context`/`trace_node` workflow if the server doesn't expose `cognitive_context`.
 
 ## Calibrate the conclusion
 

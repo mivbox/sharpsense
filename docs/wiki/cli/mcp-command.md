@@ -23,6 +23,7 @@ The checked-in `mcp-config.json` is a portable discovery example. `copilot.sh` u
 | `semantic_search` | Find implementations from a behavior, concept or distinctive symbol; supports optional `project` (name or ID), `nodeTypes`, `includeMemories`, and `tags` filters. Limit defaults to 10. |
 | `context` | Bounded immediate relationships for a node ID, with optional `limit` (1–50), `sections` subset, and truncation totals. |
 | `trace_node` | Caller or callee navigation for a persisted integer node ID, with optional `maxDepth` (1–10; defaults to 3 for callers, 1 for callees), `includeStructural`, and `includedEdgeTypes`. |
+| `cognitive_context` | Bounded investigation brief for an indexed method or component. Shows contracts, state references and external boundaries with static call-path evidence. Supports optional `focusNodeId`, `direction` (default callee), and `maxDepth` (1–10; default 3). |
 | `get_inheritors` | Direct derived classes and interface implementers for a persisted integer node ID. |
 | `attach_memory` | Attach Markdown content, optional tags, and an intent to a node; returns the created memory GUID and stale state. |
 | `list_memories` | List persisted memories across the workspace with optional `intents`, `tags`, `staleOnly`, `searchText`, `limit`, and `offset` filters. |
@@ -30,6 +31,10 @@ The checked-in `mcp-config.json` is a portable discovery example. `copilot.sh` u
 | `get_memory` | Fetch one memory's full content. |
 | `get_memories` | Fetch several memories in one request. |
 | `ctx_execute` | Run an authorized noisy build, test or diagnostic command in the workspace root and return bounded matching excerpts. |
+
+Use `semantic_search` to find the node ID, then call `cognitive_context` with `{"nodeId":42,"direction":"caller"}` for upstream investigation. Add `focusNodeId` to restrict the brief to one deterministic shortest static witness, not every possible path. If the focus was not observed, the tool reports why the search stopped instead of substituting a neighborhood brief.
+
+The brief follows indexed method-call relationships and distinguishes observed reach from depth or node limits. For each lead, it returns the indexed relationship, declaration locations, and the witness that makes it relevant. Field/property references reflect indexed C# evidence, not reads versus writes. It does not analyze body structure, control flow, or data flow, predict runtime behavior, or score change safety.
 
 ## Resources
 
