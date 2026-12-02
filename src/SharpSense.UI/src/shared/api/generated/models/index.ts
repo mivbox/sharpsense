@@ -10,7 +10,7 @@ export interface AddMemoryRequest extends AdditionalDataHolder, Parsable {
      */
     content?: string | null;
     /**
-     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
+     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
      */
     intent?: MemoryIntent | null;
     /**
@@ -20,7 +20,7 @@ export interface AddMemoryRequest extends AdditionalDataHolder, Parsable {
 }
 export interface AddMemoryResponse extends AdditionalDataHolder, Parsable {
     /**
-     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
+     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
      */
     intent?: MemoryIntent | null;
     /**
@@ -216,6 +216,214 @@ export interface CodeNodeResult extends AdditionalDataHolder, Parsable {
      */
     summary?: string | null;
 }
+export interface CognitiveContextAnalysisCoverage extends AdditionalDataHolder, Parsable {
+    /**
+     * The bodyStructure property
+     */
+    bodyStructure?: string | null;
+    /**
+     * The controlFlow property
+     */
+    controlFlow?: string | null;
+    /**
+     * The dataFlow property
+     */
+    dataFlow?: string | null;
+    /**
+     * The stateReferences property
+     */
+    stateReferences?: string | null;
+}
+/**
+ * Observed code, document and project counts for the analyzed scope.
+ */
+export interface CognitiveContextBreadth extends AdditionalDataHolder, Parsable {
+    /**
+     * The codeSymbols property
+     */
+    codeSymbols?: number | null;
+    /**
+     * The files property
+     */
+    files?: number | null;
+    /**
+     * The projects property
+     */
+    projects?: number | null;
+    /**
+     * The symbolsWithoutProject property
+     */
+    symbolsWithoutProject?: number | null;
+}
+/**
+ * An indexed relation and the static witness to its in-scope endpoint.
+ */
+export interface CognitiveContextLead extends AdditionalDataHolder, Parsable {
+    /**
+     * The edgeKind property
+     */
+    edgeKind?: EdgeType | null;
+    /**
+     * The inScopeNodeId property
+     */
+    inScopeNodeId?: number | null;
+    /**
+     * The pathFromAnchor property
+     */
+    pathFromAnchor?: number[] | null;
+    /**
+     * The reason property
+     */
+    reason?: string | null;
+    /**
+     * The sourceId property
+     */
+    sourceId?: number | null;
+    /**
+     * The targetId property
+     */
+    targetId?: number | null;
+}
+/**
+ * The observed total and bounded sample of indexed relationships in one bucket.
+ */
+export interface CognitiveContextLeads extends AdditionalDataHolder, Parsable {
+    /**
+     * The items property
+     */
+    items?: CognitiveContextLead[] | null;
+    /**
+     * The observedRelations property
+     */
+    observedRelations?: number | null;
+}
+/**
+ * Observed unique callables by shortest distance from the anchor.
+ */
+export interface CognitiveContextReach extends AdditionalDataHolder, Parsable {
+    /**
+     * The direct property
+     */
+    direct?: number | null;
+    /**
+     * The transitive property
+     */
+    transitive?: number | null;
+}
+export interface CognitiveContextRequest extends AdditionalDataHolder, Parsable {
+    /**
+     * The direction property
+     */
+    direction?: string | null;
+    /**
+     * The expectedAnchorCanonicalId property
+     */
+    expectedAnchorCanonicalId?: string | null;
+    /**
+     * The maxDepth property
+     */
+    maxDepth?: number | null;
+    /**
+     * The nodeId property
+     */
+    nodeId?: number | null;
+}
+export interface CognitiveContextResponse extends AdditionalDataHolder, Parsable {
+    /**
+     * The anchorNodeId property
+     */
+    anchorNodeId?: number | null;
+    /**
+     * The observed total and bounded sample of indexed relationships in one bucket.
+     */
+    boundaries?: CognitiveContextLeads | null;
+    /**
+     * Observed code, document and project counts for the analyzed scope.
+     */
+    breadth?: CognitiveContextBreadth | null;
+    /**
+     * The observed total and bounded sample of indexed relationships in one bucket.
+     */
+    contracts?: CognitiveContextLeads | null;
+    /**
+     * The coverage property
+     */
+    coverage?: CognitiveContextAnalysisCoverage | null;
+    /**
+     * The graphRevision property
+     */
+    graphRevision?: string | null;
+    /**
+     * Observed unique callables by shortest distance from the anchor.
+     */
+    reach?: CognitiveContextReach | null;
+    /**
+     * The observed total and bounded sample of indexed relationships in one bucket.
+     */
+    stateReferences?: CognitiveContextLeads | null;
+    /**
+     * The symbols property
+     */
+    symbols?: CognitiveContextSymbol[] | null;
+    /**
+     * The static traversal policy and the reason it stopped.
+     */
+    traversal?: CognitiveContextTraversal | null;
+}
+/**
+ * A code declaration used by the report. Locations are not call sites.
+ */
+export interface CognitiveContextSymbol extends AdditionalDataHolder, Parsable {
+    /**
+     * The endLine property
+     */
+    endLine?: number | null;
+    /**
+     * The kind property
+     */
+    kind?: NodeType | null;
+    /**
+     * The name property
+     */
+    name?: string | null;
+    /**
+     * The nodeId property
+     */
+    nodeId?: number | null;
+    /**
+     * The relativeFilePath property
+     */
+    relativeFilePath?: string | null;
+    /**
+     * The startLine property
+     */
+    startLine?: number | null;
+}
+/**
+ * The static traversal policy and the reason it stopped.
+ */
+export interface CognitiveContextTraversal extends AdditionalDataHolder, Parsable {
+    /**
+     * Identifies upstream callers or downstream callees in a trace.
+     */
+    direction?: TraceDirection | null;
+    /**
+     * The edgeKind property
+     */
+    edgeKind?: EdgeType | null;
+    /**
+     * The maxDepth property
+     */
+    maxDepth?: number | null;
+    /**
+     * The nodeLimit property
+     */
+    nodeLimit?: number | null;
+    /**
+     * The stopReason property
+     */
+    stopReason?: string | null;
+}
 export interface Context360Node extends AdditionalDataHolder, Parsable {
     /**
      * The endLine property
@@ -399,6 +607,87 @@ export function createAnalysisSummaryFromDiscriminatorValue(parseNode: ParseNode
 // @ts-ignore
 export function createCodeNodeResultFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
     return deserializeIntoCodeNodeResult;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextAnalysisCoverage}
+ */
+// @ts-ignore
+export function createCognitiveContextAnalysisCoverageFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextAnalysisCoverage;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextBreadth}
+ */
+// @ts-ignore
+export function createCognitiveContextBreadthFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextBreadth;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextLead}
+ */
+// @ts-ignore
+export function createCognitiveContextLeadFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextLead;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextLeads}
+ */
+// @ts-ignore
+export function createCognitiveContextLeadsFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextLeads;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextReach}
+ */
+// @ts-ignore
+export function createCognitiveContextReachFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextReach;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextRequest}
+ */
+// @ts-ignore
+export function createCognitiveContextRequestFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextRequest;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextResponse}
+ */
+// @ts-ignore
+export function createCognitiveContextResponseFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextResponse;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextSymbol}
+ */
+// @ts-ignore
+export function createCognitiveContextSymbolFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextSymbol;
+}
+/**
+ * Creates a new instance of the appropriate class based on discriminator value
+ * @param parseNode The parse node to use to read the discriminator value and create the object
+ * @returns {CognitiveContextTraversal}
+ */
+// @ts-ignore
+export function createCognitiveContextTraversalFromDiscriminatorValue(parseNode: ParseNode | undefined) : ((instance?: Parsable) => Record<string, (node: ParseNode) => void>) {
+    return deserializeIntoCognitiveContextTraversal;
 }
 /**
  * Creates a new instance of the appropriate class based on discriminator value
@@ -971,6 +1260,139 @@ export function deserializeIntoCodeNodeResult(codeNodeResult: Partial<CodeNodeRe
         "relativeFilePath": n => { codeNodeResult.relativeFilePath = n.getStringValue(); },
         "startLine": n => { codeNodeResult.startLine = n.getNumberValue(); },
         "summary": n => { codeNodeResult.summary = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextAnalysisCoverage The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextAnalysisCoverage(cognitiveContextAnalysisCoverage: Partial<CognitiveContextAnalysisCoverage> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "bodyStructure": n => { cognitiveContextAnalysisCoverage.bodyStructure = n.getStringValue(); },
+        "controlFlow": n => { cognitiveContextAnalysisCoverage.controlFlow = n.getStringValue(); },
+        "dataFlow": n => { cognitiveContextAnalysisCoverage.dataFlow = n.getStringValue(); },
+        "stateReferences": n => { cognitiveContextAnalysisCoverage.stateReferences = n.getStringValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextBreadth The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextBreadth(cognitiveContextBreadth: Partial<CognitiveContextBreadth> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "codeSymbols": n => { cognitiveContextBreadth.codeSymbols = n.getNumberValue(); },
+        "files": n => { cognitiveContextBreadth.files = n.getNumberValue(); },
+        "projects": n => { cognitiveContextBreadth.projects = n.getNumberValue(); },
+        "symbolsWithoutProject": n => { cognitiveContextBreadth.symbolsWithoutProject = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextLead The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextLead(cognitiveContextLead: Partial<CognitiveContextLead> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "edgeKind": n => { cognitiveContextLead.edgeKind = n.getEnumValue<EdgeType>(EdgeTypeObject); },
+        "inScopeNodeId": n => { cognitiveContextLead.inScopeNodeId = n.getNumberValue(); },
+        "pathFromAnchor": n => { cognitiveContextLead.pathFromAnchor = n.getCollectionOfPrimitiveValues<number>("number"); },
+        "reason": n => { cognitiveContextLead.reason = n.getStringValue(); },
+        "sourceId": n => { cognitiveContextLead.sourceId = n.getNumberValue(); },
+        "targetId": n => { cognitiveContextLead.targetId = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextLeads The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextLeads(cognitiveContextLeads: Partial<CognitiveContextLeads> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "items": n => { cognitiveContextLeads.items = n.getCollectionOfObjectValues<CognitiveContextLead>(createCognitiveContextLeadFromDiscriminatorValue); },
+        "observedRelations": n => { cognitiveContextLeads.observedRelations = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextReach The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextReach(cognitiveContextReach: Partial<CognitiveContextReach> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "direct": n => { cognitiveContextReach.direct = n.getNumberValue(); },
+        "transitive": n => { cognitiveContextReach.transitive = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextRequest The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextRequest(cognitiveContextRequest: Partial<CognitiveContextRequest> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "direction": n => { cognitiveContextRequest.direction = n.getStringValue() ?? "callee"; },
+        "expectedAnchorCanonicalId": n => { cognitiveContextRequest.expectedAnchorCanonicalId = n.getStringValue(); },
+        "maxDepth": n => { cognitiveContextRequest.maxDepth = n.getNumberValue() ?? 3; },
+        "nodeId": n => { cognitiveContextRequest.nodeId = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextResponse The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextResponse(cognitiveContextResponse: Partial<CognitiveContextResponse> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "anchorNodeId": n => { cognitiveContextResponse.anchorNodeId = n.getNumberValue(); },
+        "boundaries": n => { cognitiveContextResponse.boundaries = n.getObjectValue<CognitiveContextLeads>(createCognitiveContextLeadsFromDiscriminatorValue); },
+        "breadth": n => { cognitiveContextResponse.breadth = n.getObjectValue<CognitiveContextBreadth>(createCognitiveContextBreadthFromDiscriminatorValue); },
+        "contracts": n => { cognitiveContextResponse.contracts = n.getObjectValue<CognitiveContextLeads>(createCognitiveContextLeadsFromDiscriminatorValue); },
+        "coverage": n => { cognitiveContextResponse.coverage = n.getObjectValue<CognitiveContextAnalysisCoverage>(createCognitiveContextAnalysisCoverageFromDiscriminatorValue); },
+        "graphRevision": n => { cognitiveContextResponse.graphRevision = n.getStringValue(); },
+        "reach": n => { cognitiveContextResponse.reach = n.getObjectValue<CognitiveContextReach>(createCognitiveContextReachFromDiscriminatorValue); },
+        "stateReferences": n => { cognitiveContextResponse.stateReferences = n.getObjectValue<CognitiveContextLeads>(createCognitiveContextLeadsFromDiscriminatorValue); },
+        "symbols": n => { cognitiveContextResponse.symbols = n.getCollectionOfObjectValues<CognitiveContextSymbol>(createCognitiveContextSymbolFromDiscriminatorValue); },
+        "traversal": n => { cognitiveContextResponse.traversal = n.getObjectValue<CognitiveContextTraversal>(createCognitiveContextTraversalFromDiscriminatorValue); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextSymbol The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextSymbol(cognitiveContextSymbol: Partial<CognitiveContextSymbol> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "endLine": n => { cognitiveContextSymbol.endLine = n.getNumberValue(); },
+        "kind": n => { cognitiveContextSymbol.kind = n.getEnumValue<NodeType>(NodeTypeObject); },
+        "name": n => { cognitiveContextSymbol.name = n.getStringValue(); },
+        "nodeId": n => { cognitiveContextSymbol.nodeId = n.getNumberValue(); },
+        "relativeFilePath": n => { cognitiveContextSymbol.relativeFilePath = n.getStringValue(); },
+        "startLine": n => { cognitiveContextSymbol.startLine = n.getNumberValue(); },
+    }
+}
+/**
+ * The deserialization information for the current model
+ * @param CognitiveContextTraversal The instance to deserialize into.
+ * @returns {Record<string, (node: ParseNode) => void>}
+ */
+// @ts-ignore
+export function deserializeIntoCognitiveContextTraversal(cognitiveContextTraversal: Partial<CognitiveContextTraversal> | undefined = {}) : Record<string, (node: ParseNode) => void> {
+    return {
+        "direction": n => { cognitiveContextTraversal.direction = n.getEnumValue<TraceDirection>(TraceDirectionObject); },
+        "edgeKind": n => { cognitiveContextTraversal.edgeKind = n.getEnumValue<EdgeType>(EdgeTypeObject); },
+        "maxDepth": n => { cognitiveContextTraversal.maxDepth = n.getNumberValue(); },
+        "nodeLimit": n => { cognitiveContextTraversal.nodeLimit = n.getNumberValue(); },
+        "stopReason": n => { cognitiveContextTraversal.stopReason = n.getStringValue(); },
     }
 }
 /**
@@ -2239,7 +2661,7 @@ export interface MemoryNode extends AdditionalDataHolder, Parsable {
      */
     id?: Guid | null;
     /**
-     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
+     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
      */
     intent?: MemoryIntent | null;
     /**
@@ -2276,7 +2698,7 @@ export interface MemoryNodeSummary extends AdditionalDataHolder, Parsable {
      */
     id?: Guid | null;
     /**
-     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
+     * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
      */
     intent?: MemoryIntent | null;
     /**
@@ -2472,6 +2894,148 @@ export function serializeCodeNodeResult(writer: SerializationWriter, codeNodeRes
     writer.writeNumberValue("startLine", codeNodeResult.startLine);
     writer.writeStringValue("summary", codeNodeResult.summary);
     writer.writeAdditionalData(codeNodeResult.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextAnalysisCoverage The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextAnalysisCoverage(writer: SerializationWriter, cognitiveContextAnalysisCoverage: Partial<CognitiveContextAnalysisCoverage> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextAnalysisCoverage || isSerializingDerivedType) { return; }
+    writer.writeStringValue("bodyStructure", cognitiveContextAnalysisCoverage.bodyStructure);
+    writer.writeStringValue("controlFlow", cognitiveContextAnalysisCoverage.controlFlow);
+    writer.writeStringValue("dataFlow", cognitiveContextAnalysisCoverage.dataFlow);
+    writer.writeStringValue("stateReferences", cognitiveContextAnalysisCoverage.stateReferences);
+    writer.writeAdditionalData(cognitiveContextAnalysisCoverage.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextBreadth The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextBreadth(writer: SerializationWriter, cognitiveContextBreadth: Partial<CognitiveContextBreadth> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextBreadth || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("codeSymbols", cognitiveContextBreadth.codeSymbols);
+    writer.writeNumberValue("files", cognitiveContextBreadth.files);
+    writer.writeNumberValue("projects", cognitiveContextBreadth.projects);
+    writer.writeNumberValue("symbolsWithoutProject", cognitiveContextBreadth.symbolsWithoutProject);
+    writer.writeAdditionalData(cognitiveContextBreadth.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextLead The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextLead(writer: SerializationWriter, cognitiveContextLead: Partial<CognitiveContextLead> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextLead || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<EdgeType>("edgeKind", cognitiveContextLead.edgeKind);
+    writer.writeNumberValue("inScopeNodeId", cognitiveContextLead.inScopeNodeId);
+    writer.writeCollectionOfPrimitiveValues<number>("pathFromAnchor", cognitiveContextLead.pathFromAnchor);
+    writer.writeStringValue("reason", cognitiveContextLead.reason);
+    writer.writeNumberValue("sourceId", cognitiveContextLead.sourceId);
+    writer.writeNumberValue("targetId", cognitiveContextLead.targetId);
+    writer.writeAdditionalData(cognitiveContextLead.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextLeads The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextLeads(writer: SerializationWriter, cognitiveContextLeads: Partial<CognitiveContextLeads> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextLeads || isSerializingDerivedType) { return; }
+    writer.writeCollectionOfObjectValues<CognitiveContextLead>("items", cognitiveContextLeads.items, serializeCognitiveContextLead);
+    writer.writeNumberValue("observedRelations", cognitiveContextLeads.observedRelations);
+    writer.writeAdditionalData(cognitiveContextLeads.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextReach The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextReach(writer: SerializationWriter, cognitiveContextReach: Partial<CognitiveContextReach> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextReach || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("direct", cognitiveContextReach.direct);
+    writer.writeNumberValue("transitive", cognitiveContextReach.transitive);
+    writer.writeAdditionalData(cognitiveContextReach.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextRequest The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextRequest(writer: SerializationWriter, cognitiveContextRequest: Partial<CognitiveContextRequest> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextRequest || isSerializingDerivedType) { return; }
+    writer.writeStringValue("direction", cognitiveContextRequest.direction ?? "callee");
+    writer.writeStringValue("expectedAnchorCanonicalId", cognitiveContextRequest.expectedAnchorCanonicalId);
+    writer.writeNumberValue("maxDepth", cognitiveContextRequest.maxDepth ?? 3);
+    writer.writeNumberValue("nodeId", cognitiveContextRequest.nodeId);
+    writer.writeAdditionalData(cognitiveContextRequest.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextResponse The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextResponse(writer: SerializationWriter, cognitiveContextResponse: Partial<CognitiveContextResponse> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextResponse || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("anchorNodeId", cognitiveContextResponse.anchorNodeId);
+    writer.writeObjectValue<CognitiveContextLeads>("boundaries", cognitiveContextResponse.boundaries, serializeCognitiveContextLeads);
+    writer.writeObjectValue<CognitiveContextBreadth>("breadth", cognitiveContextResponse.breadth, serializeCognitiveContextBreadth);
+    writer.writeObjectValue<CognitiveContextLeads>("contracts", cognitiveContextResponse.contracts, serializeCognitiveContextLeads);
+    writer.writeObjectValue<CognitiveContextAnalysisCoverage>("coverage", cognitiveContextResponse.coverage, serializeCognitiveContextAnalysisCoverage);
+    writer.writeStringValue("graphRevision", cognitiveContextResponse.graphRevision);
+    writer.writeObjectValue<CognitiveContextReach>("reach", cognitiveContextResponse.reach, serializeCognitiveContextReach);
+    writer.writeObjectValue<CognitiveContextLeads>("stateReferences", cognitiveContextResponse.stateReferences, serializeCognitiveContextLeads);
+    writer.writeCollectionOfObjectValues<CognitiveContextSymbol>("symbols", cognitiveContextResponse.symbols, serializeCognitiveContextSymbol);
+    writer.writeObjectValue<CognitiveContextTraversal>("traversal", cognitiveContextResponse.traversal, serializeCognitiveContextTraversal);
+    writer.writeAdditionalData(cognitiveContextResponse.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextSymbol The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextSymbol(writer: SerializationWriter, cognitiveContextSymbol: Partial<CognitiveContextSymbol> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextSymbol || isSerializingDerivedType) { return; }
+    writer.writeNumberValue("endLine", cognitiveContextSymbol.endLine);
+    writer.writeEnumValue<NodeType>("kind", cognitiveContextSymbol.kind);
+    writer.writeStringValue("name", cognitiveContextSymbol.name);
+    writer.writeNumberValue("nodeId", cognitiveContextSymbol.nodeId);
+    writer.writeStringValue("relativeFilePath", cognitiveContextSymbol.relativeFilePath);
+    writer.writeNumberValue("startLine", cognitiveContextSymbol.startLine);
+    writer.writeAdditionalData(cognitiveContextSymbol.additionalData);
+}
+/**
+ * Serializes information the current object
+ * @param CognitiveContextTraversal The instance to serialize from.
+ * @param isSerializingDerivedType A boolean indicating whether the serialization is for a derived type.
+ * @param writer Serialization writer to use to serialize this model
+ */
+// @ts-ignore
+export function serializeCognitiveContextTraversal(writer: SerializationWriter, cognitiveContextTraversal: Partial<CognitiveContextTraversal> | undefined | null = {}, isSerializingDerivedType: boolean = false) : void {
+    if (!cognitiveContextTraversal || isSerializingDerivedType) { return; }
+    writer.writeEnumValue<TraceDirection>("direction", cognitiveContextTraversal.direction);
+    writer.writeEnumValue<EdgeType>("edgeKind", cognitiveContextTraversal.edgeKind);
+    writer.writeNumberValue("maxDepth", cognitiveContextTraversal.maxDepth);
+    writer.writeNumberValue("nodeLimit", cognitiveContextTraversal.nodeLimit);
+    writer.writeStringValue("stopReason", cognitiveContextTraversal.stopReason);
+    writer.writeAdditionalData(cognitiveContextTraversal.additionalData);
 }
 /**
  * Serializes information the current object
@@ -3291,6 +3855,7 @@ export interface ToolDescriptor extends AdditionalDataHolder, Parsable {
      */
     requiresNode?: boolean | null;
 }
+export type TraceDirection = (typeof TraceDirectionObject)[keyof typeof TraceDirectionObject];
 export interface TraceRequest extends AdditionalDataHolder, Parsable {
     /**
      * The direction property
@@ -3598,7 +4163,7 @@ export const EdgeTypeObject = {
     HttpRequest: "HttpRequest",
 } as const;
 /**
- * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Todo sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
+ * Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intentso a MemoryIntent.Warning survives an unrelated MemoryIntent.Invariant sweep, and a MemoryIntent.Decisioncan be queried separately from a MemoryIntent.Convention.
  */
 export const MemoryIntentObject = {
     Convention: "Convention",
@@ -3616,6 +4181,13 @@ export const NodeTypeObject = {
     Document: "Document",
     Memory: "Memory",
     Component: "Component",
+} as const;
+/**
+ * Identifies upstream callers or downstream callees in a trace.
+ */
+export const TraceDirectionObject = {
+    Caller: "caller",
+    Callee: "callee",
 } as const;
 export const WorkspaceSourceKindObject = {
     CSharp: "CSharp",

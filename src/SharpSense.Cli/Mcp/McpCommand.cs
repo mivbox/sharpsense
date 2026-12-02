@@ -75,6 +75,7 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
                     if (request.Params?.Name is McpToolNames.SemanticSearch or
                         McpToolNames.Context or
                         McpToolNames.TraceNode or
+                        McpToolNames.CognitiveContext or
                         McpToolNames.GetInheritors or
                         McpToolNames.AttachMemory or
                         McpToolNames.DeleteMemory or
@@ -103,6 +104,7 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
             .WithTools<SharpSenseMcpTools>(_toolSerializerOptions)
             .WithTools<SemanticSearchMcpTool>(_toolSerializerOptions)
             .WithTools<TraceNodeMcpTool>(_toolSerializerOptions)
+            .WithTools<CognitiveContextMcpTool>(_toolSerializerOptions)
             .WithTools<ListMemoriesMcpTool>(_toolSerializerOptions)
             .WithResources<SharpSenseMcpResources>()
             .WithPrompts<SharpSenseMcpPrompts>(_toolSerializerOptions);

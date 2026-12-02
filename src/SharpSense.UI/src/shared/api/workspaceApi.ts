@@ -8,6 +8,8 @@ import type {
   GraphConnectionNode as ApiGraphConnectionNode,
   GraphNodeRelationship as ApiGraphNodeRelationship,
   CodeNodeResult,
+  CognitiveContextRequest,
+  CognitiveContextResponse,
   Context360Result,
   GraphStatsSnapshot,
   ImpactAnalysisResult,
@@ -436,6 +438,21 @@ export function createWorkspaceApi(workspaceId: string) {
       ),
     );
   }
+  async function getCognitiveContext(
+    input: CognitiveContextRequest,
+    signal?: AbortSignal,
+  ): Promise<CognitiveContextResponse> {
+    return present(
+      await request(
+        () =>
+          apiClient.api.tools.cognitiveContext.post(
+            input,
+            requestConfiguration(signal),
+          ),
+        signal,
+      ),
+    );
+  }
   async function getImpact(
     nodeId: number,
     maxDepth: number,
@@ -469,6 +486,7 @@ export function createWorkspaceApi(workspaceId: string) {
     getGraphStats,
     getContext,
     traceNode,
+    getCognitiveContext,
     getInheritors,
     getImpact,
   };

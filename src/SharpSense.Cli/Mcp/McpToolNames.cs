@@ -13,4 +13,5 @@ internal static class McpToolNames
     public const string ListMemories = "list_memories";
     public const string SemanticSearch = "semantic_search";
     public const string TraceNode = "trace_node";
+    public const string CognitiveContext = "cognitive_context";
 }

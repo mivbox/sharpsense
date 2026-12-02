@@ -12,6 +12,8 @@ Read slices expose focused contracts for hybrid search, node context, traces, in
 
 `GetTraceGraphQueryHandler` owns the browser's caller/callee traversal behind `ITraceNavigator` and `IImpactAnalyzer`. The HTTP adapter maps its result to the existing `TraceResponse` schema. Traversal retains the depth range of 1–10 and the callee budget of 1,000 visible nodes including the root; `Truncated` reports omitted callees. Caller traversal retains the impact analyzer's behavior. CLI/MCP tracing retains its existing query contracts and output.
 
+`GetCognitiveContextQueryHandler` is a separate read slice within Trace. `CognitiveContextRepository` uses EF Core to read the revision, traversal, relation counts and samples, and declarations in one deferred SQLite snapshot. The handler composes the investigation brief and witnesses; MCP renders TOON, and the workspace-scoped HTTP endpoint supplies a typed response for the existing Trace UI. Neither surface changes existing trace traversal or the graph schema.
+
 ## Boundaries
 
 - Domain owns graph concepts and identities.

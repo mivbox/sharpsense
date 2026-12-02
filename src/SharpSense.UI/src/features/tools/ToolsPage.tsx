@@ -33,6 +33,7 @@ import { useWorkspaceTools } from "../../shared/api/queries";
 import { ErrorState } from "../../shared/ui/States";
 import { toolDefinitions } from "./toolDefinitions";
 import { ToolResultView } from "./ToolResultView";
+import { TraceInvestigationPanel } from "./TraceInvestigationPanel";
 import { executeTool } from "./api";
 
 export default function ToolsPage({
@@ -110,6 +111,12 @@ export default function ToolsPage({
         : [tool],
   );
   const matchesCurrentParameters = run.variables?.parameterKey === parameterKey;
+  const traceRoot =
+    matchesCurrentParameters && !run.isPending && run.data?.tool === "trace"
+      ? run.data.data.root
+      : undefined;
+  const anchorId = traceRoot?.id;
+  const anchorCanonicalId = traceRoot?.canonicalId;
   const submit = () => {
     if (!valid) return;
     run.mutate({
@@ -444,6 +451,21 @@ export default function ToolsPage({
               }
             }}
           />
+          {typeof anchorId === "number" &&
+            anchorId > 0 &&
+            anchorCanonicalId &&
+            (traceRoot?.nodeType === "Method" ||
+              traceRoot?.nodeType === "Component") && (
+              <TraceInvestigationPanel
+                key={`${parameterKey}:${run.submittedAt}`}
+                anchorId={anchorId}
+                anchorName={traceRoot.displayName ?? `#${anchorId}`}
+                expectedAnchorCanonicalId={anchorCanonicalId}
+                direction={run.variables?.input.direction ?? "callee"}
+                maxDepth={run.variables?.input.maxDepth ?? 3}
+                onInspect={(id) => changeNode(String(id))}
+              />
+            )}
         </Stack>
       </Box>
     </Stack>
