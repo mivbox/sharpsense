@@ -1,0 +1,40 @@
+# Universal banned APIs for maintained SharpSense.* projects (excluding SharpSense.TypeScript).
+# Enforced by Microsoft.CodeAnalysis.BannedApiAnalyzers (RS0030 = error).
+
+# Logging: enforce Serilog static contextual loggers instead of Microsoft.Extensions.Logging injection.
+T:Microsoft.Extensions.Logging.ILogger;Use private static readonly Serilog.ILogger _logger = Log.ForContext<T>() instead of injecting Microsoft.Extensions.Logging.ILogger.
+T:Microsoft.Extensions.Logging.ILogger`1;Use private static readonly Serilog.ILogger _logger = Log.ForContext<T>() instead of injecting ILogger<T>.
+T:Microsoft.Extensions.Logging.ILoggerFactory;Use Serilog.Log.ForContext<T>() instead of Microsoft.Extensions.Logging.ILoggerFactory.
+T:Microsoft.Extensions.Logging.LoggerExtensions;Use Serilog.Log.ForContext<T>() instead of Microsoft.Extensions.Logging.LoggerExtensions.
+
+# Async & threading: prevent blocking threads and sync-over-async deadlocks.
+M:System.Threading.Thread.Sleep(System.Int32);Use await Task.Delay(..., ct) instead of blocking threads with Thread.Sleep.
+M:System.Threading.Thread.Sleep(System.TimeSpan);Use await Task.Delay(..., ct) instead of blocking threads with Thread.Sleep.
+P:System.Threading.Tasks.Task`1.Result;Await tasks asynchronously instead of blocking on Task<T>.Result.
+M:System.Threading.Tasks.Task.Wait;Await tasks asynchronously instead of blocking on Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.Int32);Await tasks asynchronously instead of blocking on Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Await tasks asynchronously instead of blocking on Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Await tasks asynchronously instead of blocking on Task.Wait.
+M:System.Threading.Tasks.Task.Wait(System.Int32,System.Threading.CancellationToken);Await tasks asynchronously instead of blocking on Task.Wait.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[]);Use await Task.WhenAll(...) instead of blocking on Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Use await Task.WhenAll(...) instead of blocking on Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32);Use await Task.WhenAll(...) instead of blocking on Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.TimeSpan);Use await Task.WhenAll(...) instead of blocking on Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAll(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Use await Task.WhenAll(...) instead of blocking on Task.WaitAll.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[]);Use await Task.WhenAny(...) instead of blocking on Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Threading.CancellationToken);Use await Task.WhenAny(...) instead of blocking on Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32);Use await Task.WhenAny(...) instead of blocking on Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.TimeSpan);Use await Task.WhenAny(...) instead of blocking on Task.WaitAny.
+M:System.Threading.Tasks.Task.WaitAny(System.Threading.Tasks.Task[],System.Int32,System.Threading.CancellationToken);Use await Task.WhenAny(...) instead of blocking on Task.WaitAny.
+
+# Completeness: forbid leaving NotImplementedException stubs behind.
+T:System.NotImplementedException;Do not leave NotImplementedException stubs in production or test code.
+
+# Time: forbid machine-local clock access to avoid timezone-dependent bugs.
+P:System.DateTime.Now;Use UTC (DateTimeOffset.UtcNow or TimeProvider.GetUtcNow()) instead of machine-local DateTime.Now.
+P:System.DateTimeOffset.Now;Use UTC (DateTimeOffset.UtcNow or TimeProvider.GetUtcNow()) instead of machine-local DateTimeOffset.Now.
+
+# Legacy / disallowed libraries and insecure APIs.
+N:Newtonsoft.Json;Use System.Text.Json instead of Newtonsoft.Json.
+T:System.Net.WebClient;Use HttpClient instead of obsolete WebClient.
+T:System.Runtime.Serialization.Formatters.Binary.BinaryFormatter;BinaryFormatter is obsolete and insecure; use System.Text.Json.

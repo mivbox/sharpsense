@@ -61,7 +61,7 @@ public sealed class SharpSenseMcpToolsTests
                         [new CommandExecutionBlock(1, 1, "1| Build succeeded in 13.7s")])));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.ctx_execute,
+            SharpSenseMcpTools.CtxExecute,
             services => services.AddSingleton(handler.Object),
             new
             {
@@ -118,7 +118,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<CommandExecutionResult>("Failed to start command 'missing-command'."));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.ctx_execute,
+            SharpSenseMcpTools.CtxExecute,
             services => services.AddSingleton(handler.Object),
             new
             {
@@ -263,7 +263,7 @@ public sealed class SharpSenseMcpToolsTests
                         DateTimeOffset.UtcNow,
                         false)));
 
-        var result = await SharpSenseMcpTools.attach_memory(
+        var result = await SharpSenseMcpTools.AttachMemory(
             handler.Object,
             42,
             "Security review",
@@ -313,7 +313,9 @@ public sealed class SharpSenseMcpToolsTests
                                 MemoryIntent.Invariant,
                                 ["sqlite"],
                                 true,
-                                DateTimeOffset.Parse("2026-05-14T00:00:00+00:00"),
+                                DateTimeOffset.Parse(
+                                    "2026-05-14T00:00:00+00:00",
+                                    System.Globalization.CultureInfo.InvariantCulture),
                                 "Keep transactions short.")
                         ],
                         TotalCount: 1,
@@ -321,7 +323,7 @@ public sealed class SharpSenseMcpToolsTests
                         HasMore: false)));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.list_memories,
+            new ListMemoriesMcpTool(handler.Object).ListMemories,
             services => services.AddSingleton(handler.Object),
             new
             {
@@ -398,8 +400,7 @@ public sealed class SharpSenseMcpToolsTests
                                 "Project identifier.")
                         ])));
 
-        var result = await SharpSenseMcpTools.semantic_search(
-            searchHandler.Object,
+        var result = await new SemanticSearchMcpTool(searchHandler.Object).SemanticSearch(
             "graph node",
             3,
             "SharpSense.Infrastructure",
@@ -480,7 +481,7 @@ public sealed class SharpSenseMcpToolsTests
                     "Derived beta.")
             ]);
 
-        var result = await SharpSenseMcpTools.get_inheritors(
+        var result = await SharpSenseMcpTools.GetInheritors(
             inheritorsHandler.Object,
             traceNavigator.Object,
             42,
@@ -510,7 +511,7 @@ public sealed class SharpSenseMcpToolsTests
             .Setup(candidate => candidate.GetRootNode("404", ct))
             .ReturnsAsync((CodeNodeResult?)null);
 
-        var result = await SharpSenseMcpTools.get_inheritors(
+        var result = await SharpSenseMcpTools.GetInheritors(
             inheritorsHandler.Object,
             traceNavigator.Object,
             404,
@@ -566,9 +567,7 @@ public sealed class SharpSenseMcpToolsTests
                         [callee],
                         [new ImpactedDependencyEdge("node-root", "node-callee", EdgeType.MethodCall)])));
 
-        var result = await SharpSenseMcpTools.trace_node(
-            traceGraphHandler.Object,
-            memoryReader.Object,
+        var result = await new TraceNodeMcpTool(traceGraphHandler.Object, memoryReader.Object).TraceNode(
             42,
             ct: ct);
 
@@ -601,7 +600,7 @@ public sealed class SharpSenseMcpToolsTests
                         "No indexed code node exists for id 999.")));
 
         var result = await InvokeTool(
-            SharpSenseMcpTools.trace_node,
+            new TraceNodeMcpTool(traceGraphHandler.Object, memoryReader.Object).TraceNode,
             services =>
             {
                 services.AddSingleton(traceGraphHandler.Object);
@@ -636,7 +635,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<MemoryNode>(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.attach_memory,
+            SharpSenseMcpTools.AttachMemory,
             services => services.AddSingleton(handler.Object),
             new
             {
@@ -667,7 +666,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.delete_memory,
+            SharpSenseMcpTools.DeleteMemory,
             services => services.AddSingleton(handler.Object),
             new { memoryId },
             ct);
@@ -692,7 +691,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<MemoryNode>(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.get_memory,
+            SharpSenseMcpTools.GetMemory,
             services => services.AddSingleton(handler.Object),
             new { memoryId },
             ct);
@@ -721,7 +720,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<IReadOnlyDictionary<Guid, MemoryNode>>(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.get_memories,
+            SharpSenseMcpTools.GetMemories,
             services => services.AddSingleton(handler.Object),
             new { memoryIds = new[] { memoryId } },
             ct);
@@ -745,7 +744,7 @@ public sealed class SharpSenseMcpToolsTests
             .ReturnsAsync(Result.Fail<HybridSearchResult>(error));
 
         var response = await InvokeTool(
-            SharpSenseMcpTools.semantic_search,
+            new SemanticSearchMcpTool(handler.Object).SemanticSearch,
             services => services.AddSingleton(handler.Object),
             new { query = "" },
             ct);
@@ -801,7 +800,7 @@ public sealed class SharpSenseMcpToolsTests
         EdgeCategory edgeCategories,
         CancellationToken ct)
         => InvokeTool(
-            SharpSenseMcpTools.context,
+            SharpSenseMcpTools.Context,
             services =>
             {
                 services.AddSingleton(handler);

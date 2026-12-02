@@ -7,8 +7,8 @@ internal sealed class TypeScriptPassContext
 {
     public TypeScriptPassContext(
         IReadOnlyList<TypeScriptParsedFile> parsedFiles,
-        CancellationToken cancellationToken = default,
-        IReadOnlyDictionary<string, string>? projectIdByFilePath = null)
+        IReadOnlyDictionary<string, string>? projectIdByFilePath = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(parsedFiles);
 

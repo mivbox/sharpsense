@@ -40,8 +40,7 @@ internal sealed record GraphPageCursor(
 
         try
         {
-            if (value.Length is 0 or > 2_048 ||
-                value.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '_'))
+            if (!IsValidBase64UrlToken(value))
             {
                 throw new FormatException();
             }
@@ -51,18 +50,8 @@ internal sealed record GraphPageCursor(
             encoded = encoded.PadRight((encoded.Length + 3) / 4 * 4, '=');
             var cursor = JsonSerializer.Deserialize<GraphPageCursor>(Convert.FromBase64String(encoded));
             if (cursor is null ||
-                cursor.Workspace != workspace ||
-                cursor.Scope != scope ||
-                cursor.Kind != kind ||
-                string.IsNullOrWhiteSpace(cursor.Revision) ||
-                cursor.Phase is < 0 or > 1 ||
-                cursor.NodeId < 0 ||
-                cursor.CallerId < 0 ||
-                cursor.CalleeId < 0 ||
-                (kind == "edges" &&
-                    (!Enum.TryParse<EdgeType>(cursor.EdgeType, out var type) ||
-                        !Enum.IsDefined(type) ||
-                        cursor.EdgeType != type.ToString())))
+                !MatchesExpectedContext(cursor, workspace, scope, kind) ||
+                !HasValidBounds(cursor, kind))
             {
                 throw new FormatException();
             }
@@ -82,4 +71,30 @@ internal sealed record GraphPageCursor(
                 exception);
         }
     }
+
+    private static bool IsValidBase64UrlToken(string value)
+        => value.Length is > 0 and <= 2_048 &&
+            value.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
+    private static bool MatchesExpectedContext(
+        GraphPageCursor cursor,
+        string workspace,
+        string scope,
+        string kind)
+        => cursor.Workspace == workspace &&
+            cursor.Scope == scope &&
+            cursor.Kind == kind &&
+            !string.IsNullOrWhiteSpace(cursor.Revision);
+
+    private static bool HasValidBounds(GraphPageCursor cursor, string kind)
+        => cursor.Phase is >= 0 and <= 1 &&
+            cursor.NodeId >= 0 &&
+            cursor.CallerId >= 0 &&
+            cursor.CalleeId >= 0 &&
+            (kind != "edges" || IsValidEdgeType(cursor.EdgeType));
+
+    private static bool IsValidEdgeType(string edgeType)
+        => Enum.TryParse<EdgeType>(edgeType, out var type) &&
+            Enum.IsDefined(type) &&
+            edgeType == type.ToString();
 }

@@ -88,7 +88,7 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
         var retry = await RunAnalyze(fixture.Catalog, fixture.Selection, TestContext.Current.CancellationToken);
         retry.ExitCode.Should().Be(0);
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
-            .Equal(["docs/first.md"]);
+            .Equal("docs/first.md");
     }
 
     [Fact]
@@ -107,10 +107,11 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             otherCatalog.Resolve(fixture.Selection.Definition.Id.ToString()),
             new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
         var rejected = await WaitForState(second, fixture.Selection, "failed", TestContext.Current.CancellationToken);
-        rejected.Diagnostics.Should().Contain(message => message.Contains("already being indexed or watched"));
+        rejected.Diagnostics.Should()
+            .Contain(message => message.Contains("already being indexed or watched", StringComparison.Ordinal));
         rejected.Revision.Should().Be(0);
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
-            .Equal(["docs/first.md"]);
+            .Equal("docs/first.md");
         ((Action)(() => otherCatalog.Update(
                 fixture.Selection.Definition.Id.ToString(),
                 "changed",
@@ -123,7 +124,7 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             new StartWorkspaceIndexingRequest(SkipEmbeddings: true));
         await WaitForState(second, fixture.Selection, "completed", TestContext.Current.CancellationToken);
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
-            .Equal(["docs/first.md"]);
+            .Equal("docs/first.md");
     }
 
     [Fact]
@@ -153,7 +154,7 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             .ThrowExactlyAsync<WorkspaceDefinitionChangedException>()).Which;
         staleCli.Message.Should().Contain("changed after this command selected it");
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
-            .Equal(["docs/first.md"]);
+            .Equal("docs/first.md");
 
         await using var provider = CreateUiServices(fixture.Catalog, fixture.RepositoryRoot);
         var coordinator = provider.GetRequiredService<WorkspaceIndexingCoordinator>();
@@ -163,9 +164,10 @@ public sealed class WorkspaceIndexLeaseIntegrationTests
             fixture.Selection,
             "failed",
             TestContext.Current.CancellationToken);
-        staleUi.Diagnostics.Should().Contain(message => message.Contains("changed after this command selected it"));
+        staleUi.Diagnostics.Should()
+            .Contain(message => message.Contains("changed after this command selected it", StringComparison.Ordinal));
         (await DocumentPaths(fixture.Selection, TestContext.Current.CancellationToken)).Should()
-            .Equal(["docs/first.md"]);
+            .Equal("docs/first.md");
     }
 
     private static async Task<(int ExitCode, string Output)> RunAnalyze(

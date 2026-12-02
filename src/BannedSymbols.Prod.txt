@@ -1,0 +1,7 @@
+# Production project filesystem bans (Domain, Application, Infrastructure, MigrationsHost, Cli).
+# Enforces System.IO.Abstractions (IFileSystem) so filesystem access stays testable and deterministic.
+
+T:System.IO.File;Use IFileSystem from System.IO.Abstractions instead of static System.IO.File.
+T:System.IO.Directory;Use IFileSystem from System.IO.Abstractions instead of static System.IO.Directory.
+T:System.IO.FileInfo;Use IFileSystem.FileInfo from System.IO.Abstractions instead of System.IO.FileInfo.
+T:System.IO.DirectoryInfo;Use IFileSystem.DirectoryInfo from System.IO.Abstractions instead of System.IO.DirectoryInfo.

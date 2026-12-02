@@ -88,7 +88,7 @@ public sealed class MemoryIdentityRegressionTests
         var fileSystem = new MockFileSystem(
             new Dictionary<string, MockFileData> { ["/repo/App.csproj"] = new("<Project />") });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
         await repository.ReplaceWorkspace(Map(initial), ct);
         await using var context = await database.GetContext(ct);
@@ -115,7 +115,7 @@ public sealed class MemoryIdentityRegressionTests
 
         var memory = await store.GetMemory(attached.Value.Id, ct);
         memory.Should().NotBeNull();
-        memory!.Content.Should().Be("Keep this note");
+        memory.Content.Should().Be("Keep this note");
         memory.IsStale.Should().BeTrue();
     }
 
@@ -176,7 +176,7 @@ public sealed class MemoryIdentityRegressionTests
             .ContainSingle()
             .Which.Id.Should()
             .Be(memory.Id);
-        current!.Content.Should().Be(memory.Content);
+        current.Content.Should().Be(memory.Content);
         current.IsStale.Should().Be(expectedStale);
     }
 
@@ -212,7 +212,7 @@ public sealed class MemoryIdentityRegressionTests
                 ["/repo/App.csproj"] = new("<Project Sdk=\"Microsoft.NET.Sdk\" />")
             });
         var repositoryWorkspace = new RepositoryWorkspace("/repo", "/repo/index.db", fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
         var initial = await engine.Extract("/repo/App.csproj", solution, repositoryWorkspace, ct: ct);
         await repository.ReplaceWorkspace(Map(initial), ct);
 
@@ -294,7 +294,7 @@ public sealed class MemoryIdentityRegressionTests
         {
             var single = await store.GetMemory(memory.Id, ct);
             single.Should().NotBeNull();
-            single!.TargetFullyQualifiedName.Should().Be(currentNames[memory.TargetCodeNodeId]);
+            single.TargetFullyQualifiedName.Should().Be(currentNames[memory.TargetCodeNodeId]);
             single.Content.Should().Be(memory.Content);
             single.IsStale.Should().BeTrue();
             memoriesById[memory.Id].Should().BeEquivalentTo(single);

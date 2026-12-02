@@ -282,7 +282,7 @@ public sealed class GraphPageRepositoryTests
                 ct))).Should()
             .ThrowExactlyAsync<ArgumentException>();
         using var cancelled = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancelled.Cancel();
+        await cancelled.CancelAsync();
         await ((Func<Task>)(() => repository.GetNodesPage(request, cancelled.Token))).Should()
             .ThrowAsync<OperationCanceledException>();
     }

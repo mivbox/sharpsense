@@ -16,7 +16,7 @@ internal sealed class WorkspaceChangeFilter(
     IIndexingWorkspacePaths workspacePaths,
     IOptions<WorkspaceExecutionOptions> options) : IWorkspaceChangeFilter
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly StringComparer _pathComparer = FileSystemPaths.Comparer;
     private readonly Dictionary<WorkspaceSourceKind, HashSet<string>> _trackedFiles = [];
     private readonly Dictionary<WorkspaceSourceKind, HashSet<string>> _trackedDirectories = [];
@@ -63,46 +63,61 @@ internal sealed class WorkspaceChangeFilter(
                 .Where(static source => source.Kind == WorkspaceSourceKind.Markdown)
                 .Select(static source => source.Path));
 
-        foreach (var change in changes)
+        return changes.Any(change => IsChangeRelevant(change, sources, markdownMatcher));
+    }
+
+    private bool IsChangeRelevant(
+        WorkspaceFileChange change,
+        IReadOnlyList<WorkspaceSource> sources,
+        Matcher markdownMatcher)
+    {
+        var directoryChange = change.ActionType is WorkspaceFileChangeAction.DirectoryDeleted or
+            WorkspaceFileChangeAction.DirectoryRenamed;
+
+        foreach (var path in change.GetAffectedPaths())
         {
-            foreach (var path in change.GetAffectedPaths())
+            if (!workspacePaths.TryToRepositoryRelativePath(path, out var relativePath) ||
+                WorkspaceIndexingPathRules.IsIgnoredPath(relativePath))
             {
-                if (!workspacePaths.TryToRepositoryRelativePath(path, out var relativePath) ||
-                    WorkspaceIndexingPathRules.IsIgnoredPath(relativePath))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                if (string.Equals(relativePath, ".gitignore", FileSystemPaths.Comparison))
-                {
-                    return true;
-                }
-
-                var directoryChange = change.ActionType is WorkspaceFileChangeAction.DirectoryDeleted or
-                    WorkspaceFileChangeAction.DirectoryRenamed;
-                // Directory events can remove/move selected documentation without individual
-                // file events. Full reconciliation is intentionally conservative in that case.
-                if (directoryChange && sources.Any(static source => source.Kind == WorkspaceSourceKind.Markdown))
-                {
-                    return true;
-                }
-
-                if (!directoryChange && markdownMatcher.Match(relativePath).HasMatches)
-                {
-                    return true;
-                }
-
-                foreach (var source in sources.Where(static source => source.Kind != WorkspaceSourceKind.Markdown))
-                {
-                    if (IsRelevantSourcePath(source, relativePath, directoryChange, change.ActionType))
-                    {
-                        return true;
-                    }
-                }
+            if (IsPathRelevantToSources(relativePath, directoryChange, change.ActionType, sources, markdownMatcher))
+            {
+                return true;
             }
         }
 
         return false;
+    }
+
+    private bool IsPathRelevantToSources(
+        string relativePath,
+        bool directoryChange,
+        WorkspaceFileChangeAction action,
+        IReadOnlyList<WorkspaceSource> sources,
+        Matcher markdownMatcher)
+    {
+        if (string.Equals(relativePath, ".gitignore", FileSystemPaths.Comparison))
+        {
+            return true;
+        }
+
+        // Directory events can remove/move selected documentation without individual
+        // file events. Full reconciliation is intentionally conservative in that case.
+        if (directoryChange && sources.Any(static source => source.Kind == WorkspaceSourceKind.Markdown))
+        {
+            return true;
+        }
+
+        if (!directoryChange && markdownMatcher.Match(relativePath).HasMatches)
+        {
+            return true;
+        }
+
+        return sources
+            .Where(static source => source.Kind != WorkspaceSourceKind.Markdown)
+            .Any(source => IsRelevantSourcePath(source, relativePath, directoryChange, action));
     }
 
     public void TrackSource(WorkspaceSource source, ExtractedNodes extractedNodes)
@@ -155,17 +170,7 @@ internal sealed class WorkspaceChangeFilter(
         // generator inputs outside documentation selections. Check them before language filters.
         var files = GetPaths(_trackedFiles, source.Kind);
         var declaredInputs = GetPaths(_declaredInputs, source.Kind, StringComparer.OrdinalIgnoreCase);
-        // Only invalidation of already-declared inputs is conservative about casing.
-        // Repository containment and selected source identity retain their original rules.
-        if (declaredInputs.Contains(path) ||
-            directoryChange &&
-            declaredInputs
-                .Any(input =>
-                    input.StartsWith(
-                        Normalize(path)
-                            .TrimEnd('/') +
-                        "/",
-                        StringComparison.OrdinalIgnoreCase)))
+        if (MatchesDeclaredInputs(declaredInputs, path, directoryChange))
         {
             return true;
         }
@@ -175,7 +180,7 @@ internal sealed class WorkspaceChangeFilter(
             return false;
         }
 
-        if (files.Contains(path) || directoryChange && files.Any(file => IsWithin(file, path)))
+        if (MatchesTrackedFiles(files, path, directoryChange))
         {
             return true;
         }
@@ -188,46 +193,85 @@ internal sealed class WorkspaceChangeFilter(
             return true;
         }
 
-        // Build imports and TypeScript extends/references can live outside the selected
-        // folders. Reevaluate those configuration files before attempting narrower filtering.
-        if (!directoryChange &&
-            (source.Kind == WorkspaceSourceKind.CSharp && CSharpIndexingPathRules.IsConfigurationPath(path) ||
-                source.Kind == WorkspaceSourceKind.TypeScript &&
-                Path.GetExtension(path)
-                    .Equals(".json", StringComparison.OrdinalIgnoreCase)))
+        if (!directoryChange && IsLanguageConfigurationPath(source.Kind, path))
         {
             return true;
         }
 
-        if (!directoryChange &&
-            !(source.Kind switch
-            {
-                WorkspaceSourceKind.CSharp => CSharpIndexingPathRules.IsRelevantChangePath(path),
-                WorkspaceSourceKind.TypeScript => TypeScriptIndexingPathRules.IsRelevantChangePath(path),
-                _ => false
-            }))
+        if (!directoryChange && !IsRelevantLanguageFilePath(source.Kind, path))
         {
             return false;
         }
 
         var directories = GetPaths(_trackedDirectories, source.Kind);
-        if (directories.Any(directory => IsWithin(path, directory) || directoryChange && IsWithin(directory, path)))
+        if (directories.Any(trackedDirectory =>
+                IsWithin(path, trackedDirectory) || directoryChange && IsWithin(trackedDirectory, path)))
         {
             return true;
         }
 
+        return MatchesSelectedSourceDirectory(source, files.Count, path, directoryChange);
+    }
+
+    private static bool MatchesDeclaredInputs(
+        HashSet<string> declaredInputs,
+        string path,
+        bool directoryChange)
+    {
+        // Only invalidation of already-declared inputs is conservative about casing.
+        // Repository containment and selected source identity retain their original rules.
+        if (declaredInputs.Contains(path))
+        {
+            return true;
+        }
+
+        if (!directoryChange)
+        {
+            return false;
+        }
+
+        var prefix = Normalize(path).TrimEnd('/') + "/";
+
+        return declaredInputs.Any(input => input.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool MatchesTrackedFiles(
+        HashSet<string> files,
+        string path,
+        bool directoryChange)
+        => files.Contains(path) || directoryChange && files.Any(file => IsWithin(file, path));
+
+    private static bool IsLanguageConfigurationPath(WorkspaceSourceKind kind, string path)
+        // Build imports and TypeScript extends/references can live outside the selected
+        // folders. Reevaluate those configuration files before attempting narrower filtering.
+        => kind == WorkspaceSourceKind.CSharp && CSharpIndexingPathRules.IsConfigurationPath(path) ||
+            kind == WorkspaceSourceKind.TypeScript &&
+            Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsRelevantLanguageFilePath(WorkspaceSourceKind kind, string path)
+        => kind switch
+        {
+            WorkspaceSourceKind.CSharp => CSharpIndexingPathRules.IsRelevantChangePath(path),
+            WorkspaceSourceKind.TypeScript => TypeScriptIndexingPathRules.IsRelevantChangePath(path),
+            _ => false
+        };
+
+    private bool MatchesSelectedSourceDirectory(
+        WorkspaceSource source,
+        int trackedFileCount,
+        string path,
+        bool directoryChange)
+    {
         var sourcePath = workspacePaths.ToRepositoryRelativePath(workspacePaths.GetRequiredTargetPath(source.Path));
         var sourceDirectory = source.Kind == WorkspaceSourceKind.CSharp ||
-            Path.GetExtension(sourcePath)
-                .Equals(".json", StringComparison.OrdinalIgnoreCase)
+            Path.GetExtension(sourcePath).Equals(".json", StringComparison.OrdinalIgnoreCase)
                 ? Normalize(Path.GetDirectoryName(sourcePath) ?? string.Empty)
                 : sourcePath;
         // Solution selections may contain projects outside the solution's own directory.
         // Before their first successful extraction, conservatively retain C# source changes.
-        if (files.Count == 0 &&
+        if (trackedFileCount == 0 &&
             source.Kind == WorkspaceSourceKind.CSharp &&
-            !Path.GetExtension(sourcePath)
-                .Equals(".csproj", StringComparison.OrdinalIgnoreCase))
+            !Path.GetExtension(sourcePath).Equals(".csproj", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

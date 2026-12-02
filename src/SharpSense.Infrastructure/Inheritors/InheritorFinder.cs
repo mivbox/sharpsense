@@ -20,7 +20,7 @@ internal sealed class InheritorFinder(IDbContextFactory<SharpSenseDbContext> dbC
         if (query.NodeId <= 0)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(query.NodeId),
+                nameof(query),
                 query.NodeId,
                 "NodeId must be greater than zero.");
         }

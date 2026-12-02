@@ -7,7 +7,7 @@ internal sealed class WorkspaceIgnoreRules
 {
     private readonly IFileSystem _fileSystem;
     private readonly string _ignorePath;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private GitIgnore _rules = new();
 
     public WorkspaceIgnoreRules(IFileSystem fileSystem, string repositoryRoot)
@@ -41,7 +41,7 @@ internal sealed class WorkspaceIgnoreRules
         var path = relativePath.Replace('\\', '/');
         lock (_gate)
         {
-            return _rules.IsIgnored(directory ? path.TrimEnd('/') + "/" : path);
+            return _rules.IsIgnored(directory ? string.Concat(path.TrimEnd('/'), '/') : path);
         }
     }
 }

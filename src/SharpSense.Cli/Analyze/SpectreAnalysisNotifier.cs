@@ -24,52 +24,57 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
         var interactive = console.Profile.Capabilities.Interactive && console.Profile.Capabilities.Ansi;
         if (interactive)
         {
-            try
-            {
-                await console.Live(Render())
-                    .AutoClear(true)
-                    .StartAsync(async context =>
-                    {
-                        var operation = Task.Run(action);
-                        try
-                        {
-                            while (!operation.IsCompleted)
-                            {
-                                context.UpdateTarget(Render());
-                                await Task.WhenAny(operation, Task.Delay(120));
-                            }
+            await RunInteractive(action);
 
-                            await operation;
-                        }
-                        finally
+            return;
+        }
+
+        console.WriteLine($"Workspace: {workspaceName}");
+        var operation = Task.Run(action);
+        try
+        {
+            while (!operation.IsCompleted)
+            {
+                WriteMilestone(final: false);
+                await Task.WhenAny(operation, Task.Delay(150));
+            }
+
+            await operation;
+        }
+        finally
+        {
+            WriteMilestone(final: true);
+        }
+    }
+
+    private async Task RunInteractive(Func<Task> action)
+    {
+        try
+        {
+            await console.Live(Render())
+                .AutoClear(true)
+                .StartAsync(async context =>
+                {
+                    var operation = Task.Run(action);
+                    try
+                    {
+                        while (!operation.IsCompleted)
                         {
                             context.UpdateTarget(Render());
+                            await Task.WhenAny(operation, Task.Delay(120));
                         }
-                    });
-            }
-            finally
-            {
-                WriteMilestone(final: true);
-            }
-        }
-        else
-        {
-            console.WriteLine($"Workspace: {workspaceName}");
-            var operation = Task.Run(action);
-            try
-            {
-                while (!operation.IsCompleted)
-                {
-                    WriteMilestone(final: false);
-                    await Task.WhenAny(operation, Task.Delay(150));
-                }
 
-                await operation;
-            }
-            finally
-            {
-                WriteMilestone(final: true);
-            }
+                        await operation;
+                    }
+                    finally
+                    {
+                        context.UpdateTarget(Render());
+                    }
+                });
+        }
+        finally
+        {
+            WriteMilestone(final: true);
         }
     }
 
@@ -82,29 +87,11 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
             status += $" · {phase}";
         }
 
-        var table = new Table().Expand()
-            .AddColumn("Language")
-            .AddColumn("Source")
-            .AddColumn("Activity");
-        if (snapshot is not null)
-        {
-            foreach (var source in snapshot.Sources)
-            {
-                var activity = source.State == "running" ? source.Message ?? "Working..." : source.State;
-                if (source.TotalItems is > 0)
-                {
-                    activity += $" ({source.CompletedItems ?? 0}/{source.TotalItems})";
-                }
-
-                table.AddRow(source.Kind.ToString(), Markup.Escape(source.Path), Markup.Escape(activity));
-            }
-        }
-
         var rows = new List<IRenderable>
         {
             new Markup($"[bold]{Markup.Escape(status)}[/]  [grey]{_elapsed.Elapsed:hh\\:mm\\:ss}[/]"),
             new Text(snapshot?.Message ?? "Waiting for analysis progress..."),
-            table
+            BuildSourceTable(snapshot)
         };
         if (snapshot?.TotalItems is > 0)
         {
@@ -122,6 +109,31 @@ internal sealed class SpectreAnalysisNotifier(IAnsiConsole console, string works
         }
 
         return new Panel(new Rows(rows)).Header(Markup.Escape($"SharpSense · {workspaceName}"));
+    }
+
+    private static Table BuildSourceTable(AnalysisSnapshot? snapshot)
+    {
+        var table = new Table().Expand()
+            .AddColumn("Language")
+            .AddColumn("Source")
+            .AddColumn("Activity");
+        if (snapshot is null)
+        {
+            return table;
+        }
+
+        foreach (var source in snapshot.Sources)
+        {
+            var activity = source.State == "running" ? source.Message ?? "Working..." : source.State;
+            if (source.TotalItems is > 0)
+            {
+                activity += $" ({source.CompletedItems ?? 0}/{source.TotalItems})";
+            }
+
+            table.AddRow(source.Kind.ToString(), Markup.Escape(source.Path), Markup.Escape(activity));
+        }
+
+        return table;
     }
 
     private void WriteMilestone(bool final)

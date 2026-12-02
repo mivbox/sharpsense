@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SharpSense.Cli.Ui.Indexing;
 using SharpSense.Infrastructure.Storage;
@@ -46,7 +45,7 @@ public sealed class WorkspaceIndexingCoordinatorTests
                 () => "updated"))).Should()
             .ThrowExactly<WorkspaceBusyException>();
         var stopped = await coordinator.Stop(first.Definition.Id, TestContext.Current.CancellationToken);
-        stopped!.State.Should().Be("stopped");
+        stopped.State.Should().Be("stopped");
         stopped.CompletedAt.Should().NotBeNull();
         coordinator.GetStatus(second.Definition.Id).State.Should().Be("watching");
         coordinator.UpdateWhileIdle(first.Definition.Id, () => "updated").Should().Be("updated");
@@ -77,8 +76,7 @@ public sealed class WorkspaceIndexingCoordinatorTests
                     cleanedUp.SetResult();
                 }
             },
-            stopping.Token,
-            NullLogger<WorkspaceIndexingCoordinator>.Instance);
+            stopping.Token);
         coordinator.Start(selection, new StartWorkspaceIndexingRequest(Watch: true));
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
@@ -158,7 +156,7 @@ public sealed class WorkspaceIndexingCoordinatorTests
     private static WorkspaceIndexingCoordinator Create(
         Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
             Task> run)
-        => new(run, TestContext.Current.CancellationToken, NullLogger<WorkspaceIndexingCoordinator>.Instance);
+        => new(run, TestContext.Current.CancellationToken);
 
     private static TaskCompletionSource Completion() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 

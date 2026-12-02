@@ -1,6 +1,5 @@
 using SharpSense.Application.Indexing;
 using SharpSense.Cli.Shared;
-using Spectre.Console;
 using Spectre.Console.Cli;
 using System.ComponentModel;
 

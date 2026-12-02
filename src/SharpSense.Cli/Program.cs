@@ -8,7 +8,16 @@ if (args is
         CommandProcessSupervisor.Argument, var pipeName, var workingDirectory, var executable, .. var commandArguments
     ])
 {
-    return await CommandProcessSupervisor.Run(pipeName, workingDirectory, executable, commandArguments);
+    await using var standardOutput = Console.OpenStandardOutput();
+    await using var standardError = Console.OpenStandardError();
+
+    return await CommandProcessSupervisor.Run(
+        pipeName,
+        workingDirectory,
+        executable,
+        commandArguments,
+        standardOutput,
+        standardError);
 }
 
 try

@@ -134,8 +134,7 @@ public sealed class KnowledgeGraphIndexingTests
                 TestContext.Current.CancellationToken);
 
         persistedIds.Keys.Should()
-            .BeEquivalentTo(
-                new[] { "code:doc:docs/Guide.md#document-root", "code:doc:docs/Reference.md#document-root" });
+            .BeEquivalentTo("code:doc:docs/Guide.md#document-root", "code:doc:docs/Reference.md#document-root");
         reindexedIds.Should().BeEquivalentTo(persistedIds);
     }
 
@@ -339,7 +338,7 @@ public sealed class KnowledgeGraphIndexingTests
                     document
                 })
             .CountAsync(
-                candidate => candidate.document.RelativePath.StartsWith("docs/Legacy/"),
+                candidate => EF.Functions.Like(candidate.document.RelativePath, "docs/Legacy/%"),
                 TestContext.Current.CancellationToken);
         var documentPaths = await context.Documents
             .AsNoTracking()
@@ -353,10 +352,6 @@ public sealed class KnowledgeGraphIndexingTests
     [Fact]
     public async Task WhenUpdatingWorkspaceFilesForRenamedDirectory_ThenReplacesContainedDocumentPaths()
     {
-        var expectedDiscoveryGlobs = new[]
-        {
-            "**/*.cs", "**/*.ts", "**/*.tsx", "**/*.md", "**/*.markdown", "**/*.mdown", "**/*.mkd"
-        };
         await using var inMemoryFactory = new InMemoryContextFactory<SharpSenseDbContext>(
             options => new SharpSenseDbContext(options),
             new InMemoryContextFactoryOptions(UseMigrations: true, LoadVectorExtension: true));
@@ -649,13 +644,13 @@ public sealed class KnowledgeGraphIndexingTests
 
     private sealed class NoOpEmbeddingGenerator : IEmbeddingGenerator
     {
-        public Task<TextEmbedding> Generate(string text, CancellationToken ct = default)
+        public Task<TextEmbedding> Generate(string text, CancellationToken ct)
             => Task.FromResult(new TextEmbedding(text, []));
 
         public Task<IReadOnlyList<TextEmbedding>> GenerateBatch(
             IEnumerable<string> texts,
             IProgress<EmbeddingGenerationProgress>? progress,
-            CancellationToken ct = default)
+            CancellationToken ct)
             => Task.FromResult<IReadOnlyList<TextEmbedding>>([]);
     }
 
@@ -675,20 +670,18 @@ public sealed class KnowledgeGraphIndexingTests
             _coordinator = new WorkspaceExtractionCoordinator(
                 extractors,
                 workspacePaths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             _indexHandler = new IndexWorkspaceCommandHandler(
                 embeddingGenerator,
                 knowledgeGraphRepository,
                 workspacePaths,
                 options,
                 _coordinator,
-                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
             _updateHandler = new UpdateWorkspaceFilesCommandHandler(
                 _indexHandler,
                 Mock.Of<IWorkspaceChangeFilter>(filter
-                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
         }
 
         public async Task IndexSuccessfully(IndexWorkspaceCommand command, CancellationToken ct)

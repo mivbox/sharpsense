@@ -22,7 +22,7 @@ internal abstract class AbstractWebAsyncCommand<TSettings> : AsyncCommand<TSetti
     public sealed override async Task<int> ExecuteAsync(
         CommandContext context,
         TSettings settings,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         var executionContext = CommandOutput.GetExecutionContext(context);
         var enableFileLogging = executionContext?.EnableFileLogging ?? true;
@@ -59,13 +59,13 @@ internal abstract class AbstractWebAsyncCommand<TSettings> : AsyncCommand<TSetti
             app.UseSerilogRequestLogging();
             ConfigureApp(settings, app);
 
-            await app.StartAsync(ct);
+            await app.StartAsync(cancellationToken);
             Logger.Information("Web host started for {SettingsType}", typeof(TSettings).FullName);
-            await app.WaitForShutdownAsync(token: ct);
+            await app.WaitForShutdownAsync(token: cancellationToken);
 
             return 0;
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return 0;
         }

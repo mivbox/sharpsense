@@ -26,7 +26,6 @@ using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Storage;
 using SharpSense.Infrastructure.Trace;
 using Spectre.Console.Cli;
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -39,7 +38,6 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
     private static readonly JsonSerializerOptions _toolSerializerOptions = CreateToolSerializerOptions();
 
     [UsedImplicitly]
-    [SuppressMessage("ReSharper", "UnusedAutoPropertyAccessor.Global")]
     public sealed class Settings : GlobalSettings;
 
     protected override void Configure(Settings settings, IServiceCollection services)
@@ -74,15 +72,15 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
             {
                 filters.AddCallToolFilter(next => async (request, ct) =>
                 {
-                    if (request.Params?.Name is nameof(SharpSenseMcpTools.semantic_search) or
-                        nameof(SharpSenseMcpTools.context) or
-                        nameof(SharpSenseMcpTools.trace_node) or
-                        nameof(SharpSenseMcpTools.get_inheritors) or
-                        nameof(SharpSenseMcpTools.attach_memory) or
-                        nameof(SharpSenseMcpTools.delete_memory) or
-                        nameof(SharpSenseMcpTools.get_memory) or
-                        nameof(SharpSenseMcpTools.get_memories) or
-                        nameof(SharpSenseMcpTools.list_memories))
+                    if (request.Params?.Name is McpToolNames.SemanticSearch or
+                        McpToolNames.Context or
+                        McpToolNames.TraceNode or
+                        McpToolNames.GetInheritors or
+                        McpToolNames.AttachMemory or
+                        McpToolNames.DeleteMemory or
+                        McpToolNames.GetMemory or
+                        McpToolNames.GetMemories or
+                        McpToolNames.ListMemories)
                     {
                         await request.Services!.GetRequiredService<IWorkspaceDatabaseInitializer>()
                             .Initialize(ct);
@@ -103,6 +101,9 @@ internal sealed class McpCommand : AbstractAsyncCommand<McpCommand.Settings>
                 });
             })
             .WithTools<SharpSenseMcpTools>(_toolSerializerOptions)
+            .WithTools<SemanticSearchMcpTool>(_toolSerializerOptions)
+            .WithTools<TraceNodeMcpTool>(_toolSerializerOptions)
+            .WithTools<ListMemoriesMcpTool>(_toolSerializerOptions)
             .WithResources<SharpSenseMcpResources>()
             .WithPrompts<SharpSenseMcpPrompts>(_toolSerializerOptions);
     }

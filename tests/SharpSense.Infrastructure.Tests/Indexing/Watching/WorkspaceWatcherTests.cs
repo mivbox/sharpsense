@@ -12,7 +12,7 @@ using System.IO.Abstractions.TestingHelpers;
 
 namespace SharpSense.Infrastructure.Tests.Indexing.Watching;
 
-public sealed class WorkspaceWatcherTests
+public sealed partial class WorkspaceWatcherTests
 {
     [Fact]
     public async Task WhenGitIgnoreExcludesPaths_ThenQueuesOnlyAllowedChangesIncludingNegatedRules()
@@ -30,32 +30,36 @@ public sealed class WorkspaceWatcherTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/dist", "output.json"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "ignored.txt"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Deleted += null,
             new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo", "ignored.txt"));
-        directoryWatcher.Raise(
+        RaiseWatcherEvent(
+            directoryWatcher,
             candidate => candidate.Deleted += null,
             new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo", "dist"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Renamed += null,
             new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo", "ignored.txt", "keep.txt"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "keep.txt"));
         var changes = await observed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -86,7 +90,7 @@ public sealed class WorkspaceWatcherTests
                 TaskCreationOptions.RunContinuationsAsynchronously);
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 if (changes.Any(change => change.NewPath == "/repo/.gitignore"))
                 {
@@ -95,23 +99,24 @@ public sealed class WorkspaceWatcherTests
                 else
                 {
                     observed.TrySetResult(changes);
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
-        fileSystem.File.WriteAllText("/repo/.gitignore", "input.txt");
-        fileWatcher.Raise(
+        await fileSystem.File.WriteAllTextAsync("/repo/.gitignore", "input.txt", cancellation.Token);
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", ".gitignore"));
         await reloaded.Task.WaitAsync(cancellation.Token);
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "input.txt"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             candidate => candidate.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "ignored.txt"));
         var changes = await observed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -173,6 +178,7 @@ public sealed class WorkspaceWatcherTests
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
+                // Expected when tearing down the watch task.
             }
             finally
             {
@@ -200,25 +206,26 @@ public sealed class WorkspaceWatcherTests
         var ready = false;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token,
             onReady: () => ready = true);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         ready.Should().BeTrue();
-        fileSystem.File.WriteAllText(
+        await fileSystem.File.WriteAllTextAsync(
             $"/repo/{name}",
-            "# After");
-        fileWatcher.Raise(
+            "# After",
+            cancellation.Token);
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", name));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", name));
         await watching;
@@ -240,26 +247,26 @@ public sealed class WorkspaceWatcherTests
         WorkspaceFileChange? second = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 var change = changes.Should().ContainSingle().Which;
                 if (!firstBatch.TrySetResult(change))
                 {
                     second = change;
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         fileSystem.AddFile("/repo/new.md", new MockFileData("# New generator input"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "new.md"));
         (await firstBatch.Task.WaitAsync(cancellation.Token)).ActionType.Should().Be(WorkspaceFileChangeAction.Added);
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "new.md"));
         await watching;
@@ -278,21 +285,21 @@ public sealed class WorkspaceWatcherTests
         WorkspaceFileChange? observed = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes.Should().ContainSingle().Which;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         fileSystem.AddFile("/repo/docs/new.md", new MockFileData("# New"));
-        directoryWatcher.Raise(
+        RaiseWatcherEvent(
+            directoryWatcher,
             value => value.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "docs"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo/docs", "new.md"));
         await watching;
@@ -320,7 +327,7 @@ public sealed class WorkspaceWatcherTests
         var actions = new List<WorkspaceFileChangeAction>();
         await watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 actions.Add(changes.Should().ContainSingle().Which.ActionType);
                 if (!ready)
@@ -328,17 +335,16 @@ public sealed class WorkspaceWatcherTests
                     actions[^1].Should().Be(WorkspaceFileChangeAction.Added);
                     if (actions.Count == 1)
                     {
-                        fileWatcher.Raise(
+                        RaiseWatcherEvent(
+                            fileWatcher,
                             value => value.Created += null,
                             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "input.md"));
                     }
                 }
                 else
                 {
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token,
             initialize: _ =>
@@ -346,7 +352,8 @@ public sealed class WorkspaceWatcherTests
                 // C# may already have evaluated its empty AdditionalFiles glob while
                 // another language worker has yet to read this new Markdown input.
                 fileSystem.AddFile("/repo/input.md", new MockFileData("# New input"));
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Created += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "input.md"));
 
@@ -363,7 +370,9 @@ public sealed class WorkspaceWatcherTests
 
         actions.Should()
             .Equal(
-                [WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Added, WorkspaceFileChangeAction.Modified]);
+                WorkspaceFileChangeAction.Added,
+                WorkspaceFileChangeAction.Added,
+                WorkspaceFileChangeAction.Modified);
     }
 
     [Fact]
@@ -379,18 +388,17 @@ public sealed class WorkspaceWatcherTests
         WorkspaceFileChange? observed = null;
         await watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes.Should().ContainSingle().Which;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token,
             onReady: () =>
             {
                 fileSystem.AddFile("/repo/guide.md", new MockFileData("# Recreated"));
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Created += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo", "guide.md"));
             });
@@ -416,12 +424,10 @@ public sealed class WorkspaceWatcherTests
         IReadOnlyList<WorkspaceFileChange>? observed = null;
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, _) =>
             {
                 observed = changes;
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
+                await cancellation.CancelAsync();
             },
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watching, cancellation);
@@ -431,14 +437,16 @@ public sealed class WorkspaceWatcherTests
             if (rename)
             {
                 fileSystem.Directory.Move("/repo/docs", "/repo/moved");
-                directoryWatcher.Raise(
+                RaiseWatcherEvent(
+                    directoryWatcher,
                     value => value.Renamed += null,
                     new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo", "moved", "docs"));
             }
             else
             {
                 fileSystem.Directory.Delete("/repo/docs", recursive: true);
-                directoryWatcher.Raise(
+                RaiseWatcherEvent(
+                    directoryWatcher,
                     value => value.Deleted += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo", "docs"));
             }
@@ -446,20 +454,23 @@ public sealed class WorkspaceWatcherTests
         else if (rename)
         {
             fileSystem.File.Move("/repo/docs/guide.md", "/repo/docs/moved.md");
-            fileWatcher.Raise(
+            RaiseWatcherEvent(
+                fileWatcher,
                 value => value.Renamed += null,
                 new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo/docs", "moved.md", "guide.md"));
         }
         else
         {
             fileSystem.File.Delete("/repo/docs/guide.md");
-            fileWatcher.Raise(
+            RaiseWatcherEvent(
+                fileWatcher,
                 value => value.Deleted += null,
                 new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo/docs", "guide.md"));
         }
 
         fileSystem.AddFile("/repo/docs/guide.md", new MockFileData("# Recreated"));
-        fileWatcher.Raise(
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Created += null,
             new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo/docs", "guide.md"));
         await watching;
@@ -485,27 +496,26 @@ public sealed class WorkspaceWatcherTests
 
         var watching = watcher.Watch(
             "/repo",
-            (changes, _) =>
+            async (changes, token) =>
             {
                 ready.Should().BeFalse();
                 changes.Should().ContainSingle().Which.NewPath.Should().Be(path);
-                indexed = fileSystem.File.ReadAllText(path);
+                indexed = await fileSystem.File.ReadAllTextAsync(path, token);
                 if (++updates == 1)
                 {
-                    fileSystem.File.WriteAllText(path, "during reconciliation");
-                    fileWatcher.Raise(
+                    await fileSystem.File.WriteAllTextAsync(path, "during reconciliation", token);
+                    RaiseWatcherEvent(
+                        fileWatcher,
                         value => value.Changed += null,
                         new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "Feature.cs"));
                 }
-
-                return Task.CompletedTask;
             },
             cancellation.Token,
             initialize: async token =>
             {
                 fileWatcher.Object.EnableRaisingEvents.Should().BeTrue();
                 directoryWatcher.Object.EnableRaisingEvents.Should().BeTrue();
-                var scannedContent = fileSystem.File.ReadAllText(path);
+                var scannedContent = await fileSystem.File.ReadAllTextAsync(path, token);
                 scanned.SetResult();
                 await finishScan.Task.WaitAsync(token);
                 indexed = scannedContent;
@@ -520,8 +530,9 @@ public sealed class WorkspaceWatcherTests
         await using var cleanup = new WatchCleanup(watching, cancellation);
 
         await scanned.Task.WaitAsync(cancellation.Token);
-        fileSystem.File.WriteAllText(path, "during initial scan");
-        fileWatcher.Raise(
+        await fileSystem.File.WriteAllTextAsync(path, "during initial scan", cancellation.Token);
+        RaiseWatcherEvent(
+            fileWatcher,
             value => value.Changed += null,
             new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "Feature.cs"));
         finishScan.SetResult();
@@ -552,15 +563,16 @@ public sealed class WorkspaceWatcherTests
                 return Task.CompletedTask;
             },
             cancellation.Token,
-            initialize: token =>
+            initialize: async token =>
             {
                 fileWatcher.Object.EnableRaisingEvents.Should().BeTrue();
-                fileWatcher.Raise(
+                RaiseWatcherEvent(
+                    fileWatcher,
                     value => value.Changed += null,
                     new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo", "Feature.cs"));
                 if (cancel)
                 {
-                    cancellation.Cancel();
+                    await cancellation.CancelAsync();
                     token.ThrowIfCancellationRequested();
                 }
 
@@ -585,447 +597,6 @@ public sealed class WorkspaceWatcherTests
     }
 
     [Fact]
-    public async Task WhenWatchStarts_ThenConfiguresFileAndDirectoryWatchers()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Object.IncludeSubdirectories.Should().BeTrue();
-        fileWatcher.Object.InternalBufferSize.Should().Be(64 * 1024);
-        fileWatcher.Object.NotifyFilter.Should()
-            .Be(NotifyFilters.CreationTime | NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size);
-        fileWatcher.Object.Filters.Should().Equal("*");
-        directoryWatcher.Object.IncludeSubdirectories.Should().BeTrue();
-        directoryWatcher.Object.InternalBufferSize.Should().Be(16 * 1024);
-        directoryWatcher.Object.NotifyFilter.Should().Be(NotifyFilters.DirectoryName);
-        directoryWatcher.Object.Filters.Should().BeEmpty();
-
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/src", "Feature.cs"));
-
-        await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-    }
-
-    [Theory]
-    [InlineData("App.sln")]
-    [InlineData("App.slnx")]
-    [InlineData("src/App.csproj")]
-    [InlineData("Directory.Build.props")]
-    [InlineData("Directory.Build.targets")]
-    [InlineData("Directory.Packages.props")]
-    [InlineData("build/Shared.props")]
-    [InlineData("build/Custom.targets")]
-    [InlineData("global.json")]
-    [InlineData(".editorconfig")]
-    [InlineData("src/Component.tsx")]
-    [InlineData("src/client.ts")]
-    [InlineData("tsconfig.app.json")]
-    [InlineData("configs/base.json")]
-    [InlineData("packages/client/package.json")]
-    public async Task WhenSourceOrBuildConfigurationChanges_ThenEmitsRelevantBatch(string relativePath)
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        var path = "/repo/" + relativePath;
-        fileSystem.AddFile(path, new MockFileData(""));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(path)!, Path.GetFileName(path)));
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/node_modules/package", "index.ts"));
-
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/node_modules/package", "base.json"));
-
-        var batch = await observedBatch.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
-        await watchTask;
-        batch.Should().ContainSingle().Which.NewPath.Should().Be(path);
-    }
-
-    [Fact]
-    public async Task WhenRelevantFilesChangeBeforeDebounceWindow_ThenEmitsSingleBatch()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        fileSystem.AddFile("/repo/docs/Guide.md", new MockFileData("# Guide"));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-        var callbackCount = 0;
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                callbackCount++;
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Created += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Created, "/repo/src", "Feature.cs"));
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/docs", "Guide.md"));
-
-        var observedChanges = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        callbackCount.Should().Be(1);
-        observedChanges.Should().HaveCount(2);
-        observedChanges[0].ActionType.Should().Be(WorkspaceFileChangeAction.Added);
-        observedChanges[0].NewPath.Should().Be("/repo/src/Feature.cs");
-        observedChanges[1].ActionType.Should().Be(WorkspaceFileChangeAction.Modified);
-        observedChanges[1].NewPath.Should().Be("/repo/docs/Guide.md");
-    }
-
-    [Fact]
-    public async Task WhenGitPathsChange_ThenSkipsFastPathEvents()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/.git/config", new MockFileData("[core]"));
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/.git", "config"));
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/src", "Feature.cs"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Modified);
-        changes[0].NewPath.Should().Be("/repo/src/Feature.cs");
-    }
-
-    [Fact]
-    public async Task WhenRelevantFileIsRenamed_ThenReportsRenamePaths()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/OldFeature.cs", new MockFileData("public sealed class Feature { }"));
-        fileSystem.AddFile("/repo/src/NewFeature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Renamed += null,
-            new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo/src", "NewFeature.cs", "OldFeature.cs"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Renamed);
-        changes[0].OldPath.Should().Be("/repo/src/OldFeature.cs");
-        changes[0].NewPath.Should().Be("/repo/src/NewFeature.cs");
-    }
-
-    [Fact]
-    public async Task WhenRelevantFileIsRenamedIntoIgnoredDirectory_ThenReportsDelete()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        fileSystem.AddFile("/repo/bin/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Renamed += null,
-            new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo", "bin/Feature.cs", "src/Feature.cs"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Deleted);
-        changes[0].OldPath.Should().Be("/repo/src/Feature.cs");
-        changes[0].NewPath.Should().BeNull();
-    }
-
-    [Fact]
-    public async Task WhenIgnoredFileIsRenamedIntoRelevantDirectory_ThenReportsAdd()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/bin/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, _) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        fileWatcher.Raise(
-            candidate => candidate.Renamed += null,
-            new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo", "src/Feature.cs", "bin/Feature.cs"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Added);
-        changes[0].OldPath.Should().BeNull();
-        changes[0].NewPath.Should().Be("/repo/src/Feature.cs");
-    }
-
-    [Fact]
-    public async Task WhenRelevantDirectoryIsRenamed_ThenReportsDirectoryRenamePaths()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/OldFeature/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        fileSystem.AddFile("/repo/src/NewFeature/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, _, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        directoryWatcher.Raise(
-            candidate => candidate.Renamed += null,
-            new RenamedEventArgs(WatcherChangeTypes.Renamed, "/repo/src", "NewFeature", "OldFeature"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.DirectoryRenamed);
-        changes[0].OldPath.Should().Be("/repo/src/OldFeature");
-        changes[0].NewPath.Should().Be("/repo/src/NewFeature");
-    }
-
-    [Fact]
-    public async Task WhenRelevantDirectoryIsDeleted_ThenEmitsDirectoryDeleted()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile("/repo/src/FeatureFolder/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, _, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        directoryWatcher.Raise(
-            candidate => candidate.Deleted += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo/src", "FeatureFolder"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.DirectoryDeleted);
-        changes[0].OldPath.Should().Be("/repo/src/FeatureFolder");
-    }
-
-    [Fact]
-    public async Task WhenIgnoredDirectoryIsDeletedWithMixedCase_ThenSkipsIgnoredPaths()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var fileSystem = CreateRepositoryFileSystem();
-        fileSystem.AddFile(
-            "/repo/src/NODE_MODULES/Generated.cs",
-            new MockFileData("public sealed class Generated { }"));
-        fileSystem.AddFile("/repo/src/Feature.cs", new MockFileData("public sealed class Feature { }"));
-        var (workspaceWatcher, fileWatcher, directoryWatcher) = CreateWorkspaceWatcher(fileSystem);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
-        var observedBatch =
-            new TaskCompletionSource<IReadOnlyList<WorkspaceFileChange>>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-
-        var watchTask = workspaceWatcher.Watch(
-            "/repo",
-            (changes, _) =>
-            {
-                observedBatch.TrySetResult(changes);
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            },
-            cancellation.Token);
-        await using var cleanup = new WatchCleanup(watchTask, cancellation);
-
-        directoryWatcher.Raise(
-            candidate => candidate.Deleted += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Deleted, "/repo/src", "NODE_MODULES"));
-        watchTask.IsCompleted.Should().BeFalse();
-        fileWatcher.Raise(
-            candidate => candidate.Changed += null,
-            new FileSystemEventArgs(WatcherChangeTypes.Changed, "/repo/src", "Feature.cs"));
-
-        var changes = await observedBatch.Task.WaitAsync(
-            TimeSpan.FromSeconds(5),
-            ct);
-        await watchTask;
-
-        changes.Should().ContainSingle();
-        changes[0].ActionType.Should().Be(WorkspaceFileChangeAction.Modified);
-        changes[0].NewPath.Should().Be("/repo/src/Feature.cs");
-    }
-
-    [Fact]
     public async Task WhenFileSystemWatcherSignalsFatalError_ThenThrows()
     {
         var fileSystem = CreateRepositoryFileSystem();
@@ -1040,7 +611,7 @@ public sealed class WorkspaceWatcherTests
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
-        fileWatcher.Raise(candidate => candidate.Error += null, new ErrorEventArgs(expectedException));
+        RaiseWatcherEvent(fileWatcher, candidate => candidate.Error += null, new ErrorEventArgs(expectedException));
 
         Func<Task> act = async () => await watchTask;
 
@@ -1064,7 +635,10 @@ public sealed class WorkspaceWatcherTests
             cancellation.Token);
         await using var cleanup = new WatchCleanup(watchTask, cancellation);
 
-        directoryWatcher.Raise(candidate => candidate.Error += null, new ErrorEventArgs(expectedException));
+        RaiseWatcherEvent(
+            directoryWatcher,
+            candidate => candidate.Error += null,
+            new ErrorEventArgs(expectedException));
 
         Func<Task> act = async () => await watchTask;
 
@@ -1120,4 +694,10 @@ public sealed class WorkspaceWatcherTests
 
         return watcher;
     }
+
+    private static void RaiseWatcherEvent(
+        Mock<IFileSystemWatcher> watcher,
+        Action<IFileSystemWatcher> eventExpression,
+        EventArgs args)
+        => watcher.Raise(eventExpression, args);
 }

@@ -50,7 +50,7 @@ public sealed class WorkspaceRootScopeTests
         root.Nodes.Should().Contain(node => node.Path == "Program.cs" && !node.IsSelectable);
         root.Nodes.Should().Contain(node => node.Path == "App.csproj" && node.Kind == "project");
         root.Nodes.Count(node => node.Kind == "folder").Should().Be(includeNestedFiles ? 2 : 0);
-        var rootGraph = (await graph.GetNodesPage(new([root.ParentDirectoryId!.Value]), ct)).Items;
+        var rootGraph = (await graph.GetNodesPage(new([root.ParentDirectoryId.Value]), ct)).Items;
         rootGraph
             .Select(node => node.Label)
             .Should()
@@ -66,7 +66,7 @@ public sealed class WorkspaceRootScopeTests
             var sourceTree = await tree.GetTree("src", ct);
             var sourceFolder = root.Nodes.Single(node => node.Path == "src");
             sourceTree.ParentDirectoryId.Should().Be(sourceFolder.Id);
-            var sourceGraph = (await graph.GetNodesPage(new([sourceTree.ParentDirectoryId!.Value]), ct)).Items;
+            var sourceGraph = (await graph.GetNodesPage(new([sourceTree.ParentDirectoryId.Value]), ct)).Items;
             sourceGraph.Should().ContainSingle().Which.Label.Should().Be("App.Feature");
             sourceGraph.Should().OnlyContain(node => node.Scope == "selected");
         }

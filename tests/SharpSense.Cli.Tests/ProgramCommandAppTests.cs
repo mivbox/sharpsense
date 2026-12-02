@@ -72,7 +72,7 @@ public sealed class ProgramCommandAppTests
             enableFileLogging: false);
 
         executionContext.Should().NotBeNull();
-        executionContext!.EnableFileLogging.Should().BeFalse();
+        executionContext.EnableFileLogging.Should().BeFalse();
         executionContext.Console.Should().BeNull();
         executionContext.ConfigureServices.Should().BeNull();
     }

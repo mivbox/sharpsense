@@ -27,7 +27,7 @@ internal sealed class SqliteKeywordCandidateProvider : IKeywordCandidateProvider
         var prefixTerms = HybridSearchTokenizer
             .Tokenize(searchText)
             .Where(static token => token.Length >= MinimumTokenLength && token.Any(char.IsLetterOrDigit))
-            .Select(static token => $"\"{token.Replace("\"", "\"\"")}\"*")
+            .Select(static token => $"\"{token.Replace("\"", "\"\"", StringComparison.Ordinal)}\"*")
             .ToArray();
 
         return prefixTerms.Length == 0

@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using SharpSense.Application.Indexing;
 using SharpSense.Application.Indexing.Notifications;
@@ -78,6 +77,7 @@ public sealed class WorkspaceIndexingEventsTests
         subscription.Dispose();
         while (subscription.Reader.TryRead(out _))
         {
+            // Drain buffered updates so reader completion becomes observable.
         }
 
         subscription.Reader.Completion.IsCompleted.Should().BeTrue();
@@ -165,7 +165,7 @@ public sealed class WorkspaceIndexingEventsTests
 
         var stopped = await coordinator.Stop(selection.Definition.Id, TestContext.Current.CancellationToken);
 
-        stopped!.State.Should().Be("stopped");
+        stopped.State.Should().Be("stopped");
         stopped.Revision.Should().Be(0);
         stopped.Analysis.Should().NotBeNull();
         stopped.Analysis.OperationId.Should().Be(operationId);
@@ -191,5 +191,5 @@ public sealed class WorkspaceIndexingEventsTests
     private static WorkspaceIndexingCoordinator Create(
         Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
             Task> run)
-        => new(run, TestContext.Current.CancellationToken, NullLogger<WorkspaceIndexingCoordinator>.Instance);
+        => new(run, TestContext.Current.CancellationToken);
 }

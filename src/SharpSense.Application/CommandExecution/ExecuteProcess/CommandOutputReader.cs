@@ -24,15 +24,11 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
         {
             return Result.Ok(
                 CreateSummaryOnlyResult(
-                    command,
-                    workingDirectory,
+                    request,
+                    processRequest,
+                    processResult,
                     query,
-                    processResult.ExitCode,
-                    totalObservedLines,
-                    "No query was provided.",
-                    captureLimitReached,
-                    request.MaxCapturedLines,
-                    request.MaxCapturedBytes));
+                    "No query was provided."));
         }
 
         var matchResult = await executeLogIndex.FindMatches(query, ct);
@@ -45,15 +41,11 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
         {
             return Result.Ok(
                 CreateSummaryOnlyResult(
-                    command,
-                    workingDirectory,
+                    request,
+                    processRequest,
+                    processResult,
                     query,
-                    processResult.ExitCode,
-                    totalObservedLines,
-                    "Query returned no matches.",
-                    captureLimitReached,
-                    request.MaxCapturedLines,
-                    request.MaxCapturedBytes));
+                    "Query returned no matches."));
         }
 
         var ranges = MergeRanges(matchResult.Value, indexedLineCount, request.ContextLineCount);
@@ -68,14 +60,11 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
         }
 
         var blockSummary = BuildMatchedSummary(
+            request,
+            processResult,
             matchResult.Value.Length,
             blockBuildResult.Value.Blocks.Count,
-            totalObservedLines,
-            blockBuildResult.Value.Truncated,
-            request.MaxCharacters,
-            captureLimitReached,
-            request.MaxCapturedLines,
-            request.MaxCapturedBytes);
+            blockBuildResult.Value.Truncated);
 
         return Result.Ok(
             new CommandExecutionResult(
@@ -96,54 +85,41 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
             : query.Trim();
 
     private static CommandExecutionResult CreateSummaryOnlyResult(
-        string command,
-        string workingDirectory,
+        ExecuteProcessCommand request,
+        CommandProcessRequest processRequest,
+        CommandProcessResult processResult,
         string? query,
-        int exitCode,
-        int totalLines,
-        string reason,
-        bool captureLimitReached,
-        int maxCapturedLines,
-        int maxCapturedBytes)
+        string reason)
         => new(
-            command,
-            workingDirectory,
+            processRequest.Command,
+            processRequest.WorkingDirectory,
             query,
-            exitCode,
-            totalLines,
+            processResult.ExitCode,
+            processResult.TotalLines,
             0,
-            captureLimitReached,
-            BuildSummaryOnlyMessage(
-                exitCode,
-                totalLines,
-                reason,
-                captureLimitReached,
-                maxCapturedLines,
-                maxCapturedBytes),
+            processResult.CaptureTruncated,
+            BuildSummaryOnlyMessage(request, processResult, reason),
             []);
 
     private static string BuildSummaryOnlyMessage(
-        int exitCode,
-        int totalLines,
-        string reason,
-        bool captureLimitReached,
-        int maxCapturedLines,
-        int maxCapturedBytes)
+        ExecuteProcessCommand request,
+        CommandProcessResult processResult,
+        string reason)
     {
         var builder = new StringBuilder()
             .Append("Command completed ")
-            .Append(exitCode == 0 ? "successfully" : "with failures")
+            .Append(processResult.ExitCode == 0 ? "successfully" : "with failures")
             .Append(" with ")
-            .Append(totalLines)
+            .Append(processResult.TotalLines)
             .Append(" captured line(s). ")
             .Append(reason);
 
-        if (captureLimitReached)
+        if (processResult.CaptureTruncated)
         {
             builder.Append(" Output capture was capped at ")
-                .Append(maxCapturedLines)
+                .Append(request.MaxCapturedLines)
                 .Append(" indexed line(s) or ")
-                .Append(maxCapturedBytes)
+                .Append(request.MaxCapturedBytes)
                 .Append(" UTF-8 bytes.");
         }
 
@@ -151,14 +127,11 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
     }
 
     private static string BuildMatchedSummary(
+        ExecuteProcessCommand request,
+        CommandProcessResult processResult,
         int matchedLineCount,
         int blockCount,
-        int totalLines,
-        bool truncated,
-        int maxCharacters,
-        bool captureLimitReached,
-        int maxCapturedLines,
-        int maxCapturedBytes)
+        bool truncated)
     {
         var builder = new StringBuilder()
             .Append("Returned ")
@@ -166,22 +139,22 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
             .Append(" merged block(s) from ")
             .Append(matchedLineCount)
             .Append(" matched line(s) across ")
-            .Append(totalLines)
+            .Append(processResult.TotalLines)
             .Append(" captured line(s).");
 
         if (truncated)
         {
             builder.Append(" Reduced output truncated at ")
-                .Append(maxCharacters)
+                .Append(request.MaxCharacters)
                 .Append(" characters.");
         }
 
-        if (captureLimitReached)
+        if (processResult.CaptureTruncated)
         {
             builder.Append(" Output capture was capped at ")
-                .Append(maxCapturedLines)
+                .Append(request.MaxCapturedLines)
                 .Append(" indexed line(s) or ")
-                .Append(maxCapturedBytes)
+                .Append(request.MaxCapturedBytes)
                 .Append(" UTF-8 bytes.");
         }
 
@@ -306,32 +279,22 @@ internal sealed class CommandOutputReader(IExecuteLogIndex executeLogIndex)
                 break;
             }
 
-            if (renderedLine.Length > remainingCharacters)
-            {
-                if (builder.Length > 0)
-                {
-                    builder.Append(separator);
-                }
-
-                builder.Append(TruncateLine(renderedLine, remainingCharacters));
-                startLine = startLine == 0
-                    ? line.LineNumber
-                    : startLine;
-                endLine = line.LineNumber;
-                truncated = true;
-                break;
-            }
-
-            if (builder.Length > 0)
-            {
-                builder.Append(separator);
-            }
-
-            builder.Append(renderedLine);
+            var isTruncatedLine = renderedLine.Length > remainingCharacters;
+            var textToAppend = isTruncatedLine
+                ? TruncateLine(renderedLine, remainingCharacters)
+                : renderedLine;
+            builder.Append(separator)
+                .Append(textToAppend);
             startLine = startLine == 0
                 ? line.LineNumber
                 : startLine;
             endLine = line.LineNumber;
+
+            if (isTruncatedLine)
+            {
+                truncated = true;
+                break;
+            }
         }
 
         return builder.Length == 0

@@ -12,74 +12,215 @@ namespace SharpSense.Infrastructure.DependencyGraph;
 internal sealed partial class GraphPageRepository(SharpSenseDbContext context, IRepositoryWorkspace workspace)
     : IGraphPageRepository
 {
-    public async Task<GraphNodesPage> GetNodesPage(GraphPageRequest request, CancellationToken ct)
+    public Task<GraphNodesPage> GetNodesPage(GraphPageRequest request, CancellationToken ct)
+        => ExecutePagedQuery(request, "nodes", page => LoadNodesPage(request, page, ct), ct);
+
+    public Task<GraphEdgesPage> GetEdgesPage(GraphPageRequest request, CancellationToken ct)
+        => ExecutePagedQuery(request, "edges", page => LoadEdgesPage(request, page, ct), ct);
+
+    private async Task<GraphNodesPage> LoadNodesPage(
+        GraphPageRequest request,
+        PageQueryContext page,
+        CancellationToken ct)
+    {
+        var rootSelected = await RootSelected(page.Directories, ct);
+        var hasBoundary = !rootSelected || await HasBoundaryNodes(ct);
+        var (nodes, next) = page.Directories.Length > 0
+            ? await ReadPagedNodes(request.PageSize, page, rootSelected, hasBoundary, ct)
+            : (new List<GraphPageNode>(), null);
+
+        int? total = request.IncludeTotal
+            ? await CountNodes(page.Directories, rootSelected, hasBoundary, ct)
+            : null;
+
+        return new GraphNodesPage(page.Revision, nodes, next?.Encode(), total);
+    }
+
+    private Task<bool> HasBoundaryNodes(CancellationToken ct)
+        => context.GraphNodes
+            .AsNoTracking()
+            .AnyAsync(
+                node => node.Kind == Persistence.Records.GraphNodeKind.Http ||
+                    node.Kind == Persistence.Records.GraphNodeKind.Package,
+                ct);
+
+    private async Task<(List<GraphPageNode> Nodes, GraphPageCursor? Next)> ReadPagedNodes(
+        int pageSize,
+        PageQueryContext page,
+        bool rootSelected,
+        bool hasBoundary,
+        CancellationToken ct)
+    {
+        var nodes = new List<GraphPageNode>();
+        GraphPageCursor? next = null;
+
+        if (page.Cursor?.Phase is null or 0)
+        {
+            var selected = await ReadNodes(
+                page.Directories,
+                false,
+                rootSelected,
+                page.Cursor?.NodeId ?? 0,
+                pageSize + 1,
+                ct);
+            nodes.AddRange(selected.Take(pageSize));
+            if (selected.Count > pageSize)
+            {
+                next = new(page.Key, page.Scope, page.Revision, "nodes", NodeId: nodes[^1].Id);
+            }
+        }
+
+        if (next is null && hasBoundary)
+        {
+            var remaining = pageSize - nodes.Count;
+            var external = await ReadNodes(
+                page.Directories,
+                true,
+                rootSelected,
+                page.Cursor?.Phase == 1 ? page.Cursor.NodeId : 0,
+                remaining + 1,
+                ct);
+            nodes.AddRange(external.Take(remaining));
+            if (external.Count > remaining)
+            {
+                next = new(
+                    page.Key,
+                    page.Scope,
+                    page.Revision,
+                    "nodes",
+                    Phase: 1,
+                    NodeId: remaining == 0 ? 0 : nodes[^1].Id);
+            }
+        }
+
+        return (nodes, next);
+    }
+
+    private async Task<GraphEdgesPage> LoadEdgesPage(
+        GraphPageRequest request,
+        PageQueryContext page,
+        CancellationToken ct)
+    {
+        var visible = $"({GraphPageSql.SelectedCaller} OR {GraphPageSql.SelectedCallee}) AND {GraphPageSql.ValidEdges}";
+        var rootSelected = await RootSelected(page.Directories, ct);
+        var scopeSql = GraphPageSql.Scope;
+        if (!rootSelected)
+        {
+            // Seek through document and edge indexes for narrow scopes; scanning the
+            // complete graph to return a small folder defeats incremental loading.
+            scopeSql += GraphPageSql.SelectedNodes + GraphPageSql.VisibleEdges;
+            visible += " AND (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) IN (SELECT * FROM VisibleEdges)";
+        }
+
+        var (edges, storedTypes) = page.Directories.Length > 0
+            ? await ReadEdgeSlice(scopeSql, visible, page, request.PageSize, ct)
+            : (new List<GraphPageEdge>(), new List<string>());
+
+        var next = BuildNextEdgeCursor(edges, storedTypes, page, request.PageSize);
+        int? total = request.IncludeTotal
+            ? await CountVisibleEdges(scopeSql, visible, page.Directories, ct)
+            : null;
+
+        return new GraphEdgesPage(page.Revision, edges, next, total);
+    }
+
+    private async Task<(List<GraphPageEdge> Edges, List<string> StoredTypes)> ReadEdgeSlice(
+        string scopeSql,
+        string visible,
+        PageQueryContext page,
+        int pageSize,
+        CancellationToken ct)
+    {
+        var edges = new List<GraphPageEdge>();
+        var storedTypes = new List<string>();
+
+        // SQLite's composite primary key supports seeking directly to the next edge.
+        await using var command = Command(
+            $"""
+             {scopeSql}
+             SELECT e.CallerNodeId, e.CalleeNodeId, e.EdgeType, e.Metadata,
+                 CASE WHEN {GraphPageSql.SelectedCaller} AND {GraphPageSql.SelectedCallee} THEN 1 ELSE 0 END
+             {GraphPageSql.EdgeJoins}
+             WHERE (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) > ($caller, $callee, $type)
+                 AND {visible}
+             ORDER BY e.CallerNodeId, e.CalleeNodeId, e.EdgeType LIMIT $limit;
+             """,
+            ("$directories", JsonSerializer.Serialize(page.Directories)),
+            ("$caller", page.Cursor?.CallerId ?? 0),
+            ("$callee", page.Cursor?.CalleeId ?? 0),
+            ("$type", page.Cursor?.EdgeType ?? ""),
+            ("$limit", pageSize + 1));
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var type = reader.GetString(2);
+            storedTypes.Add(type);
+            var reason = await reader.IsDBNullAsync(3, ct) ? null : reader.GetString(3);
+            edges.Add(
+                new(
+                    reader.GetInt32(0),
+                    reader.GetInt32(1),
+                    GraphProjection.EdgeType(type),
+                    reader.GetInt32(4) == 1 ? "internal" : "boundary",
+                    reason));
+        }
+
+        return (edges, storedTypes);
+    }
+
+    private static string? BuildNextEdgeCursor(
+        List<GraphPageEdge> edges,
+        List<string> storedTypes,
+        PageQueryContext page,
+        int pageSize)
+    {
+        if (edges.Count <= pageSize)
+        {
+            return null;
+        }
+
+        edges.RemoveAt(edges.Count - 1);
+        var last = edges[^1];
+
+        return new GraphPageCursor(
+            page.Key,
+            page.Scope,
+            page.Revision,
+            "edges",
+            CallerId: last.Source,
+            CalleeId: last.Target,
+            EdgeType: storedTypes[edges.Count - 1]).Encode();
+    }
+
+    private async Task<int> CountVisibleEdges(
+        string scopeSql,
+        string visible,
+        int[] directories,
+        CancellationToken ct)
+        => directories.Length == 0
+            ? 0
+            : await Count($"{scopeSql} SELECT COUNT(*) {GraphPageSql.EdgeJoins} WHERE {visible}", directories, ct);
+
+    private async Task<TResult> ExecutePagedQuery<TResult>(
+        GraphPageRequest request,
+        string kind,
+        Func<PageQueryContext, Task<TResult>> execute,
+        CancellationToken ct)
     {
         var directories = Validate(request);
         var key = workspace.WorkspaceId?.ToString("D") ?? workspace.DatabasePath;
         var scope = GraphPageCursor.ScopeHash(directories);
-        var cursor = GraphPageCursor.Decode(request.Cursor, request.Revision, key, scope, "nodes");
+        var cursor = GraphPageCursor.Decode(request.Cursor, request.Revision, key, scope, kind);
         await context.Database.OpenConnectionAsync(ct);
         try
         {
             var revision = await ReadRevision(ct);
             CheckRevision(cursor?.Revision ?? request.Revision, revision);
-            var nodes = new List<GraphPageNode>();
-            GraphPageCursor? next = null;
-            var rootSelected = await RootSelected(directories, ct);
-            var hasBoundary = !rootSelected ||
-                await context.GraphNodes
-                    .AsNoTracking()
-                    .AnyAsync(
-                        node => node.Kind == Persistence.Records.GraphNodeKind.Http ||
-                            node.Kind == Persistence.Records.GraphNodeKind.Package,
-                        ct);
 
-            if (directories.Length > 0)
-            {
-                if (cursor?.Phase is null or 0)
-                {
-                    var selected = await ReadNodes(
-                        directories,
-                        false,
-                        rootSelected,
-                        cursor?.NodeId ?? 0,
-                        request.PageSize + 1,
-                        ct);
-                    nodes.AddRange(selected.Take(request.PageSize));
-                    if (selected.Count > request.PageSize)
-                    {
-                        next = new(key, scope, revision, "nodes", NodeId: nodes[^1].Id);
-                    }
-                }
-
-                if (next is null && hasBoundary)
-                {
-                    var remaining = request.PageSize - nodes.Count;
-                    var external = await ReadNodes(
-                        directories,
-                        true,
-                        rootSelected,
-                        cursor?.Phase == 1 ? cursor.NodeId : 0,
-                        remaining + 1,
-                        ct);
-                    nodes.AddRange(external.Take(remaining));
-                    if (external.Count > remaining)
-                    {
-                        next = new(
-                            key,
-                            scope,
-                            revision,
-                            "nodes",
-                            Phase: 1,
-                            NodeId: remaining == 0 ? 0 : nodes[^1].Id);
-                    }
-                }
-            }
-
-            int? total = request.IncludeTotal ? await CountNodes(directories, rootSelected, hasBoundary, ct) : null;
+            var result = await execute(new(directories, key, scope, cursor, revision));
             CheckRevision(revision, await ReadRevision(ct));
 
-            return new(revision, nodes, next?.Encode(), total);
+            return result;
         }
         finally
         {
@@ -87,96 +228,12 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
         }
     }
 
-    public async Task<GraphEdgesPage> GetEdgesPage(GraphPageRequest request, CancellationToken ct)
-    {
-        var directories = Validate(request);
-        var key = workspace.WorkspaceId?.ToString("D") ?? workspace.DatabasePath;
-        var scope = GraphPageCursor.ScopeHash(directories);
-        var cursor = GraphPageCursor.Decode(request.Cursor, request.Revision, key, scope, "edges");
-        await context.Database.OpenConnectionAsync(ct);
-        try
-        {
-            var revision = await ReadRevision(ct);
-            CheckRevision(cursor?.Revision ?? request.Revision, revision);
-            var edges = new List<GraphPageEdge>();
-            var storedTypes = new List<string>();
-            var visible =
-                $"({GraphPageSql.SelectedCaller} OR {GraphPageSql.SelectedCallee}) AND {GraphPageSql.ValidEdges}";
-            var rootSelected = await RootSelected(directories, ct);
-            var scopeSql = GraphPageSql.Scope;
-            if (!rootSelected)
-            {
-                // Seek through document and edge indexes for narrow scopes; scanning the
-                // complete graph to return a small folder defeats incremental loading.
-                scopeSql += GraphPageSql.SelectedNodes + GraphPageSql.VisibleEdges;
-                visible += " AND (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) IN (SELECT * FROM VisibleEdges)";
-            }
-
-            if (directories.Length > 0)
-            {
-                // SQLite's composite primary key supports seeking directly to the next edge.
-                await using var command = Command(
-                    $"""
-                     {scopeSql}
-                     SELECT e.CallerNodeId, e.CalleeNodeId, e.EdgeType, e.Metadata,
-                         CASE WHEN {GraphPageSql.SelectedCaller} AND {GraphPageSql.SelectedCallee} THEN 1 ELSE 0 END
-                     {GraphPageSql.EdgeJoins}
-                     WHERE (e.CallerNodeId, e.CalleeNodeId, e.EdgeType) > ($caller, $callee, $type)
-                         AND {visible}
-                     ORDER BY e.CallerNodeId, e.CalleeNodeId, e.EdgeType LIMIT $limit;
-                     """,
-                    ("$directories", JsonSerializer.Serialize(directories)),
-                    ("$caller", cursor?.CallerId ?? 0),
-                    ("$callee", cursor?.CalleeId ?? 0),
-                    ("$type", cursor?.EdgeType ?? ""),
-                    ("$limit", request.PageSize + 1));
-                await using var reader = await command.ExecuteReaderAsync(ct);
-                while (await reader.ReadAsync(ct))
-                {
-                    var type = reader.GetString(2);
-                    storedTypes.Add(type);
-                    edges.Add(
-                        new(
-                            reader.GetInt32(0),
-                            reader.GetInt32(1),
-                            GraphProjection.EdgeType(type),
-                            reader.GetInt32(4) == 1 ? "internal" : "boundary",
-                            reader.IsDBNull(3) ? null : reader.GetString(3)));
-                }
-            }
-
-            string? next = null;
-            if (edges.Count > request.PageSize)
-            {
-                edges.RemoveAt(edges.Count - 1);
-                var last = edges[^1];
-                next = new GraphPageCursor(
-                    key,
-                    scope,
-                    revision,
-                    "edges",
-                    CallerId: last.Source,
-                    CalleeId: last.Target,
-                    EdgeType: storedTypes[edges.Count - 1]).Encode();
-            }
-
-            int? total = request.IncludeTotal
-                ? directories.Length == 0
-                    ? 0
-                    : await Count(
-                        $"{scopeSql} SELECT COUNT(*) {GraphPageSql.EdgeJoins} WHERE {visible}",
-                        directories,
-                        ct)
-                : null;
-            CheckRevision(revision, await ReadRevision(ct));
-
-            return new(revision, edges, next, total);
-        }
-        finally
-        {
-            await context.Database.CloseConnectionAsync();
-        }
-    }
+    private sealed record PageQueryContext(
+        int[] Directories,
+        string Key,
+        string Scope,
+        GraphPageCursor? Cursor,
+        string Revision);
 
     private async Task<List<GraphPageNode>> ReadNodes(
         int[] directories,
@@ -234,20 +291,20 @@ internal sealed partial class GraphPageRepository(SharpSenseDbContext context, I
         bool count)
     {
         var withBoundary = boundary && !rootSelected;
-        var filter = boundary
-            ? rootSelected
-                ? """
-                  g.Kind IN ('Http', 'Package') AND (
-                    EXISTS (SELECT 1 FROM DependencyEdges e WHERE e.CalleeNodeId = g.Id AND
-                        (e.CallerNodeId IN (SELECT Id FROM CodeNodes) OR e.CallerNodeId IN (SELECT Id FROM ProjectNodes)))
-                    OR EXISTS (SELECT 1 FROM DependencyEdges e WHERE e.CallerNodeId = g.Id AND
-                        (e.CalleeNodeId IN (SELECT Id FROM CodeNodes) OR e.CalleeNodeId IN (SELECT Id FROM ProjectNodes)))
-                  )
-                  """
-                : "g.Id IN (SELECT Id FROM BoundaryNodes)"
-            : rootSelected
-                ? GraphPageSql.SelectedNode
-                : "g.Id IN (SELECT Id FROM SelectedNodes)";
+        var filter = (boundary, rootSelected) switch
+        {
+            (true, true) => """
+                            g.Kind IN ('Http', 'Package') AND (
+                              EXISTS (SELECT 1 FROM DependencyEdges e WHERE e.CalleeNodeId = g.Id AND
+                                  (e.CallerNodeId IN (SELECT Id FROM CodeNodes) OR e.CallerNodeId IN (SELECT Id FROM ProjectNodes)))
+                              OR EXISTS (SELECT 1 FROM DependencyEdges e WHERE e.CallerNodeId = g.Id AND
+                                  (e.CalleeNodeId IN (SELECT Id FROM CodeNodes) OR e.CalleeNodeId IN (SELECT Id FROM ProjectNodes)))
+                            )
+                            """,
+            (true, false) => "g.Id IN (SELECT Id FROM BoundaryNodes)",
+            (false, true) => GraphPageSql.SelectedNode,
+            (false, false) => "g.Id IN (SELECT Id FROM SelectedNodes)"
+        };
 
         return $"""
                 {GraphPageSql.Scope}{(!rootSelected ? GraphPageSql.SelectedNodes : "")}{(withBoundary ? GraphPageSql.BoundaryNodes : "")}

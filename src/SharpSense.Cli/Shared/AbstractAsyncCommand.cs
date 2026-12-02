@@ -22,7 +22,7 @@ internal abstract class AbstractAsyncCommand<TSettings> : AsyncCommand<TSettings
     public sealed override async Task<int> ExecuteAsync(
         CommandContext context,
         TSettings settings,
-        CancellationToken ct)
+        CancellationToken cancellationToken)
     {
         var executionContext = CommandOutput.GetExecutionContext(context);
         var enableFileLogging = executionContext?.EnableFileLogging ?? true;
@@ -53,11 +53,11 @@ internal abstract class AbstractAsyncCommand<TSettings> : AsyncCommand<TSettings
 
             using var host = builder.Build();
             using var commandCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-                ct,
+                cancellationToken,
                 host.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping);
-            ct = commandCancellation.Token;
+            cancellationToken = commandCancellation.Token;
             Log.Information("Service provider built successfully for {SettingsType}", typeof(TSettings).FullName);
-            await host.StartAsync(ct);
+            await host.StartAsync(cancellationToken);
             Log.Information("Host started for {SettingsType}", typeof(TSettings).FullName);
 
             try
@@ -66,7 +66,7 @@ internal abstract class AbstractAsyncCommand<TSettings> : AsyncCommand<TSettings
                     context,
                     settings,
                     host,
-                    ct);
+                    cancellationToken);
             }
             finally
             {
@@ -75,7 +75,7 @@ internal abstract class AbstractAsyncCommand<TSettings> : AsyncCommand<TSettings
                 Log.Information("Host stopped for {SettingsType}", typeof(TSettings).Name);
             }
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return CancellationExitCode;
         }

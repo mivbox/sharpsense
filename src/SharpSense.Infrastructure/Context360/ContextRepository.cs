@@ -40,94 +40,51 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
         var sectionSet = activeSections.ToHashSet();
 
         await using var context = await dbContextFactory.CreateDbContextAsync(ct);
-        var targetNode = await (
-                from codeNode in context.CodeNodes.AsNoTracking()
-                join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
-                where codeNode.Id == nodeId
-                select new Context360Node(
-                    codeNode.Id,
-                    codeNode.DisplayName,
-                    codeNode.NodeType,
-                    document.RelativePath,
-                    codeNode.StartLine,
-                    codeNode.EndLine))
-            .FirstOrDefaultAsync(ct);
-
+        var targetNode = await LoadTargetNode(context, nodeId, ct);
         if (targetNode is null)
         {
             return null;
         }
 
-        var callers = sectionSet.Contains(ContextSection.Callers)
-            ? await GetRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CalleeNodeId == nodeId &&
-                        edge.EdgeType != EdgeType.Implements &&
-                        edge.EdgeType != EdgeType.ParentOf),
-                selectCaller: true,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
-        var implementers = sectionSet.Contains(ContextSection.Implementers)
-            ? await GetRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.Implements),
-                selectCaller: true,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
-        var callees = sectionSet.Contains(ContextSection.Callees)
-            ? await GetRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CallerNodeId == nodeId &&
-                        edge.EdgeType != EdgeType.Implements &&
-                        edge.EdgeType != EdgeType.ParentOf),
-                selectCaller: false,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
-        var inherits = sectionSet.Contains(ContextSection.Inherits)
-            ? await GetRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.Implements),
-                selectCaller: false,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
-        var parents = sectionSet.Contains(ContextSection.Parents)
-            ? await GetStructuralRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf),
-                selectCaller: true,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
-        var children = sectionSet.Contains(ContextSection.Children)
-            ? await GetStructuralRelatedBucket(
-                context,
-                context.DependencyEdges
-                    .AsNoTracking()
-                    .Where(edge =>
-                        edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf),
-                selectCaller: false,
-                maxRelated,
-                ct)
-            : RelatedBucket.Empty;
+        var sectionContext = new SectionLoadContext(context, sectionSet, maxRelated, ct);
+        var callers = await LoadSection(
+            sectionContext,
+            ContextSection.Callers,
+            edge =>
+                edge.CalleeNodeId == nodeId &&
+                edge.EdgeType != EdgeType.Implements &&
+                edge.EdgeType != EdgeType.ParentOf,
+            selectCaller: true);
+        var implementers = await LoadSection(
+            sectionContext,
+            ContextSection.Implementers,
+            edge => edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.Implements,
+            selectCaller: true);
+        var callees = await LoadSection(
+            sectionContext,
+            ContextSection.Callees,
+            edge =>
+                edge.CallerNodeId == nodeId &&
+                edge.EdgeType != EdgeType.Implements &&
+                edge.EdgeType != EdgeType.ParentOf,
+            selectCaller: false);
+        var inherits = await LoadSection(
+            sectionContext,
+            ContextSection.Inherits,
+            edge => edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.Implements,
+            selectCaller: false);
+        var parents = await LoadSection(
+            sectionContext,
+            ContextSection.Parents,
+            edge => edge.CalleeNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf,
+            selectCaller: true,
+            structural: true);
+        var children = await LoadSection(
+            sectionContext,
+            ContextSection.Children,
+            edge => edge.CallerNodeId == nodeId && edge.EdgeType == EdgeType.ParentOf,
+            selectCaller: false,
+            structural: true);
 
         return new Context360Result(
             targetNode,
@@ -147,6 +104,63 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
             activeSections);
     }
 
+    private static Task<Context360Node?> LoadTargetNode(
+        SharpSenseDbContext context,
+        int nodeId,
+        CancellationToken ct)
+    {
+        var query =
+            from codeNode in context.CodeNodes.AsNoTracking()
+            join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
+            where codeNode.Id == nodeId
+            select new Context360Node(
+                codeNode.Id,
+                codeNode.DisplayName,
+                codeNode.NodeType,
+                document.RelativePath,
+                codeNode.StartLine,
+                codeNode.EndLine);
+
+        return query.FirstOrDefaultAsync(ct);
+    }
+
+    private static Task<RelatedBucket> LoadSection(
+        SectionLoadContext loadContext,
+        ContextSection section,
+        System.Linq.Expressions.Expression<Func<DependencyEdgeRecord, bool>> predicate,
+        bool selectCaller,
+        bool structural = false)
+    {
+        if (!loadContext.SectionSet.Contains(section))
+        {
+            return Task.FromResult(RelatedBucket.Empty);
+        }
+
+        var edges = loadContext.Context.DependencyEdges
+            .AsNoTracking()
+            .Where(predicate);
+
+        return structural
+            ? GetStructuralRelatedBucket(
+                loadContext.Context,
+                edges,
+                selectCaller,
+                loadContext.MaxRelated,
+                loadContext.CancellationToken)
+            : GetRelatedBucket(
+                loadContext.Context,
+                edges,
+                selectCaller,
+                loadContext.MaxRelated,
+                loadContext.CancellationToken);
+    }
+
+    private sealed record SectionLoadContext(
+        SharpSenseDbContext Context,
+        HashSet<ContextSection> SectionSet,
+        int MaxRelated,
+        CancellationToken CancellationToken);
+
     private static async Task<RelatedBucket> GetRelatedBucket(
         SharpSenseDbContext context,
         IQueryable<DependencyEdgeRecord> edgeQuery,
@@ -162,29 +176,30 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
             .AsNoTracking()
             .Where(codeNode => relatedNodeIds.Contains(codeNode.Id));
 
-        var probe = await (
-                from codeNode in matchingNodes
-                join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
-                orderby codeNode.FullyQualifiedName, codeNode.Id
-                select new Context360RelatedNode(
-                    codeNode.Id,
-                    codeNode.NodeType == NodeType.Method && codeNode.DisplayName.Contains("(")
-                        ? codeNode.DisplayName.Substring(0, codeNode.DisplayName.IndexOf("("))
-                        : codeNode.DisplayName,
-                    codeNode.Id,
-                    document.RelativePath,
-                    codeNode.StartLine))
-            .Take(maxRelated + 1)
-            .ToArrayAsync(ct);
+        var orderedRows = QueryRelatedCodeNodes(context, matchingNodes);
 
-        if (probe.Length <= maxRelated)
-        {
-            return new RelatedBucket(probe, probe.Length);
-        }
+        return await ReadRelatedBucket(orderedRows, matchingNodes.CountAsync, maxRelated, ct);
+    }
 
-        var total = await matchingNodes.CountAsync(ct);
+    private static IQueryable<RelatedNodeRow> QueryRelatedCodeNodes(
+        SharpSenseDbContext context,
+        IQueryable<CodeNodeRecord> matchingNodes)
+    {
+        var query =
+            from codeNode in matchingNodes
+            join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
+            orderby codeNode.FullyQualifiedName, codeNode.Id
+            select new RelatedNodeRow
+            {
+                Id = codeNode.Id,
+                NodeType = codeNode.NodeType,
+                Name = codeNode.DisplayName,
+                CodeNodeId = codeNode.Id,
+                RelativeFilePath = document.RelativePath,
+                StartLine = codeNode.StartLine
+            };
 
-        return new RelatedBucket(probe[..maxRelated], total);
+        return query;
     }
 
     private static async Task<RelatedBucket> GetStructuralRelatedBucket(
@@ -193,6 +208,47 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
         bool selectCaller,
         int maxRelated,
         CancellationToken ct)
+    {
+        var combined = QueryStructuralRelatedNodes(context, edgeQuery, selectCaller);
+        var orderedRows = combined
+            .OrderBy(static node => node.Name)
+            .ThenBy(static node => node.Id);
+
+        return await ReadRelatedBucket(orderedRows, combined.CountAsync, maxRelated, ct);
+    }
+
+    private static async Task<RelatedBucket> ReadRelatedBucket(
+        IQueryable<RelatedNodeRow> orderedRows,
+        Func<CancellationToken, Task<int>> countTotal,
+        int maxRelated,
+        CancellationToken ct)
+    {
+        var probe = await orderedRows
+            .Take(maxRelated + 1)
+            .ToArrayAsync(ct);
+        var items = probe
+            .Select(static row => new Context360RelatedNode(
+                row.Id,
+                FormatDisplayName(row.NodeType, row.Name),
+                row.CodeNodeId,
+                row.RelativeFilePath,
+                row.StartLine))
+            .ToArray();
+
+        if (items.Length <= maxRelated)
+        {
+            return new RelatedBucket(items, items.Length);
+        }
+
+        var total = await countTotal(ct);
+
+        return new RelatedBucket(items[..maxRelated], total);
+    }
+
+    private static IQueryable<RelatedNodeRow> QueryStructuralRelatedNodes(
+        SharpSenseDbContext context,
+        IQueryable<DependencyEdgeRecord> edgeQuery,
+        bool selectCaller)
     {
         var relatedNodeIds = (selectCaller
                 ? edgeQuery.Select(static edge => edge.CallerNodeId)
@@ -203,49 +259,51 @@ internal sealed class ContextRepository(IDbContextFactory<SharpSenseDbContext> d
             from codeNode in context.CodeNodes.AsNoTracking()
             join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
             where relatedNodeIds.Contains(codeNode.Id)
-            select new
+            select new RelatedNodeRow
             {
-                codeNode.Id,
-                Name = codeNode.NodeType == NodeType.Method && codeNode.DisplayName.Contains("(")
-                    ? codeNode.DisplayName.Substring(0, codeNode.DisplayName.IndexOf("("))
-                    : codeNode.DisplayName,
-                CodeNodeId = (int?)codeNode.Id,
-                RelativeFilePath = (string?)document.RelativePath,
-                StartLine = (int?)codeNode.StartLine
+                Id = codeNode.Id,
+                NodeType = codeNode.NodeType,
+                Name = codeNode.DisplayName,
+                CodeNodeId = codeNode.Id,
+                RelativeFilePath = document.RelativePath,
+                StartLine = codeNode.StartLine
             };
         var projectNodes = context.ProjectNodes
             .AsNoTracking()
             .Where(projectNode => relatedNodeIds.Contains(projectNode.Id))
-            .Select(static projectNode => new
+            .Select(static projectNode => new RelatedNodeRow
             {
-                projectNode.Id,
+                Id = projectNode.Id,
+                NodeType = null,
                 Name = projectNode.Name,
-                CodeNodeId = (int?)null,
-                RelativeFilePath = (string?)null,
-                StartLine = (int?)null
+                CodeNodeId = null,
+                RelativeFilePath = null,
+                StartLine = null
             });
-        var combined = codeNodes.Concat(projectNodes);
 
-        var probe = await combined
-            .OrderBy(static node => node.Name)
-            .ThenBy(static node => node.Id)
-            .Take(maxRelated + 1)
-            .Select(static node => new Context360RelatedNode(
-                node.Id,
-                node.Name,
-                node.CodeNodeId,
-                node.RelativeFilePath,
-                node.StartLine))
-            .ToArrayAsync(ct);
+        return codeNodes.Concat(projectNodes);
+    }
 
-        if (probe.Length <= maxRelated)
+    private static string FormatDisplayName(NodeType? nodeType, string displayName)
+    {
+        if (nodeType != NodeType.Method)
         {
-            return new RelatedBucket(probe, probe.Length);
+            return displayName;
         }
 
-        var total = await combined.CountAsync(ct);
+        var parameterStart = displayName.IndexOf('(', StringComparison.Ordinal);
 
-        return new RelatedBucket(probe[..maxRelated], total);
+        return parameterStart >= 0 ? displayName[..parameterStart] : displayName;
+    }
+
+    private sealed class RelatedNodeRow
+    {
+        public int Id { get; init; }
+        public NodeType? NodeType { get; init; }
+        public string Name { get; init; } = string.Empty;
+        public int? CodeNodeId { get; init; }
+        public string? RelativeFilePath { get; init; }
+        public int? StartLine { get; init; }
     }
 
     private readonly record struct RelatedBucket(Context360RelatedNode[] Items, int Total)

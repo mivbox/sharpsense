@@ -22,6 +22,44 @@
   <ItemGroup Condition="'$(IsTestProject)' == 'true'">
     <Using Include="Xunit" />
   </ItemGroup>
+  <!-- Keep external analyzers out of the ported TypeScript compiler and standalone test fixtures. -->
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(MSBuildProjectName)' != 'SharpSense.TypeScript'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="SonarAnalyzer.CSharp">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' != 'true' And '$(MSBuildProjectName)' != 'SharpSense.TypeScript' And '$(MSBuildProjectName)' != 'SharpSense.Testkit'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.Prod.txt" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' != 'true' And '$(MSBuildProjectName)' != 'SharpSense.TypeScript' And '$(MSBuildProjectName)' != 'SharpSense.Testkit' And '$(MSBuildProjectName)' != 'SharpSense.Cli'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/BannedSymbols.NonCli.txt" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' == 'true'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)tests/BannedSymbols.Tests.txt" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' != 'true' And '$(MSBuildProjectName)' != 'SharpSense.TypeScript'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)SonarLint.xml" Visible="false" />
+  </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' == 'true'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)tests/SonarLint.xml" Visible="false" />
+  </ItemGroup>
+  <!-- Run duplicate-code analysis on maintained production and testkit projects; tests intentionally repeat setup patterns. -->
+  <ItemGroup Condition="$(MSBuildProjectName.StartsWith('SharpSense.')) And '$(IsTestProject)' != 'true' And '$(MSBuildProjectName)' != 'SharpSense.TypeScript'">
+    <PackageReference Include="Philips.CodeAnalysis.DuplicateCodeAnalyzer">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'SharpSense.Application'">
     <InternalsVisibleTo Include="SharpSense.Application.Tests" />
     <InternalsVisibleTo Include="SharpSense.Infrastructure.Tests" />

@@ -1,5 +1,6 @@
 using Microsoft.Build.Logging;
 using Serilog;
+using System.IO.Abstractions;
 using System.Runtime.CompilerServices;
 
 namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
@@ -11,25 +12,28 @@ namespace SharpSense.Infrastructure.CodeAnalysis.Roslyn;
 internal sealed class MsBuildDiagnosticLog : IDisposable
 {
     private static readonly Serilog.ILogger _logger = Log.ForContext<MsBuildDiagnosticLog>();
-    private readonly DirectoryInfo _directory;
+    private readonly IFileSystem _fileSystem;
+    private readonly IDirectoryInfo _directory;
 
     // Construct only after the workspace factory registers the installed MSBuild SDK.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public MsBuildDiagnosticLog()
+    public MsBuildDiagnosticLog(IFileSystem? fileSystem = null)
     {
-        _directory = Directory.CreateTempSubdirectory("sharpsense-msbuild-");
+        // MSBuild's external build host always writes physical binlogs to the OS temp directory.
+        _fileSystem = fileSystem ?? new FileSystem();
+        _directory = _fileSystem.Directory.CreateTempSubdirectory("sharpsense-msbuild-");
         try
         {
             if (!OperatingSystem.IsWindows())
             {
-                File.SetUnixFileMode(
+                _fileSystem.File.SetUnixFileMode(
                     _directory.FullName,
                     UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }
 
             Logger = new BinaryLogger
             {
-                Parameters = Path.Combine(_directory.FullName, "workspace.binlog"),
+                Parameters = _fileSystem.Path.Combine(_directory.FullName, "workspace.binlog"),
                 CollectProjectImports = BinaryLogger.ProjectImportsCollectionMode.None
             };
             // Roslyn forwards only the filename to its external build host, which may
@@ -50,10 +54,10 @@ internal sealed class MsBuildDiagnosticLog : IDisposable
     {
         var warnings = new List<MsBuildMessage>();
         var errors = new List<MsBuildMessage>();
-        foreach (var path in Directory.EnumerateFiles(_directory.FullName, "*.binlog"))
+        foreach (var path in _fileSystem.Directory.EnumerateFiles(_directory.FullName, "*.binlog"))
         {
             ct.ThrowIfCancellationRequested();
-            using var stream = File.OpenRead(path);
+            using var stream = _fileSystem.File.OpenRead(path);
             // Roslyn's external build host may run a newer installed SDK (writing a higher
             // binlog format version) than the MSBuild version registered in this process.
             var events = new BinaryLogReplayEventSource { AllowForwardCompatibility = true };
@@ -86,7 +90,7 @@ internal sealed class MsBuildDiagnosticLog : IDisposable
 
     public void Dispose()
     {
-        if (Directory.Exists(_directory.FullName))
+        if (_fileSystem.Directory.Exists(_directory.FullName))
         {
             _directory.Delete(recursive: true);
         }

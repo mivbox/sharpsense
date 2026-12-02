@@ -1,0 +1,12 @@
+# Test project bans (*Tests).
+# Enforces testing observable behavior through public or supported internal boundaries without reflection.
+
+T:System.Reflection.BindingFlags;Never use reflection to inspect or invoke private/internal members in tests; test observable behavior through public or supported internal boundaries.
+M:System.Type.GetField(System.String);Never use reflection to inspect fields in tests.
+M:System.Type.GetField(System.String,System.Reflection.BindingFlags);Never use reflection to inspect private/internal fields in tests.
+M:System.Type.GetMethod(System.String);Never use reflection to invoke methods in tests.
+M:System.Type.GetMethod(System.String,System.Reflection.BindingFlags);Never use reflection to invoke private/internal methods in tests.
+M:System.Type.GetProperty(System.String);Never use reflection to inspect properties in tests.
+M:System.Type.GetProperty(System.String,System.Reflection.BindingFlags);Never use reflection to inspect private/internal properties in tests.
+M:System.Type.GetConstructor(System.Reflection.BindingFlags,System.Reflection.Binder,System.Type[],System.Reflection.ParameterModifier[]);Never use reflection to invoke private/internal constructors in tests.
+M:System.Type.GetMember(System.String,System.Reflection.BindingFlags);Never use reflection to inspect private/internal members in tests.

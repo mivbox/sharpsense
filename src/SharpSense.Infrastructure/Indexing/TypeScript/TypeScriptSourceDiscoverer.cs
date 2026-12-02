@@ -46,7 +46,7 @@ internal sealed class TypeScriptSourceDiscoverer(
         }
     }
 
-    private IReadOnlyList<DiscoveredFile> FilterIndexedFiles(IReadOnlyList<DiscoveredFile> discoveredFiles)
+    private static IReadOnlyList<DiscoveredFile> FilterIndexedFiles(IReadOnlyList<DiscoveredFile> discoveredFiles)
     {
         ArgumentNullException.ThrowIfNull(discoveredFiles);
 
@@ -104,59 +104,14 @@ internal sealed class TypeScriptSourceDiscoverer(
             ct.ThrowIfCancellationRequested();
 
             var discoveredFile = pendingFiles.Dequeue();
-            string sourceText;
-            try
-            {
-                sourceText = await fileSystem.File.ReadAllTextAsync(discoveredFile.AbsolutePath, ct);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new TypeScriptSourceException(discoveredFile.RelativeFilePath, exception.Message, exception);
-            }
-
-            if (TypeScriptGeneratedFileDetector.IsGenerated(discoveredFile.RelativeFilePath, sourceText))
+            var parsedFile = await TryParseSourceFile(discoveredFile, ct);
+            if (parsedFile is null)
             {
                 continue;
             }
 
-            TypeScriptSyntaxTree tree;
-            try
-            {
-                tree = TypeScriptParser.Parse(discoveredFile.RelativeFilePath, sourceText, ct);
-            }
-            catch (TypeScriptParseLimitException exception)
-            {
-                throw new TypeScriptSourceException(discoveredFile.RelativeFilePath, exception.Message, exception);
-            }
-
-            parsedFiles.Add(new TypeScriptParsedFile(discoveredFile, tree));
-            foreach (var importPath in CollectModuleSpecifiers(tree.Root, ct))
-            {
-                var resolvedImportPath = tsConfigResolver.ResolveImport(importPath, discoveredFile.AbsolutePath, ct);
-                if (string.IsNullOrWhiteSpace(resolvedImportPath))
-                {
-                    continue;
-                }
-
-                if (discoveredFilesByAbsolutePath.ContainsKey(resolvedImportPath))
-                {
-                    continue;
-                }
-
-                if (!repositoryWorkspace.IsSameOrSubPath(resolvedImportPath))
-                {
-                    continue;
-                }
-
-                var repositoryFilesByAbsolutePath = await GetRepositoryFilesByAbsolutePath(ct);
-                if (!repositoryFilesByAbsolutePath.TryGetValue(resolvedImportPath, out var importedFile))
-                {
-                    continue;
-                }
-
-                discoveredFilesByAbsolutePath[importedFile.AbsolutePath] = importedFile;
-                pendingFiles.Enqueue(importedFile);
-            }
+            parsedFiles.Add(parsedFile);
+            await EnqueueImportedFiles(parsedFile, discoveredFilesByAbsolutePath, pendingFiles, ct);
         }
 
         return
@@ -164,6 +119,65 @@ internal sealed class TypeScriptSourceDiscoverer(
             .. parsedFiles
                 .OrderBy(static file => file.DiscoveredFile.RelativeFilePath, FileSystemPaths.Comparer)
         ];
+    }
+
+    private async Task<TypeScriptParsedFile?> TryParseSourceFile(DiscoveredFile discoveredFile, CancellationToken ct)
+    {
+        string sourceText;
+        try
+        {
+            sourceText = await fileSystem.File.ReadAllTextAsync(discoveredFile.AbsolutePath, ct);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new TypeScriptSourceException(discoveredFile.RelativeFilePath, exception.Message, exception);
+        }
+
+        if (TypeScriptGeneratedFileDetector.IsGenerated(discoveredFile.RelativeFilePath, sourceText))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new TypeScriptParsedFile(
+                discoveredFile,
+                TypeScriptParser.Parse(discoveredFile.RelativeFilePath, sourceText, ct));
+        }
+        catch (TypeScriptParseLimitException exception)
+        {
+            throw new TypeScriptSourceException(discoveredFile.RelativeFilePath, exception.Message, exception);
+        }
+    }
+
+    private async Task EnqueueImportedFiles(
+        TypeScriptParsedFile parsedFile,
+        Dictionary<string, DiscoveredFile> discoveredFilesByAbsolutePath,
+        Queue<DiscoveredFile> pendingFiles,
+        CancellationToken ct)
+    {
+        foreach (var importPath in CollectModuleSpecifiers(parsedFile.RootNode, ct))
+        {
+            var resolvedImportPath = tsConfigResolver.ResolveImport(
+                importPath,
+                parsedFile.DiscoveredFile.AbsolutePath,
+                ct);
+            if (string.IsNullOrWhiteSpace(resolvedImportPath) ||
+                discoveredFilesByAbsolutePath.ContainsKey(resolvedImportPath) ||
+                !repositoryWorkspace.IsSameOrSubPath(resolvedImportPath))
+            {
+                continue;
+            }
+
+            var repositoryFilesByAbsolutePath = await GetRepositoryFilesByAbsolutePath(ct);
+            if (!repositoryFilesByAbsolutePath.TryGetValue(resolvedImportPath, out var importedFile))
+            {
+                continue;
+            }
+
+            discoveredFilesByAbsolutePath[importedFile.AbsolutePath] = importedFile;
+            pendingFiles.Enqueue(importedFile);
+        }
     }
 
     private async Task<IReadOnlyDictionary<string, DiscoveredFile>> GetRepositoryFilesByAbsolutePath(

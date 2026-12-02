@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using Serilog;
 using SharpSense.Infrastructure.Storage;
 
 namespace SharpSense.Cli.Ui.Indexing;
@@ -11,6 +11,7 @@ namespace SharpSense.Cli.Ui.Indexing;
 /// </summary>
 internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAsyncDisposable
 {
+    private static readonly ILogger _logger = Log.ForContext<WorkspaceIndexingCoordinator>();
     private readonly object _gate = new();
     private readonly Dictionary<Guid, Job> _jobs = [];
 
@@ -18,14 +19,12 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
         CancellationToken, Task> _run;
 
     private readonly CancellationToken _applicationStopping;
-    private readonly ILogger<WorkspaceIndexingCoordinator> _logger;
     private bool _stopping;
 
     public WorkspaceIndexingCoordinator(
         IServiceScopeFactory scopeFactory,
         IWorkspaceCatalog catalog,
-        IHostApplicationLifetime lifetime,
-        ILogger<WorkspaceIndexingCoordinator> logger)
+        IHostApplicationLifetime lifetime)
         : this(
             (
                 selection,
@@ -38,20 +37,17 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 request,
                 update,
                 ct),
-            lifetime.ApplicationStopping,
-            logger)
+            lifetime.ApplicationStopping)
     {
     }
 
     internal WorkspaceIndexingCoordinator(
         Func<WorkspaceSelection, StartWorkspaceIndexingRequest, Action<WorkspaceIndexingUpdate>, CancellationToken,
             Task> run,
-        CancellationToken applicationStopping,
-        ILogger<WorkspaceIndexingCoordinator> logger)
+        CancellationToken applicationStopping)
     {
         _run = run;
         _applicationStopping = applicationStopping;
-        _logger = logger;
     }
 
     public WorkspaceIndexingStatus GetStatus(Guid workspaceId)
@@ -107,9 +103,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 return existing.Status;
             }
 
-            var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_applicationStopping);
             var job = new Job(
-                cancellation,
                 new WorkspaceIndexingStatus(
                     workspaceId,
                     Guid.NewGuid(),
@@ -122,12 +116,21 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                     null,
                     [],
                     existing?.Status.Revision ?? 0,
-                    existing?.Status.Sequence ?? 0));
-            _jobs[workspaceId] = job;
-            Publish(job);
-            job.Task = Task.Run(() => Execute(job, selection, request), CancellationToken.None);
+                    existing?.Status.Sequence ?? 0),
+                _applicationStopping);
+            try
+            {
+                _jobs[workspaceId] = job;
+                Publish(job);
+                job.Task = Task.Run(() => Execute(job, selection, request), CancellationToken.None);
 
-            return job.Status;
+                return job.Status;
+            }
+            catch
+            {
+                job.Dispose();
+                throw;
+            }
         }
     }
 
@@ -147,6 +150,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
 
     public async Task<WorkspaceIndexingStatus> Stop(Guid workspaceId, CancellationToken ct)
     {
+        CancellationTokenSource? cancellation;
         Task? task;
         lock (_gate)
         {
@@ -161,10 +165,11 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                 Message = "Stopping workspace indexing..."
             };
             Publish(job);
-            job.Cancellation.Cancel();
+            cancellation = job.Cancellation;
             task = job.Task;
         }
 
+        await TryCancelAsync(cancellation);
         if (task is not null)
         {
             await task.WaitAsync(ct);
@@ -177,11 +182,15 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
 
     public async Task StopAsync(CancellationToken cancellationToken)
     {
+        CancellationTokenSource[] cancellations;
         Task[] tasks;
         lock (_gate)
         {
             _stopping = true;
-            foreach (var job in _jobs.Values.Where(static job => IsActive(job.Status.State)))
+            var activeJobs = _jobs.Values
+                .Where(static job => IsActive(job.Status.State))
+                .ToArray();
+            foreach (var job in activeJobs)
             {
                 job.Status = job.Status with
                 {
@@ -189,15 +198,20 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
                     Message = "UI host is stopping..."
                 };
                 Publish(job);
-                job.Cancellation.Cancel();
             }
 
+            cancellations = [.. activeJobs.Select(static job => job.Cancellation)];
             tasks =
             [
                 .. _jobs.Values
                     .Select(static job => job.Task)
                     .OfType<Task>()
             ];
+        }
+
+        foreach (var cancellation in cancellations)
+        {
+            await TryCancelAsync(cancellation);
         }
 
         try
@@ -230,7 +244,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "Indexing workspace {WorkspaceId} failed", selection.Definition.Id);
+            _logger.Error(exception, "Indexing workspace {WorkspaceId} failed", selection.Definition.Id);
             Complete(
                 job,
                 "failed",
@@ -239,7 +253,7 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
         }
         finally
         {
-            job.Cancellation.Dispose();
+            job.Dispose();
         }
     }
 
@@ -303,6 +317,18 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
         }
     }
 
+    private static async Task TryCancelAsync(CancellationTokenSource cancellation)
+    {
+        try
+        {
+            await cancellation.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Job execution completed and disposed its token source concurrently.
+        }
+    }
+
     private static bool IsActive(string state) => state is "indexing" or "watching" or "stopping";
 
     private static string Limit(string message) => message.Length <= 2000 ? message : message[..2000];
@@ -313,10 +339,14 @@ internal sealed partial class WorkspaceIndexingCoordinator : IHostedService, IAs
             .Select(Limit)
     ];
 
-    private sealed class Job(CancellationTokenSource cancellation, WorkspaceIndexingStatus status)
+    private sealed class Job(WorkspaceIndexingStatus status, CancellationToken applicationStopping) : IDisposable
     {
-        public CancellationTokenSource Cancellation { get; } = cancellation;
+        public CancellationTokenSource Cancellation { get; } =
+            CancellationTokenSource.CreateLinkedTokenSource(applicationStopping);
+
         public WorkspaceIndexingStatus Status { get; set; } = status;
         public Task? Task { get; set; }
+
+        public void Dispose() => Cancellation.Dispose();
     }
 }

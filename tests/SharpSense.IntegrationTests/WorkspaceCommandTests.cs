@@ -142,7 +142,10 @@ public sealed class WorkspaceCommandTests
             .ContainSingle()
             .Which.Should()
             .Be(new WorkspaceSource(WorkspaceSourceKind.CSharp, "src/Api/Api.csproj"));
-        fixture.FileSystem.File.ReadAllText(backend.Workspace.DatabasePath).Should().Be("preserved database");
+        (await fixture.FileSystem.File.ReadAllTextAsync(
+                backend.Workspace.DatabasePath,
+                TestContext.Current.CancellationToken)).Should()
+            .Be("preserved database");
     }
 
     [Fact]
@@ -196,7 +199,10 @@ public sealed class WorkspaceCommandTests
         var fixture = new Fixture();
         var healthy = fixture.Catalog.Create("healthy", "/repo", []);
         var broken = fixture.Catalog.Create("broken", "/repo", []);
-        fixture.FileSystem.File.WriteAllText(broken.ConfigurationPath, "private: [ malformed yaml");
+        await fixture.FileSystem.File.WriteAllTextAsync(
+            broken.ConfigurationPath,
+            "private: [ malformed yaml",
+            TestContext.Current.CancellationToken);
 
         var listed = await fixture.Run(TestContext.Current.CancellationToken, "workspace", "list", "--json");
         var selected = await fixture.Run(
@@ -678,7 +684,10 @@ public sealed class WorkspaceCommandTests
         fixture.Catalog.Create("second", "/repo", []);
         fixture.Catalog.Use("first");
         var defaultPath = Path.Combine(fixture.Catalog.HomeDirectory, "default-workspace");
-        fixture.FileSystem.File.WriteAllText(defaultPath, "invalid");
+        await fixture.FileSystem.File.WriteAllTextAsync(
+            defaultPath,
+            "invalid",
+            TestContext.Current.CancellationToken);
         var filesBefore = fixture.FileSystem.AllFiles.Order()
             .ToArray();
         var previousError = Console.Error;
@@ -700,7 +709,7 @@ public sealed class WorkspaceCommandTests
                 document.RootElement.EnumerateArray()
                     .Select(item => item.GetProperty("name").GetString())
                     .Should()
-                    .BeEquivalentTo(new[] { "first", "second" });
+                    .BeEquivalentTo("first", "second");
                 document.RootElement.EnumerateArray()
                     .Should()
                     .AllSatisfy(item => item.GetProperty("isDefault")
@@ -715,7 +724,10 @@ public sealed class WorkspaceCommandTests
                 result.Output.Should().NotContain("(default)");
             }
 
-            fixture.FileSystem.File.ReadAllText(defaultPath).Should().Be("invalid");
+            (await fixture.FileSystem.File.ReadAllTextAsync(
+                    defaultPath,
+                    TestContext.Current.CancellationToken)).Should()
+                .Be("invalid");
             fixture.FileSystem.AllFiles.Order().Should().Equal(filesBefore);
         }
         finally

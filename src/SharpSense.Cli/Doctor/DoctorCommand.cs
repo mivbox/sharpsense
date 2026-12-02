@@ -48,15 +48,26 @@ internal sealed class DoctorCommand : AbstractAsyncCommand<DoctorCommand.Setting
         var stats = await handler.Handle(new GetGraphStatsQuery(), ct);
         var workspace = host.Services.GetRequiredService<WorkspaceSelection>();
         var options = host.Services.GetRequiredService<IOptions<LocalEmbeddingsOptions>>().Value;
-        var checks = DoctorChecks.Run(workspace, host.Services.GetRequiredService<IWorkspaceCatalog>(), options, ct);
+        var checks = DoctorChecks.Run(
+            workspace,
+            host.Services.GetRequiredService<IWorkspaceCatalog>(),
+            options,
+            host.Services.GetRequiredService<System.IO.Abstractions.IFileSystem>(),
+            ct);
         var hasErrors = checks.Any(check => check.Severity == "error") ||
             stats.Diagnostics.Any(diagnostic => diagnostic.Severity == "error") ||
             stats.LastAttempt?.Outcome is "failed" or "cancelled";
         var hasWarnings = checks.Concat(stats.Diagnostics)
             .Concat(stats.LastAttempt?.Diagnostics ?? [])
             .Any(diagnostic => diagnostic.Severity == "warning");
+        var status = (hasErrors, hasWarnings) switch
+        {
+            (true, _) => "attention-required",
+            (false, true) => "warning",
+            (false, false) => "ok"
+        };
         var report = new DoctorReport(
-            hasErrors ? "attention-required" : hasWarnings ? "warning" : "ok",
+            status,
             workspace.Definition.Name,
             workspace.Definition.Id,
             checks,

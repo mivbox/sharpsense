@@ -1,9 +1,6 @@
 using FluentResults;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.MSBuild;
-using Microsoft.CodeAnalysis.Text;
-using Polly;
-using Polly.Retry;
 using Serilog;
 using SharpSense.Application.Indexing.Models;
 using SharpSense.Application.Shared.Errors;
@@ -18,22 +15,9 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
 {
     private static readonly ILogger _logger = Log.ForContext<WorkspaceLoader>();
 
-    private static readonly ResiliencePipeline<SourceText> _documentReadPipeline =
-        new ResiliencePipelineBuilder<SourceText>()
-            .AddRetry(
-                new RetryStrategyOptions<SourceText>
-                {
-                    ShouldHandle = new PredicateBuilder<SourceText>()
-                        .Handle<IOException>()
-                        .Handle<UnauthorizedAccessException>(),
-                    MaxRetryAttempts = 5,
-                    Delay = TimeSpan.FromMilliseconds(25),
-                    BackoffType = DelayBackoffType.Exponential
-                })
-            .Build();
-
     private readonly IMsBuildWorkspaceFactory _workspaceFactory;
     private readonly IFileSystem _fileSystem;
+    private readonly WorkspaceDocumentMutator _mutator;
     private readonly ConcurrentDictionary<string, WorkspaceSession> _activeWorkspaces = new(FileSystemPaths.Comparer);
     private bool _disposed;
 
@@ -43,11 +27,12 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
     {
         _workspaceFactory = workspaceFactory ?? throw new ArgumentNullException(nameof(workspaceFactory));
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
+        _mutator = new WorkspaceDocumentMutator(_fileSystem);
     }
 
     public async Task<Result<WorkspaceLoadResult>> Load(
         string targetPath,
-        CancellationToken ct)
+        CancellationToken ct = default)
     {
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
@@ -135,7 +120,7 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
 
         try
         {
-            if (changedFiles.Any(IsStructuralChange))
+            if (changedFiles.Any(WorkspaceDocumentMutator.IsStructuralChange))
             {
                 return await ReloadAndReturn(
                     normalizedTargetPath,
@@ -145,12 +130,11 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
                     ct);
             }
 
-            var readResults = await ReadDocumentMutations(changedFiles, normalizedTargetPath, ct);
-            var updatedSolution = ApplyFileMutations(
+            var updatedSolution = await _mutator.TryApplyChanges(
                 activeWorkspace,
-                activeWorkspace.ActiveSolution,
                 changedFiles,
-                readResults);
+                normalizedTargetPath,
+                ct);
 
             if (updatedSolution is null)
             {
@@ -170,109 +154,6 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
         {
             activeWorkspace.Gate.Release();
         }
-    }
-
-    private async Task<(WorkspaceFileChange File, string Path, SourceText? Text)[]> ReadDocumentMutations(
-        IReadOnlyList<WorkspaceFileChange> changedFiles,
-        string normalizedTargetPath,
-        CancellationToken ct)
-    {
-        var mutations = changedFiles
-            .Where(static f => f.ActionType is not WorkspaceFileChangeAction.Deleted)
-            .ToList();
-        var readResults = new ConcurrentBag<(WorkspaceFileChange File, string Path, SourceText? Text)>();
-
-        var parallelOptions = new ParallelOptions
-        {
-            MaxDegreeOfParallelism = Environment.ProcessorCount,
-            CancellationToken = ct
-        };
-
-        await Parallel.ForEachAsync(
-            mutations,
-            parallelOptions,
-            async (file, token) =>
-            {
-                var path = _fileSystem.Path.GetFullPath(file.GetCurrentPath()!);
-                var text = await ReadDocumentText(path, normalizedTargetPath, token);
-                readResults.Add((File: file, Path: path, Text: text));
-            });
-
-        return readResults.ToArray();
-    }
-
-    private Solution? ApplyFileMutations(
-        WorkspaceSession session,
-        Solution currentSolution,
-        IReadOnlyList<WorkspaceFileChange> changedFiles,
-        (WorkspaceFileChange File, string Path, SourceText? Text)[] readResults)
-    {
-        var updatedSolution = currentSolution;
-
-        foreach (var change in changedFiles.Where(static f => f.ActionType is WorkspaceFileChangeAction.Deleted))
-        {
-            if (string.IsNullOrWhiteSpace(change.OldPath))
-            {
-                return null;
-            }
-
-            var pathToRemove = _fileSystem.Path.GetFullPath(change.OldPath);
-            if (!session.DocumentIndex.Remove(pathToRemove, out var documentIds) || documentIds.Count == 0)
-            {
-                return null;
-            }
-
-            updatedSolution = documentIds.Aggregate(updatedSolution, (current, id) => current.RemoveDocument(id));
-        }
-
-        foreach (var result in readResults)
-        {
-            if (result.Text is null)
-            {
-                return null;
-            }
-
-            if (result.File.ActionType is WorkspaceFileChangeAction.Modified)
-            {
-                if (!session.DocumentIndex.TryGetValue(result.Path, out var documentIds) || documentIds.Count == 0)
-                {
-                    return null;
-                }
-
-                foreach (var id in documentIds)
-                {
-                    updatedSolution = updatedSolution.WithDocumentText(
-                        id,
-                        result.Text,
-                        PreservationMode.PreserveIdentity);
-                }
-            }
-            else if (result.File.ActionType is WorkspaceFileChangeAction.Added)
-            {
-                var projectId = FindOwningProjectId(updatedSolution, result.Path);
-                if (projectId is null)
-                {
-                    return null;
-                }
-
-                var documentId = DocumentId.CreateNewId(projectId);
-                updatedSolution = updatedSolution.AddDocument(
-                    documentId,
-                    _fileSystem.Path.GetFileName(result.Path),
-                    result.Text,
-                    filePath: result.Path);
-
-                if (!session.DocumentIndex.TryGetValue(result.Path, out var ids))
-                {
-                    ids = [];
-                    session.DocumentIndex[result.Path] = ids;
-                }
-
-                ids.Add(documentId);
-            }
-        }
-
-        return updatedSolution;
     }
 
     private async Task<Result<WorkspaceLoadResult>> ReloadAndReturn(
@@ -295,32 +176,6 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
         }
 
         return CreateLoadResultUnderLock(activeWorkspace, diagnostics, criticalDiagnostics);
-    }
-
-    private static bool IsStructuralChange(WorkspaceFileChange change)
-        => change.GetAffectedPaths()
-            .Any(CSharpIndexingPathRules.IsConfigurationPath);
-
-    private ProjectId? FindOwningProjectId(Solution solution, string absoluteFilePath)
-    {
-        var fileDirectory = _fileSystem.Path.GetDirectoryName(absoluteFilePath);
-        if (string.IsNullOrWhiteSpace(fileDirectory))
-        {
-            return null;
-        }
-
-        var bestMatch = solution.Projects
-            .Where(static p => !string.IsNullOrWhiteSpace(p.FilePath))
-            .Select(p => new
-            {
-                Project = p,
-                Directory = _fileSystem.Path.GetDirectoryName(p.FilePath)!
-            })
-            .Where(p => absoluteFilePath.StartsWith(p.Directory, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(static p => p.Directory.Length)
-            .FirstOrDefault();
-
-        return bestMatch?.Project.Id;
     }
 
     private Task<MSBuildWorkspace?> OpenWorkspace(
@@ -371,12 +226,10 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
                 diagnostics.Enqueue(warning.Format("warning"));
             }
 
-            foreach (var diagnostic in workspaceDiagnostics)
+            foreach (var diagnostic in workspaceDiagnostics.Where(diagnostic
+                         => !buildDiagnostics.IsConfirmedWarning(diagnostic)))
             {
-                if (!buildDiagnostics.IsConfirmedWarning(diagnostic))
-                {
-                    RouteWorkspaceDiagnostic(diagnostic, diagnostics, criticalDiagnostics);
-                }
+                RouteWorkspaceDiagnostic(diagnostic, diagnostics, criticalDiagnostics);
             }
 
             return workspace;
@@ -441,34 +294,6 @@ internal sealed class WorkspaceLoader : IWorkspaceLoader
         activeWorkspace.Replace(replacementWorkspace, replacementWorkspace.CurrentSolution, _fileSystem);
 
         return Result.Ok(replacementWorkspace);
-    }
-
-    private async Task<SourceText?> ReadDocumentText(
-        string absoluteFilePath,
-        string normalizedTargetPath,
-        CancellationToken ct)
-    {
-        try
-        {
-            return await _documentReadPipeline.ExecuteAsync(
-                async cancellationToken =>
-                {
-                    var documentContents = await _fileSystem.File.ReadAllTextAsync(absoluteFilePath, cancellationToken);
-
-                    return SourceText.From(documentContents);
-                },
-                ct);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            _logger.Warning(
-                exception,
-                "Workspace loader fell back to reloading target {TargetPath} after incremental document read failed for {DocumentPath}.",
-                normalizedTargetPath,
-                absoluteFilePath);
-
-            return null;
-        }
     }
 
     private bool IsSolutionTargetPath(string absoluteTargetPath)

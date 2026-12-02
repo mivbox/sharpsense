@@ -30,7 +30,7 @@ public sealed class DocumentDiscovererTests
             new Mock<IMarkdownIndexer>(MockBehavior.Strict).Object,
             new MockFileSystem());
 
-        var result = await subject.Discover("/repo", ct, patterns);
+        var result = await subject.Discover("/repo", patterns, ct);
 
         result.CodeNodes.Should().BeEmpty();
         discoverer.Verify(
@@ -96,7 +96,7 @@ public sealed class DocumentDiscovererTests
                     ],
                     []));
 
-        var result = await discoverer.Discover(targetPath, ct, includePaths);
+        var result = await discoverer.Discover(targetPath, includePaths, ct);
 
         result.CodeNodes
             .Select(static node => node.CanonicalId)
@@ -135,8 +135,8 @@ public sealed class DocumentDiscovererTests
 
         var result = await discoverer.Discover(
             "/repo/src/Sample/Sample.sln",
-            TestContext.Current.CancellationToken,
-            ["docs/**/*.md"]);
+            ["docs/**/*.md"],
+            TestContext.Current.CancellationToken);
 
         result.CodeNodes.Should().NotBeEmpty();
         result.CodeNodes.Should().OnlyContain(node => node.RelativeFilePath == "src/Sample/docs/Guide.md");

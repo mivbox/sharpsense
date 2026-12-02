@@ -117,7 +117,7 @@ internal sealed class TypeScriptLanguageExtractor(
         }
 
         var projectResolution = _projectResolver.Resolve(parsedFiles, ct);
-        var passContext = new TypeScriptPassContext(parsedFiles, ct, projectResolution.ProjectIdByFilePath);
+        var passContext = new TypeScriptPassContext(parsedFiles, projectResolution.ProjectIdByFilePath, ct);
         foreach (var extractionPass in orderedPasses)
         {
             ct.ThrowIfCancellationRequested();

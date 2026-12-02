@@ -106,15 +106,38 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
             (direction == "callee" && settings.MaxDepth > 1)
                 ? await traceNavigator.GetRootNode(settings.Identifier, ct)
                 : null;
-        CodeNodeResult[] nodes;
-        ImpactAnalysisResult? impactResult = null;
-        ImpactedDependencyEdge[]? calleeDependencies = null;
-        var calleeTruncated = false;
+        var traceOutput = await QueryTrace(services, settings, direction, rootNode, includedEdgeTypes, ct);
+
+        IReadOnlyDictionary<int, Domain.KnowledgeGraph.Nodes.MemoryNode[]>? memoriesByNodeId = null;
+        if (settings.IncludeMemories && rootNode is not null)
+        {
+            var memoryRepository = services.GetRequiredService<IMemoryRepository>();
+            memoriesByNodeId = await memoryRepository.GetNodeMemories(
+                [rootNode.Id, .. traceOutput.Nodes.Select(static node => node.Id)],
+                intents: null,
+                ct);
+        }
+
+        var output = FormatTraceOutput(settings, direction, rootNode, traceOutput, memoriesByNodeId);
+
+        CommandOutput.Write(context, output);
+
+        return 0;
+    }
+
+    private static async Task<TraceQueryOutput> QueryTrace(
+        IServiceProvider services,
+        Settings settings,
+        string direction,
+        CodeNodeResult? rootNode,
+        Domain.KnowledgeGraph.Enums.EdgeType[]? includedEdgeTypes,
+        CancellationToken ct)
+    {
         switch (direction)
         {
             case "caller":
                 {
-                    impactResult = await services
+                    var impactResult = await services
                         .GetRequiredService<IQueryHandler<ImpactAnalysisQuery, ImpactAnalysisResult>>()
                         .Handle(
                             new ImpactAnalysisQuery(
@@ -124,8 +147,11 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
                                 IncludedEdgeTypes: includedEdgeTypes),
                             ct);
 
-                    nodes = ImpactedNodeMapper.Map(impactResult.ImpactedNodes);
-                    break;
+                    return new TraceQueryOutput(
+                        ImpactedNodeMapper.Map(impactResult.ImpactedNodes),
+                        impactResult,
+                        null,
+                        false);
                 }
 
             case "callee":
@@ -133,72 +159,74 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
                 {
                     if (rootNode is null)
                     {
-                        nodes = [];
+                        return new TraceQueryOutput([], null, null, false);
                     }
-                    else
-                    {
-                        var graphResult = await services
-                            .GetRequiredService<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>()
-                            .Handle(
-                                new GetTraceGraphQuery(
-                                    rootNode.Id,
-                                    TraceDirection.Callee,
-                                    settings.MaxDepth,
-                                    includedEdgeTypes),
-                                ct);
-                        nodes = graphResult.IsSuccess ? graphResult.Value.Nodes : [];
-                        calleeDependencies = graphResult.IsSuccess ? graphResult.Value.Dependencies : null;
-                        calleeTruncated = graphResult.IsSuccess && graphResult.Value.Truncated;
-                    }
-                }
-                else
-                {
-                    nodes = await services
-                        .GetRequiredService<IQueryHandler<TraceQuery, CodeNodeResult[]>>()
-                        .Handle(new TraceQuery(settings.Identifier, includedEdgeTypes), ct);
+
+                    var graphResult = await services
+                        .GetRequiredService<IQueryHandler<GetTraceGraphQuery, Result<TraceGraphResult>>>()
+                        .Handle(
+                            new GetTraceGraphQuery(
+                                rootNode.Id,
+                                TraceDirection.Callee,
+                                settings.MaxDepth,
+                                includedEdgeTypes),
+                            ct);
+
+                    return graphResult.IsSuccess
+                        ? new TraceQueryOutput(
+                            graphResult.Value.Nodes,
+                            null,
+                            graphResult.Value.Dependencies,
+                            graphResult.Value.Truncated)
+                        : new TraceQueryOutput([], null, null, false);
                 }
 
-                break;
+                var directCallees = await services
+                    .GetRequiredService<IQueryHandler<TraceQuery, CodeNodeResult[]>>()
+                    .Handle(new TraceQuery(settings.Identifier, includedEdgeTypes), ct);
+
+                return new TraceQueryOutput(directCallees, null, null, false);
 
             default:
                 throw new InvalidOperationException($"Unsupported direction '{direction}'.");
         }
+    }
 
-        IReadOnlyDictionary<int, Domain.KnowledgeGraph.Nodes.MemoryNode[]>? memoriesByNodeId = null;
-        if (settings.IncludeMemories && rootNode is not null)
-        {
-            var memoryRepository = services.GetRequiredService<IMemoryRepository>();
-            memoriesByNodeId = await memoryRepository.GetNodeMemories(
-                [rootNode.Id, .. nodes.Select(static node => node.Id)],
-                intents: null,
-                ct);
-        }
-
-        string output;
+    private static string FormatTraceOutput(
+        Settings settings,
+        string direction,
+        CodeNodeResult? rootNode,
+        TraceQueryOutput traceOutput,
+        IReadOnlyDictionary<int, Domain.KnowledgeGraph.Nodes.MemoryNode[]>? memoriesByNodeId)
+    {
         if (settings.UseToonFormat)
         {
-            output = rootNode is null
-                ? string.Empty
-                : direction == "caller"
-                    ? TokenObjectNotation.SerializeCallerTrace(
-                        rootNode,
-                        nodes,
-                        impactResult?.Dependencies ?? [],
-                        memoriesByNodeId)
-                    : TokenObjectNotation.SerializeCalleeTrace(
-                        rootNode,
-                        nodes,
-                        memoriesByNodeId,
-                        calleeDependencies,
-                        calleeTruncated);
+            if (rootNode is null)
+            {
+                return string.Empty;
+            }
+
+            return direction == "caller"
+                ? TokenObjectNotation.SerializeCallerTrace(
+                    rootNode,
+                    traceOutput.Nodes,
+                    traceOutput.ImpactResult?.Dependencies ?? [],
+                    memoriesByNodeId)
+                : TokenObjectNotation.SerializeCalleeTrace(
+                    rootNode,
+                    traceOutput.Nodes,
+                    memoriesByNodeId,
+                    traceOutput.CalleeDependencies,
+                    traceOutput.CalleeTruncated);
         }
-        else if (settings.IncludeMemories)
+
+        if (settings.IncludeMemories)
         {
-            output = JsonSerializer.Serialize(
+            return JsonSerializer.Serialize(
                 new
                 {
                     RootNode = rootNode,
-                    Nodes = nodes,
+                    Nodes = traceOutput.Nodes,
                     MemoriesByNodeId = memoriesByNodeId?.ToDictionary(
                         static pair => pair.Key,
                         static pair => pair.Value
@@ -212,15 +240,15 @@ internal sealed class TraceCommand : AbstractAsyncCommand<TraceCommand.Settings>
                 },
                 CliJsonOptions.Default);
         }
-        else
-        {
-            output = JsonSerializer.Serialize(nodes, CliJsonOptions.Default);
-        }
 
-        CommandOutput.Write(context, output);
-
-        return 0;
+        return JsonSerializer.Serialize(traceOutput.Nodes, CliJsonOptions.Default);
     }
+
+    private sealed record TraceQueryOutput(
+        CodeNodeResult[] Nodes,
+        ImpactAnalysisResult? ImpactResult,
+        ImpactedDependencyEdge[]? CalleeDependencies,
+        bool CalleeTruncated);
 
     private static string? NormalizeDirection(string direction)
         => direction.Trim().ToLowerInvariant() switch

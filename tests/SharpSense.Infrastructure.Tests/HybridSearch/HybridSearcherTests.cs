@@ -13,6 +13,7 @@ using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Persistence.Records;
 using SharpSense.Infrastructure.Tests.TestData;
 using SharpSense.Testkit;
+using System.Globalization;
 
 namespace SharpSense.Infrastructure.Tests.HybridSearch;
 
@@ -156,7 +157,7 @@ public sealed class HybridSearcherTests
                 Content = "Security review note",
                 ContentHash = "memory-hash-1",
                 TagsJson = "[\"security\"]",
-                CreatedAt = DateTimeOffset.Parse("2026-05-14T00:00:00+00:00")
+                CreatedAt = DateTimeOffset.Parse("2026-05-14T00:00:00+00:00", CultureInfo.InvariantCulture)
             });
         context.MemoryNodes.Add(
             new MemoryNodeRecord

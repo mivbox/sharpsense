@@ -20,8 +20,8 @@ internal sealed class MarkdownDocumentExtractor(DocumentDiscoverer documentDisco
 
         var discoveredDocuments = await documentDiscoverer.Discover(
             context.TargetPath,
-            ct,
-            context.IncludePatterns ?? []);
+            context.IncludePatterns ?? [],
+            ct);
 
         return Result.Ok(
             new ExtractedNodes(

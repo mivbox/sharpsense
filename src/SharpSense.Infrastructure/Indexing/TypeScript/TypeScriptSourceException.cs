@@ -1,6 +1,6 @@
 namespace SharpSense.Infrastructure.Indexing.TypeScript;
 
-internal sealed class TypeScriptSourceException(
+public sealed class TypeScriptSourceException(
     string filePath,
     string message,
     Exception innerException)

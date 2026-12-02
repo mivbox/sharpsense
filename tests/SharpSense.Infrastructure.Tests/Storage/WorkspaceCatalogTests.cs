@@ -226,7 +226,8 @@ public sealed class WorkspaceCatalogTests
                 .Replace(
                     created.Definition.Id.ToString(),
                     Guid.NewGuid()
-                        .ToString()));
+                        .ToString(),
+                    StringComparison.Ordinal));
 
         catalog.List().Should().BeEmpty();
         var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should()
@@ -244,7 +245,7 @@ public sealed class WorkspaceCatalogTests
         fileSystem.File.WriteAllText(
             created.ConfigurationPath,
             fileSystem.File.ReadAllText(created.ConfigurationPath)
-                .Replace("version: 1", "version: 999"));
+                .Replace("version: 1", "version: 999", StringComparison.Ordinal));
 
         catalog.List().Should().BeEmpty();
         var exception = ((Action)(() => catalog.ResolveById(created.Definition.Id))).Should()
@@ -342,7 +343,7 @@ public sealed class WorkspaceCatalogTests
         created.Definition.Sources
             .Select(source => source.Path)
             .Should()
-            .Equal(["tsconfig.json", "docs/**/*.md", "docs/readme.md"]);
+            .Equal("tsconfig.json", "docs/**/*.md", "docs/readme.md");
         var updated = catalog.Update(
             created.Definition.Id.ToString(),
             "renamed",
@@ -496,7 +497,7 @@ public sealed class WorkspaceCatalogTests
     public void WhenDefaultSelections_ThenAreIsolatedBySharpSenseHome()
     {
         var (fileSystem, catalog) = CreateCatalog();
-        var first = catalog.Create("first", "/repo", []);
+        catalog.Create("first", "/repo", []);
         catalog.Use("first");
         var other = new WorkspaceCatalog(fileSystem, "/different-home");
 
@@ -629,7 +630,7 @@ public sealed class WorkspaceCatalogTests
         var (fileSystem, catalog) = CreateCatalog();
         var created = catalog.Create("product", "/repo", [new(WorkspaceSourceKind.CSharp, "backend/Orders.csproj")]);
         var legacyYaml = fileSystem.File.ReadAllText(created.ConfigurationPath)
-            .Replace("workspaceRoot:", "repositoryRoot:");
+            .Replace("workspaceRoot:", "repositoryRoot:", StringComparison.Ordinal);
         fileSystem.File.WriteAllText(created.ConfigurationPath, legacyYaml);
         fileSystem.File.WriteAllText(created.Workspace.DatabasePath, "existing graph and memories");
 

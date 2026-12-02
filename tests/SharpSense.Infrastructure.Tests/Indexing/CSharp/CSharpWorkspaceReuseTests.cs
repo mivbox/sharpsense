@@ -71,7 +71,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             using var loader = new WorkspaceLoader(factory, fileSystem);
             var csharp = new CSharpLanguageExtractor(
                 loader,
-                new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem),
+                new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem),
                 workspace,
                 new CSharpWorkspaceTargetResolver(workspace, fileSystem));
             var markdown = new MarkdownDocumentExtractor(
@@ -97,8 +97,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             using var coordinator = new WorkspaceExtractionCoordinator(
                 extractors,
                 paths,
-                filter,
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                filter);
             ExtractedNodes? persisted = null;
             var repository = new Mock<IKnowledgeGraphRepository>(MockBehavior.Strict);
             repository
@@ -119,7 +118,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             await Index(new(WorkspaceFileChangeAction.Modified, NewPath: guide));
             var docsMilliseconds = watch.Elapsed.TotalMilliseconds;
             factory.CreateCount.Should().Be(1);
-            persisted!.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0")
+            persisted.CodeNodes.Any(node => node.FullyQualifiedName == "Generated.AdditionalVersion0")
                 .Should()
                 .Be(existingInput);
             persisted.CodeNodes.Should()
@@ -162,17 +161,18 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
                 }
                 catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
                 {
+                    // Expected on shutdown cancellation.
                 }
             }
 
             factory.CreateCount.Should().Be(2);
-            persisted!.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "Generated.AdditionalVersion1");
+            persisted.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "Generated.AdditionalVersion1");
             persisted.CodeNodes.Should().NotContain(node => node.FullyQualifiedName == "Generated.AdditionalVersion0");
 
             File.Delete(schema);
             await Index(new(WorkspaceFileChangeAction.Deleted, OldPath: schema));
             factory.CreateCount.Should().Be(3);
-            persisted!.CodeNodes.Should()
+            persisted.CodeNodes.Should()
                 .NotContain(node => node.FullyQualifiedName.StartsWith(
                     "Generated.AdditionalVersion",
                     StringComparison.Ordinal));
@@ -181,7 +181,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             await File.WriteAllTextAsync(schema, "2", ct);
             await Index(new(WorkspaceFileChangeAction.Added, NewPath: schema));
             factory.CreateCount.Should().Be(4);
-            persisted!.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "Generated.AdditionalVersion2");
+            persisted.CodeNodes.Should().Contain(node => node.FullyQualifiedName == "Generated.AdditionalVersion2");
             output.WriteLine(
                 "Real SDK project with source generator: initial {0:F1} ms; documentation-only update {1:F1} ms; no additional C# workspace load.",
                 initialMilliseconds,
@@ -195,8 +195,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
                     paths,
                     options,
                     coordinator,
-                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
                 var result = await handler.Handle(
                     new IndexWorkspaceCommand(ChangedFiles: change is null ? null : [change]),
                     ct);
@@ -238,7 +237,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             using var loader = new WorkspaceLoader(factory, fileSystem);
             var extractor = new CSharpLanguageExtractor(
                 loader,
-                new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem),
+                new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem),
                 workspace,
                 new CSharpWorkspaceTargetResolver(workspace, fileSystem));
             var initial = await extractor.Extract(new(target, null), ct);
@@ -302,7 +301,7 @@ public sealed class CSharpWorkspaceReuseTests(ITestOutputHelper output)
             var fileSystem = new FileSystem();
             var workspace = new RepositoryWorkspace(root, Path.Combine(root, "unused.db"), fileSystem);
             var resolver = new CSharpWorkspaceTargetResolver(workspace, fileSystem);
-            var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+            var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
             var warmFactory = new CountingWorkspaceFactory();
             var reloadFactory = new CountingWorkspaceFactory();
             using var warmLoader = new WorkspaceLoader(warmFactory, fileSystem);

@@ -275,15 +275,15 @@ internal sealed class MemoryStore(
             from memory in context.MemoryNodes.AsNoTracking()
             join codeNode in context.CodeNodes.AsNoTracking() on memory.TargetCodeNodeId equals codeNode.Id
             join document in context.Documents.AsNoTracking() on codeNode.DocumentId equals document.Id
-            select new
+            select new MemoryRow
             {
-                memory.Id,
-                memory.TargetCodeNodeId,
-                memory.TargetCodeHash,
-                memory.Content,
-                memory.TagsJson,
-                memory.Intent,
-                memory.CreatedAt,
+                Id = memory.Id,
+                TargetCodeNodeId = memory.TargetCodeNodeId,
+                TargetCodeHash = memory.TargetCodeHash,
+                Content = memory.Content,
+                TagsJson = memory.TagsJson,
+                Intent = memory.Intent,
+                CreatedAt = memory.CreatedAt,
                 TargetFullyQualifiedName = codeNode.FullyQualifiedName,
                 TargetRelativeFilePath = document.RelativePath,
                 CurrentBodyHash = codeNode.BodyHash
@@ -303,8 +303,27 @@ internal sealed class MemoryStore(
         }
 
         var rows = await rowsQuery.ToArrayAsync(ct);
+        var (matched, staleCount) = FilterAndSummarize(rows, normalizedTags, searchText);
 
-        var matched = new List<MemoryNodeSummary>(rows.Length);
+        var ordered = matched
+            .OrderByDescending(static item => item.CreatedAt)
+            .ThenBy(static item => item.Id)
+            .ToArray();
+        var items = ordered
+            .Skip(offset)
+            .Take(limit)
+            .ToArray();
+        var hasMore = offset + items.Length < ordered.Length;
+
+        return new ListMemoriesResult(items, ordered.Length, staleCount, hasMore);
+    }
+
+    private static (List<MemoryNodeSummary> Matched, int StaleCount) FilterAndSummarize(
+        IEnumerable<MemoryRow> rows,
+        string[] normalizedTags,
+        string? searchText)
+    {
+        var matched = new List<MemoryNodeSummary>();
         var staleCount = 0;
 
         foreach (var row in rows)
@@ -349,17 +368,30 @@ internal sealed class MemoryStore(
                     CreateContentPreview(row.Content)));
         }
 
-        var ordered = matched
-            .OrderByDescending(static item => item.CreatedAt)
-            .ThenBy(static item => item.Id)
-            .ToArray();
-        var items = ordered
-            .Skip(offset)
-            .Take(limit)
-            .ToArray();
-        var hasMore = offset + items.Length < ordered.Length;
+        return (matched, staleCount);
+    }
 
-        return new ListMemoriesResult(items, ordered.Length, staleCount, hasMore);
+    private sealed class MemoryRow
+    {
+        public required Guid Id { get; init; }
+
+        public required int TargetCodeNodeId { get; init; }
+
+        public required string TargetCodeHash { get; init; }
+
+        public required string Content { get; init; }
+
+        public required string TagsJson { get; init; }
+
+        public required string Intent { get; init; }
+
+        public required DateTimeOffset CreatedAt { get; init; }
+
+        public required string TargetFullyQualifiedName { get; init; }
+
+        public required string TargetRelativeFilePath { get; init; }
+
+        public string? CurrentBodyHash { get; init; }
     }
 
     private static bool MatchesSearchText(

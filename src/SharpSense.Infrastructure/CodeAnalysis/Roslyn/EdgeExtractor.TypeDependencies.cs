@@ -56,14 +56,11 @@ internal sealed partial class EdgeExtractor
     {
         var dependencyTypes = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
-        foreach (var constructor in typeSymbol.InstanceConstructors)
+        foreach (var parameters in typeSymbol.InstanceConstructors
+                     .Select(static constructor => constructor.Parameters)
+                     .Where(static parameters => parameters.Length > 0))
         {
-            if (constructor.Parameters.Length == 0)
-            {
-                continue;
-            }
-
-            foreach (var parameter in constructor.Parameters)
+            foreach (var parameter in parameters)
             {
                 if (parameter.Type is not { TypeKind: not TypeKind.TypeParameter } dependencyType)
                 {
@@ -100,16 +97,25 @@ internal sealed partial class EdgeExtractor
                     continue;
                 }
 
-                foreach (var implementation in FindImplementationMembers(typeSymbol, interfaceMember))
-                {
-                    if (!nodeResolver.TryGetNodeId(implementation, out var implementationNodeId))
-                    {
-                        continue;
-                    }
-
-                    TryAddEdge(implementationNodeId, interfaceMember, EdgeType.Implements, nodeResolver, edgeKeys);
-                }
+                AddInterfaceMemberImplementationEdges(typeSymbol, interfaceMember, nodeResolver, edgeKeys);
             }
+        }
+    }
+
+    private static void AddInterfaceMemberImplementationEdges(
+        INamedTypeSymbol typeSymbol,
+        ISymbol interfaceMember,
+        SymbolNodeResolver nodeResolver,
+        ISet<(string CallerId, string CalleeId, EdgeType EdgeType)> edgeKeys)
+    {
+        foreach (var implementation in FindImplementationMembers(typeSymbol, interfaceMember))
+        {
+            if (!nodeResolver.TryGetNodeId(implementation, out var implementationNodeId))
+            {
+                continue;
+            }
+
+            TryAddEdge(implementationNodeId, interfaceMember, EdgeType.Implements, nodeResolver, edgeKeys);
         }
     }
 
@@ -132,12 +138,11 @@ internal sealed partial class EdgeExtractor
     {
         for (var currentType = typeSymbol; currentType is not null; currentType = currentType.BaseType)
         {
-            foreach (var member in currentType.GetMembers())
+            foreach (var member in currentType.GetMembers()
+                         .Where(static member
+                             => member is IMethodSymbol { MethodKind: MethodKind.Ordinary } or IPropertySymbol))
             {
-                if (member is IMethodSymbol { MethodKind: MethodKind.Ordinary } or IPropertySymbol)
-                {
-                    yield return member;
-                }
+                yield return member;
             }
         }
     }

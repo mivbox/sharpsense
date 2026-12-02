@@ -254,7 +254,10 @@ public sealed class TypeScriptCompatibilityTests
         var changed = await extractor.Extract(
             new(Absolute("/repo/tsconfig.json"), null),
             TestContext.Current.CancellationToken);
-        fs.File.WriteAllText(Absolute("/repo/b.ts"), "export const replacement = 3;");
+        await fs.File.WriteAllTextAsync(
+            Absolute("/repo/b.ts"),
+            "export const replacement = 3;",
+            TestContext.Current.CancellationToken);
         var recovered = await extractor.Extract(
             new(Absolute("/repo/tsconfig.json"), null),
             TestContext.Current.CancellationToken);

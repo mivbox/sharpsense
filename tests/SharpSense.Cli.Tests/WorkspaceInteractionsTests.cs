@@ -227,7 +227,10 @@ public sealed class WorkspaceInteractionsTests
         result.Exit.Should().Be(0);
         var renamed = fixture.Catalog.Resolve("new");
         renamed.Definition.Id.Should().Be(original.Definition.Id);
-        fixture.FileSystem.File.ReadAllText(renamed.Workspace.DatabasePath).Should().Be("preserved graph");
+        (await fixture.FileSystem.File.ReadAllTextAsync(
+                renamed.Workspace.DatabasePath,
+                TestContext.Current.CancellationToken)).Should()
+            .Be("preserved graph");
         fixture.Catalog.Create("taken", "/repo", []);
         (await fixture.Run(TestContext.Current.CancellationToken, "workspace", "rename", "new", "taken")).Exit.Should()
             .Be(1);
@@ -260,7 +263,8 @@ public sealed class WorkspaceInteractionsTests
         discovered.Sources.Count.Should().Be(3);
         discovered.Sources.Should().Contain(new WorkspaceSource(WorkspaceSourceKind.Markdown, "docs/*.md"));
         discovered.Sources.Should()
-            .NotContain(source => source.Path.StartsWith("node_modules") || source.Path.StartsWith("obj"));
+            .NotContain(source => source.Path.StartsWith("node_modules", StringComparison.Ordinal) ||
+                source.Path.StartsWith("obj", StringComparison.Ordinal));
     }
 
     private sealed class Fixture

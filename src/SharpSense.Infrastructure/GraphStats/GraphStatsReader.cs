@@ -6,11 +6,12 @@ using SharpSense.Domain.KnowledgeGraph.Enums;
 using SharpSense.Infrastructure.Persistence;
 using SharpSense.Infrastructure.Persistence.Records;
 using SharpSense.Infrastructure.Storage;
+using System.IO.Abstractions;
 using System.Text.Json;
 
 namespace SharpSense.Infrastructure.GraphStats;
 
-internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphStatsReader
+internal sealed class GraphStatsReader(IRepositoryWorkspace workspace, IFileSystem fileSystem) : IGraphStatsReader
 {
     private static readonly string[] _requiredTables =
     [
@@ -40,7 +41,7 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
     public async Task<GraphStatsSnapshot> Read(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!File.Exists(workspace.DatabasePath))
+        if (!fileSystem.File.Exists(workspace.DatabasePath))
         {
             return Empty(
                 "missing",
@@ -64,95 +65,7 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
             await connection.OpenAsync(ct);
             await using var transaction = connection.BeginTransaction(deferred: true);
 
-            var tables = await ReadStrings(
-                connection,
-                transaction,
-                "SELECT name FROM sqlite_master WHERE type = 'table';",
-                ct);
-            if (!tables.Contains("__EFMigrationsHistory") || _requiredTables.Any(table => !tables.Contains(table)))
-            {
-                return Incompatible("The database does not contain the expected index schema and migration history.");
-            }
-
-            var appliedMigrations = await ReadStrings(
-                connection,
-                transaction,
-                "SELECT MigrationId FROM __EFMigrationsHistory;",
-                ct);
-            if (appliedMigrations.Count == 0 ||
-                appliedMigrations
-                    .Any(migration => !_knownMigrations.Contains(migration)))
-            {
-                return Incompatible("The database contains migration history that this version does not recognize.");
-            }
-
-            var obsoleteValue = await FindObsoleteEnumValue(connection, transaction, ct);
-            if (obsoleteValue is not null)
-            {
-                return Incompatible($"The database contains an unsupported stored value: {obsoleteValue}.");
-            }
-
-            var diagnostics = new List<IndexDiagnostic>();
-            var state = _knownMigrations.SetEquals(appliedMigrations) ? "ready" : "upgrade_required";
-            if (state == "upgrade_required")
-            {
-                diagnostics.Add(
-                    new(
-                        "schema_upgrade_required",
-                        "warning",
-                        "The index uses an earlier supported database schema.",
-                        Suggestion:
-                        "Back up the database, then run 'sharpsense analyze --workspace <name>' to apply pending migrations and refresh the index."));
-            }
-
-            var counts = await ReadCounts(connection, transaction, ct);
-            var languages = await ReadLanguages(connection, transaction, ct);
-            var edgeTypes = await ReadEdgeTypes(connection, transaction, ct);
-            var history = tables.Contains("IndexRunState")
-                ? await ReadHistory(connection, transaction, ct)
-                : new IndexRunHistory(null, null, []);
-            diagnostics.AddRange(history.Diagnostics);
-
-            if (history.LastSuccessfulIndex is null && counts.CodeNodes > 0)
-            {
-                diagnostics.Add(
-                    new(
-                        "index_history_unavailable",
-                        "info",
-                        "The graph exists, but its last successful indexing time was not recorded.",
-                        Suggestion: "Run indexing once with this version to record timings and diagnostic history."));
-            }
-
-            if (counts.CodeNodes == 0)
-            {
-                diagnostics.Add(
-                    new(
-                        "index_empty",
-                        "warning",
-                        "The database contains no indexed code or document nodes.",
-                        Suggestion:
-                        "Run 'sharpsense analyze --workspace <name>' and check its selected sources and exclusions."));
-            }
-
-            return new GraphStatsSnapshot(
-                workspace.RootPath,
-                workspace.DatabasePath,
-                state,
-                counts.CodeNodes > 0,
-                counts.GraphNodes,
-                counts.CodeNodes,
-                counts.Edges,
-                counts.Files,
-                counts.Projects,
-                counts.EmbeddedNodes,
-                counts.Memories,
-                languages,
-                edgeTypes,
-                history.LastSuccessfulIndex,
-                history.LastAttempt,
-                diagnostics,
-                workspace.WorkspaceId,
-                workspace.WorkspaceName);
+            return await ReadValidatedSnapshot(connection, transaction, ct);
         }
         catch (SqliteException exception) when (exception.SqliteErrorCode == 1)
         {
@@ -169,6 +82,111 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
                     Suggestion:
                     "Check database permissions, available disk space, and whether another process holds a lock. Preserve a backup before attempting recovery."));
         }
+    }
+
+    private async Task<GraphStatsSnapshot> ReadValidatedSnapshot(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        CancellationToken ct)
+    {
+        var tables = await ReadStrings(
+            connection,
+            transaction,
+            "SELECT name FROM sqlite_master WHERE type = 'table';",
+            ct);
+        if (!tables.Contains("__EFMigrationsHistory") || _requiredTables.Any(table => !tables.Contains(table)))
+        {
+            return Incompatible("The database does not contain the expected index schema and migration history.");
+        }
+
+        var appliedMigrations = await ReadStrings(
+            connection,
+            transaction,
+            "SELECT MigrationId FROM __EFMigrationsHistory;",
+            ct);
+        if (appliedMigrations.Count == 0 ||
+            appliedMigrations.Any(migration => !_knownMigrations.Contains(migration)))
+        {
+            return Incompatible("The database contains migration history that this version does not recognize.");
+        }
+
+        var obsoleteValue = await FindObsoleteEnumValue(connection, transaction, ct);
+        if (obsoleteValue is not null)
+        {
+            return Incompatible($"The database contains an unsupported stored value: {obsoleteValue}.");
+        }
+
+        var state = _knownMigrations.SetEquals(appliedMigrations) ? "ready" : "upgrade_required";
+        var counts = await ReadCounts(connection, transaction, ct);
+        var languages = await ReadLanguages(connection, transaction, ct);
+        var edgeTypes = await ReadEdgeTypes(connection, transaction, ct);
+        var history = tables.Contains("IndexRunState")
+            ? await ReadHistory(connection, transaction, ct)
+            : new IndexRunHistory(null, null, []);
+        var diagnostics = BuildDiagnostics(state, counts, history);
+
+        return new GraphStatsSnapshot(
+            workspace.RootPath,
+            workspace.DatabasePath,
+            state,
+            counts.CodeNodes > 0,
+            counts.GraphNodes,
+            counts.CodeNodes,
+            counts.Edges,
+            counts.Files,
+            counts.Projects,
+            counts.EmbeddedNodes,
+            counts.Memories,
+            languages,
+            edgeTypes,
+            history.LastSuccessfulIndex,
+            history.LastAttempt,
+            diagnostics,
+            workspace.WorkspaceId,
+            workspace.WorkspaceName);
+    }
+
+    private static List<IndexDiagnostic> BuildDiagnostics(
+        string state,
+        Counts counts,
+        IndexRunHistory history)
+    {
+        var diagnostics = new List<IndexDiagnostic>();
+        if (state == "upgrade_required")
+        {
+            diagnostics.Add(
+                new(
+                    "schema_upgrade_required",
+                    "warning",
+                    "The index uses an earlier supported database schema.",
+                    Suggestion:
+                    "Back up the database, then run 'sharpsense analyze --workspace <name>' to apply pending migrations and refresh the index."));
+        }
+
+        diagnostics.AddRange(history.Diagnostics);
+
+        if (history.LastSuccessfulIndex is null && counts.CodeNodes > 0)
+        {
+            diagnostics.Add(
+                new(
+                    "index_history_unavailable",
+                    "info",
+                    "The graph exists, but its last successful indexing time was not recorded.",
+                    Suggestion: "Run indexing once with this version to record timings and diagnostic history."));
+        }
+
+        if (counts.CodeNodes == 0)
+        {
+            diagnostics.Add(
+                new(
+                    "index_empty",
+                    "warning",
+                    "The database contains no indexed code or document nodes.",
+                    Suggestion:
+                    "Run 'sharpsense analyze --workspace <name>' and check its selected sources and exclusions."));
+        }
+
+        return diagnostics;
     }
 
     private GraphStatsSnapshot Incompatible(string message)
@@ -207,32 +225,48 @@ internal sealed class GraphStatsReader(IRepositoryWorkspace workspace) : IGraphS
         SqliteTransaction transaction,
         CancellationToken ct)
     {
-        (string Table, string Column, string[] Values)[] checks =
+        (string Table, string Column, string Sql, HashSet<string> ValidValues)[] checks =
         [
-            ("DependencyEdges", "EdgeType", Enum.GetNames<EdgeType>()),
-            ("CodeNodes", "NodeType", Enum.GetNames<NodeType>()),
-            ("GraphNodes", "Kind", Enum.GetNames<GraphNodeKind>()),
-            ("Documents", "Kind", Enum.GetNames<DocumentKind>())
+            (
+                "DependencyEdges",
+                "EdgeType",
+                "SELECT DISTINCT substr(EdgeType, 1, 100) FROM DependencyEdges WHERE EdgeType IS NOT NULL;",
+                Enum.GetNames<EdgeType>().ToHashSet(StringComparer.Ordinal)
+            ),
+            (
+                "CodeNodes",
+                "NodeType",
+                "SELECT DISTINCT substr(NodeType, 1, 100) FROM CodeNodes WHERE NodeType IS NOT NULL;",
+                Enum.GetNames<NodeType>().ToHashSet(StringComparer.Ordinal)
+            ),
+            (
+                "GraphNodes",
+                "Kind",
+                "SELECT DISTINCT substr(Kind, 1, 100) FROM GraphNodes WHERE Kind IS NOT NULL;",
+                Enum.GetNames<GraphNodeKind>().ToHashSet(StringComparer.Ordinal)
+            ),
+            (
+                "Documents",
+                "Kind",
+                "SELECT DISTINCT substr(Kind, 1, 100) FROM Documents WHERE Kind IS NOT NULL;",
+                Enum.GetNames<DocumentKind>().ToHashSet(StringComparer.Ordinal)
+            )
         ];
 
-        foreach (var (table, column, values) in checks)
+        foreach (var (table, column, sql, validValues) in checks)
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            var parameters = values
-                .Select((value, index) => $"$value{index}")
-                .ToArray();
-            command.CommandText = $"SELECT substr({column}, 1, 100) FROM {table} WHERE {column} NOT IN ({string.Join(
-                ",",
-                parameters)}) LIMIT 1;";
-            for (var index = 0; index < values.Length; index++)
-            {
-                command.Parameters.AddWithValue(parameters[index], values[index]);
-            }
+            command.CommandText = sql;
 
-            if (await command.ExecuteScalarAsync(ct) is string value)
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
             {
-                return $"{table}.{column} = '{value}'";
+                var value = reader.GetString(0);
+                if (!validValues.Contains(value))
+                {
+                    return $"{table}.{column} = '{value}'";
+                }
             }
         }
 

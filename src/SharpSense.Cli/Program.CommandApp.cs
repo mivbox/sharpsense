@@ -19,6 +19,10 @@ namespace SharpSense.Cli;
 
 internal partial class Program
 {
+    protected Program()
+    {
+    }
+
     public static CommandApp CreateCommandApp(
         IAnsiConsole? console = null,
         Action<IServiceCollection>? configureServices = null,
@@ -53,110 +57,136 @@ internal partial class Program
                 FileVersionInfo.GetVersionInfo(typeof(Program).Assembly.Location).ProductVersion ??
                 typeof(Program).Assembly.GetName().Version?.ToString() ?? "unknown");
 
-            AttachData(
-                config.AddCommand<WorkspaceCreateCommand>("configure")
-                    .WithDescription(
-                        "Alias for workspace create; prompts for missing inputs in an interactive terminal."),
+            AddCommand<WorkspaceCreateCommand>(
+                config,
+                "configure",
+                "Alias for workspace create; prompts for missing inputs in an interactive terminal.",
                 executionContext);
-            config.AddBranch(
-                "workspace",
-                workspace =>
-                {
-                    workspace.SetDescription("Create and manage named workspaces stored under ~/.sharpsense.");
-                    AttachData(
-                        workspace.AddCommand<WorkspaceCreateCommand>("create")
-                            .WithDescription(
-                                "Create a workspace, with guided setup for missing inputs in an interactive terminal."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceListCommand>("list")
-                            .WithDescription("List registered workspaces without opening their databases."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceListCommand>("ls")
-                            .WithDescription("Alias for workspace list."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceUseCommand>("use")
-                            .WithDescription("Save the default workspace for CLI commands; --workspace overrides it."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceShowCommand>("show")
-                            .WithDescription("Show workspace sources and storage locations."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceRenameCommand>("rename")
-                            .WithDescription("Rename a workspace while preserving its identity and index."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceAddCommand>("add")
-                            .WithDescription("Add sources to an existing workspace."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceRemoveCommand>("remove")
-                            .WithDescription("Remove selected sources; preserve the workspace and its database."),
-                        executionContext);
-                    AttachData(
-                        workspace.AddCommand<WorkspaceMergeCommand>("merge")
-                            .WithDescription(
-                                "Create a workspace combining sources from existing workspaces in the same repository."),
-                        executionContext);
-                });
-
-            var analyze = config
-                .AddCommand<AnalyzeCommand>("analyze")
-                .WithDescription("Analyze every source in the selected registered workspace.");
-            AttachData(analyze, executionContext);
-
-            var doctor = config
-                .AddCommand<DoctorCommand>("doctor")
-                .WithDescription(
-                    "Check local indexing prerequisites and inspect the repository index without changing its database.");
-            AttachData(doctor, executionContext);
-
-            var contextCommand = config
-                .AddCommand<ContextCommand>("context")
-                .WithDescription("Show immediate callers, callees, and hierarchy breadth for a node ID.");
-            AttachData(contextCommand, executionContext);
-
-            var execute = config
-                .AddCommand<ExecuteCommand>("execute")
-                .WithDescription("Run a local command and reduce its output into compact excerpts.");
-            AttachData(execute, executionContext);
-
-            var inheritors = config
-                .AddCommand<InheritorsCommand>("inheritors")
-                .WithDescription("List direct inheritors or interface implementers for a node ID.");
-            AttachData(inheritors, executionContext);
-
-            var mcp = config
-                .AddCommand<McpCommand>("mcp")
-                .WithDescription(
-                    "Start an MCP server over stdio; use --workspace or discover a unique workspace from this directory.");
-            AttachData(mcp, executionContext);
-
-            var memory = config
-                .AddCommand<MemoryCommand>("memory")
-                .WithDescription(
-                    "Manage semantic memories: add --node-id, list (workspace or --node-id), get --memory-id/--memory-ids, or remove --memory-id.");
-            AttachData(memory, executionContext);
-
-            var search = config
-                .AddCommand<SearchCommand>("search")
-                .WithDescription("Search the current repository index as JSON or TOON.");
-            AttachData(search, executionContext);
-
-            var trace = config
-                .AddCommand<TraceCommand>("trace")
-                .WithDescription("Trace callers or callees for a node ID.");
-            AttachData(trace, executionContext);
-
-            var ui = config
-                .AddCommand<UiCommand>("ui")
-                .WithDescription("Start the embedded SharpSense UI.");
-            AttachData(ui, executionContext);
+            ConfigureWorkspaceBranch(config, executionContext);
+            ConfigureAnalysisCommands(config, executionContext);
+            ConfigureQueryCommands(config, executionContext);
         });
     }
+
+    private static void ConfigureAnalysisCommands(
+        IConfigurator config,
+        CliCommandExecutionContext? executionContext)
+    {
+        AddCommand<AnalyzeCommand>(
+            config,
+            "analyze",
+            "Analyze every source in the selected registered workspace.",
+            executionContext);
+        AddCommand<DoctorCommand>(
+            config,
+            "doctor",
+            "Check local indexing prerequisites and inspect the repository index without changing its database.",
+            executionContext);
+        AddCommand<ExecuteCommand>(
+            config,
+            "execute",
+            "Run a local command and reduce its output into compact excerpts.",
+            executionContext);
+        AddCommand<McpCommand>(
+            config,
+            "mcp",
+            "Start an MCP server over stdio; use --workspace or discover a unique workspace from this directory.",
+            executionContext);
+        AddCommand<UiCommand>(
+            config,
+            "ui",
+            "Start the embedded SharpSense UI.",
+            executionContext);
+    }
+
+    private static void ConfigureQueryCommands(
+        IConfigurator config,
+        CliCommandExecutionContext? executionContext)
+    {
+        AddCommand<ContextCommand>(
+            config,
+            "context",
+            "Show immediate callers, callees, and hierarchy breadth for a node ID.",
+            executionContext);
+        AddCommand<InheritorsCommand>(
+            config,
+            "inheritors",
+            "List direct inheritors or interface implementers for a node ID.",
+            executionContext);
+        AddCommand<MemoryCommand>(
+            config,
+            "memory",
+            "Manage semantic memories: add --node-id, list (workspace or --node-id), get --memory-id/--memory-ids, or remove --memory-id.",
+            executionContext);
+        AddCommand<SearchCommand>(
+            config,
+            "search",
+            "Search the current repository index as JSON or TOON.",
+            executionContext);
+        AddCommand<TraceCommand>(
+            config,
+            "trace",
+            "Trace callers or callees for a node ID.",
+            executionContext);
+    }
+
+    private static void ConfigureWorkspaceBranch(
+        IConfigurator config,
+        CliCommandExecutionContext? executionContext)
+    {
+        config.AddBranch(
+            "workspace",
+            workspace =>
+            {
+                workspace.SetDescription("Create and manage named workspaces stored under ~/.sharpsense.");
+                AttachData(
+                    workspace.AddCommand<WorkspaceCreateCommand>("create")
+                        .WithDescription(
+                            "Create a workspace, with guided setup for missing inputs in an interactive terminal."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceListCommand>("list")
+                        .WithDescription("List registered workspaces without opening their databases."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceListCommand>("ls")
+                        .WithDescription("Alias for workspace list."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceUseCommand>("use")
+                        .WithDescription("Save the default workspace for CLI commands; --workspace overrides it."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceShowCommand>("show")
+                        .WithDescription("Show workspace sources and storage locations."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceRenameCommand>("rename")
+                        .WithDescription("Rename a workspace while preserving its identity and index."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceAddCommand>("add")
+                        .WithDescription("Add sources to an existing workspace."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceRemoveCommand>("remove")
+                        .WithDescription("Remove selected sources; preserve the workspace and its database."),
+                    executionContext);
+                AttachData(
+                    workspace.AddCommand<WorkspaceMergeCommand>("merge")
+                        .WithDescription(
+                            "Create a workspace combining sources from existing workspaces in the same repository."),
+                    executionContext);
+            });
+    }
+
+    private static void AddCommand<TCommand>(
+        IConfigurator config,
+        string name,
+        string description,
+        CliCommandExecutionContext? executionContext)
+        where TCommand : class, ICommand
+        => AttachData(config.AddCommand<TCommand>(name).WithDescription(description), executionContext);
 
     internal static CliCommandExecutionContext? CreateExecutionContext(
         IAnsiConsole? console,

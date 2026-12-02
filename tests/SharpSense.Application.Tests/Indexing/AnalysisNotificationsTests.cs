@@ -132,7 +132,7 @@ public sealed class AnalysisNotificationsTests
         fixture.Notifier.Events
             .Select(item => item.Kind)
             .Should()
-            .Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Ignored]);
+            .Equal(AnalysisNotificationKind.Started, AnalysisNotificationKind.Ignored);
         fixture.Repository.Verify(
             repository => repository.ReplaceWorkspace(It.IsAny<ExtractedNodes>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -347,7 +347,7 @@ public sealed class AnalysisNotificationsTests
         fixture.Notifier.Events
             .Select(item => item.Kind)
             .Should()
-            .Equal([AnalysisNotificationKind.Started, AnalysisNotificationKind.Failed]);
+            .Equal(AnalysisNotificationKind.Started, AnalysisNotificationKind.Failed);
     }
 
     private sealed class Fixture : IDisposable
@@ -387,8 +387,7 @@ public sealed class AnalysisNotificationsTests
             _coordinator = new(
                 Workers,
                 paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             Repository
                 .Setup(repository => repository.ReplaceWorkspace(
                     It.IsAny<ExtractedNodes>(),
@@ -401,12 +400,11 @@ public sealed class AnalysisNotificationsTests
                 paths,
                 options,
                 _coordinator,
-                Mock.Of<GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<GraphStats.Abstractions.IIndexRunStore>());
             Update = new UpdateWorkspaceFilesCommandHandler(
                 Full,
                 Mock.Of<IWorkspaceChangeFilter>(filter
-                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
         }
 
         public void Dispose() => _coordinator.Dispose();
@@ -474,13 +472,13 @@ public sealed class AnalysisNotificationsTests
 
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
 
-        public string ToRepositoryRelativePath(string? path) => Path.GetRelativePath(
+        public string ToRepositoryRelativePath(string? filePath) => Path.GetRelativePath(
             RootPath,
-            GetRequiredTargetPath(path!));
+            GetRequiredTargetPath(filePath!));
 
-        public bool TryToRepositoryRelativePath(string? path, out string relativePath)
+        public bool TryToRepositoryRelativePath(string? filePath, out string relativePath)
         {
-            relativePath = ToRepositoryRelativePath(path);
+            relativePath = ToRepositoryRelativePath(filePath);
 
             return !relativePath.StartsWith("..", StringComparison.Ordinal);
         }

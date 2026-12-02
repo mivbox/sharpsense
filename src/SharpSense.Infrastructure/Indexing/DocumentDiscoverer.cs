@@ -15,8 +15,8 @@ internal sealed class DocumentDiscoverer(
 {
     public async Task<MarkdownIndexResult> Discover(
         string targetPath,
-        CancellationToken ct,
-        IReadOnlyList<string> includePatterns)
+        IReadOnlyList<string> includePatterns,
+        CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(targetPath);
 

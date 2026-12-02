@@ -26,11 +26,11 @@ internal sealed class TypeScriptProjectResolver(
         var projectIdByFilePath = new Dictionary<string, string>(StringComparer.Ordinal);
         var manifestPaths = new HashSet<string>(FileSystemPaths.Comparer);
 
-        foreach (var parsedFile in parsedFiles)
+        foreach (var discoveredFile in parsedFiles.Select(static parsedFile => parsedFile.DiscoveredFile))
         {
             ct.ThrowIfCancellationRequested();
 
-            var manifestPath = FindNearestManifestPath(parsedFile.DiscoveredFile.AbsolutePath);
+            var manifestPath = FindNearestManifestPath(discoveredFile.AbsolutePath);
             if (manifestPath is null)
             {
                 continue;
@@ -43,7 +43,7 @@ internal sealed class TypeScriptProjectResolver(
                 manifestPaths.Add(manifestPath);
             }
 
-            projectIdByFilePath[parsedFile.DiscoveredFile.RelativeFilePath] = project.Id;
+            projectIdByFilePath[discoveredFile.RelativeFilePath] = project.Id;
         }
 
         var projects = projectsByManifestPath.Values
@@ -109,26 +109,10 @@ internal sealed class TypeScriptProjectResolver(
         if (string.Equals(
                 fileSystem.Path.GetFileName(manifestPath),
                 "package.json",
-                StringComparison.OrdinalIgnoreCase))
+                StringComparison.OrdinalIgnoreCase) &&
+            TryReadPackageName(contentBytes) is { } packageName)
         {
-            try
-            {
-                using var document = JsonDocument.Parse(contentBytes, _jsonOptions);
-                if (document.RootElement.ValueKind == JsonValueKind.Object &&
-                    document.RootElement.TryGetProperty("name", out var nameElement) &&
-                    nameElement.ValueKind == JsonValueKind.String)
-                {
-                    var packageName = nameElement.GetString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(packageName))
-                    {
-                        return packageName;
-                    }
-                }
-            }
-            catch (JsonException)
-            {
-                // Fall back to directory name if package.json is not valid JSON.
-            }
+            return packageName;
         }
 
         var directoryPath = fileSystem.Path.GetDirectoryName(manifestPath);
@@ -144,5 +128,28 @@ internal sealed class TypeScriptProjectResolver(
 
         return fileSystem.Path.GetFileName(
             repositoryWorkspace.RootPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+    }
+
+    private static string? TryReadPackageName(byte[] contentBytes)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(contentBytes, _jsonOptions);
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("name", out var nameElement) ||
+                nameElement.ValueKind != JsonValueKind.String)
+            {
+                return null;
+            }
+
+            var packageName = nameElement.GetString()?.Trim();
+
+            return string.IsNullOrWhiteSpace(packageName) ? null : packageName;
+        }
+        catch (JsonException)
+        {
+            // Fall back to directory name if package.json is not valid JSON.
+            return null;
+        }
     }
 }

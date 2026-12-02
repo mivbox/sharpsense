@@ -68,8 +68,8 @@ public sealed class WorkspaceIndexingSessionTests
                 WaitForCompletion(coordinator, first.Definition.Id, ct),
                 WaitForCompletion(coordinator, second.Definition.Id, ct));
 
-            (await DocumentPaths(provider, first, ct)).Should().Equal(["docs/first.md"]);
-            (await DocumentPaths(provider, second, ct)).Should().Equal(["docs/second.md"]);
+            (await DocumentPaths(provider, first, ct)).Should().Equal("docs/first.md");
+            (await DocumentPaths(provider, second, ct)).Should().Equal("docs/second.md");
             second.Workspace.DatabasePath.Should().NotBe(first.Workspace.DatabasePath);
             coordinator.GetStatus(first.Definition.Id).Revision.Should().Be(1);
             coordinator.GetStatus(second.Definition.Id).Revision.Should().Be(1);

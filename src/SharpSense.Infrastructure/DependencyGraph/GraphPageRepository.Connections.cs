@@ -155,12 +155,13 @@ internal sealed partial class GraphPageRepository
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct))
         {
+            var reason = await reader.IsDBNullAsync(2, ct) ? null : reader.GetString(2);
             relationships[reader.GetInt32(0)]
                 .Add(
                     new GraphNodeRelationship(
                         GraphProjection.EdgeType(reader.GetString(1)),
                         reader.GetString(3),
-                        reader.IsDBNull(2) ? null : reader.GetString(2)));
+                        reason));
         }
 
         return relationships;

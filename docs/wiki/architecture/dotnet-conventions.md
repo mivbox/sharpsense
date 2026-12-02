@@ -3,7 +3,7 @@ title: ".NET Build and Code Conventions"
 type: architecture
 tags: [csharp, build, testing]
 created: 2026-09-27
-updated: 2026-12-01
+updated: 2026-12-02
 confidence: high
 ---
 
@@ -29,6 +29,20 @@ The shared props define this repository's backend build conventions. The TypeScr
 - Document public contracts and preserve comments that explain a decision or invariant. Use `FluentResults` with typed `ServiceError` values for expected application failures.
 
 `.editorconfig`, built-in .NET SDK analyzers (`EnforceCodeStyleInBuild=true` with `TreatWarningsAsErrors=true`), and JetBrains ReSharper Global Tools (`jb`, pinned in `.config/dotnet-tools.json`) enforce these rules together. Generated files and timestamped EF migrations/snapshots are excluded declaratively via `generated_code = true`, `disable_formatter = true`, and `resharper_substitution_for_cleanup_profile = * => skip` so migration history is never rewritten.
+
+## Static Analysis
+
+- `SonarAnalyzer.CSharp` runs on all maintained production, testkit, and test projects (excluding the ported `SharpSense.TypeScript` library and standalone non-CPM fixtures). Root `SonarLint.xml` configures production and testkit thresholds (`S3776` cognitive complexity `15`/property `3`, `S1541` cyclomatic complexity `15`, `S104` max file lines `500`, `S138` max method lines `80`, `S107` max parameters `7`, `S134` max nesting depth `3`, `S1200` max class coupling `35`, `sonar.cs.analyzeGeneratedCode = false`); `tests/SonarLint.xml` applies the same thresholds to test projects with `S104` relaxed to `1000` lines.
+- SonarAnalyzer's native Serilog structured-logging suite (`S2629`, `S6667`, `S6668`, `S6669`, `S6673`, `S6674`, `S6677`, `S6678`, `S1312`, `S3416`) plus built-in `CA2254` enforce constant structured templates, exception parameter placement, PascalCase placeholders, and `private static readonly` enclosing-type loggers without needing the legacy unmaintained `SerilogAnalyzer` package.
+- `Philips.CodeAnalysis.DuplicateCodeAnalyzer` (`PH2071`, `dotnet_code_quality.PH2071.token_count = 100`) runs on maintained production and `SharpSense.Testkit` projects (excluding `SharpSense.TypeScript` and `*Tests`).
+- `Microsoft.CodeAnalysis.BannedApiAnalyzers` (`RS0030`, `RS0031`, with `dotnet_banned_api_analyzer.exclude_generated_code = true`) enforces scoped symbol bans across maintained projects:
+  - `BannedSymbols.txt` (all maintained `SharpSense.*` except `SharpSense.TypeScript`): `Microsoft.Extensions.Logging.ILogger`/`ILogger<T>`/`ILoggerFactory`/`LoggerExtensions`, `Thread.Sleep`, blocking `Task.Result`/`Task.Wait*`, `NotImplementedException`, machine-local `DateTime.Now`/`DateTimeOffset.Now`, `Newtonsoft.Json`, `WebClient`, and `BinaryFormatter`.
+  - `src/BannedSymbols.Prod.txt` (production projects): static `System.IO.File`, `Directory`, `FileInfo`, and `DirectoryInfo` (requiring `IFileSystem` from `System.IO.Abstractions`).
+  - `src/BannedSymbols.NonCli.txt` (non-CLI production layers): `System.Console`.
+  - `tests/BannedSymbols.Tests.txt` (`*Tests`): `System.Reflection.BindingFlags` and `Type.GetField`/`GetMethod`/`GetProperty`/`GetConstructor`/`GetMember`.
+- `Microsoft.VisualStudio.Threading.Analyzers` enforces async and concurrency guardrails (`VSTHRD002`, `VSTHRD100`, `VSTHRD101`, `VSTHRD103`, `VSTHRD105`, `VSTHRD107`, `VSTHRD110`, `VSTHRD114`, `VSTHRD116`, `VSTHRD117`) at `error` severity while explicitly disabling Visual Studio `JoinableTaskFactory` rules (`VSTHRD001`, `VSTHRD003`, `VSTHRD004`, `VSTHRD010`–`013`, `VSTHRD108`–`109`, `VSTHRD115`), `VSTHRD111` (`ConfigureAwait`), and `VSTHRD200` (`Async` suffix).
+- Additional built-in SDK, Sonar, and xUnit v3 guardrails enforced at `error` severity include `S1309` (no `#pragma warning disable` or `[SuppressMessage]`), `S3717`, `S4462`, `S2931`, `S2952`, `S4058`, `CA1068`, `CA1852` (seal internal types), `CA2000`, `CA2016`, `CA2254`, and `xUnit1051`.
+- All external analyzer packages are attached in `Directory.Common.props` with `PrivateAssets="all"` so they never ship in the `SharpSense.Cli` tool package, and timestamped EF Core migrations are exempted declaratively in `.editorconfig`.
 
 ## Visibility and tests
 

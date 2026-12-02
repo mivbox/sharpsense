@@ -5,13 +5,13 @@ namespace SharpSense.IntegrationTests.Memory;
 
 internal sealed class NoopEmbeddingGenerator : IEmbeddingGenerator
 {
-    public Task<TextEmbedding> Generate(string text, CancellationToken ct = default)
+    public Task<TextEmbedding> Generate(string text, CancellationToken ct)
         => Task.FromResult(new TextEmbedding(text, Array.Empty<float>()));
 
     public Task<IReadOnlyList<TextEmbedding>> GenerateBatch(
         IEnumerable<string> texts,
         IProgress<EmbeddingGenerationProgress>? progress,
-        CancellationToken ct = default)
+        CancellationToken ct)
         => Task.FromResult<IReadOnlyList<TextEmbedding>>(
             texts
                 .Select(text => new TextEmbedding(text, Array.Empty<float>()))

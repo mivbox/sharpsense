@@ -25,10 +25,11 @@ public sealed class MsBuildWorkspaceFactoryTests
             """
             <Warning Code="NU1904" Text="Synthetic critical audit warning." />
             """);
+        var ct = TestContext.Current.CancellationToken;
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
-        var projectBefore = File.ReadAllText(fixture.ProjectPath);
+        var projectBefore = await File.ReadAllTextAsync(fixture.ProjectPath, ct);
 
-        var result = await loader.Load(fixture.ProjectPath, TestContext.Current.CancellationToken);
+        var result = await loader.Load(fixture.ProjectPath, ct);
 
         result.IsSuccess.Should().BeTrue(string.Join("; ", result.Errors.Select(error => error.Message)));
         result.Value.Diagnostics.Should()
@@ -39,7 +40,7 @@ public sealed class MsBuildWorkspaceFactoryTests
             .SelectMany(project => project.Documents)
             .Should()
             .Contain(document => document.Name == "Feature.cs");
-        File.ReadAllText(fixture.ProjectPath).Should().Be(projectBefore);
+        (await File.ReadAllTextAsync(fixture.ProjectPath, ct)).Should().Be(projectBefore);
     }
 
     [Theory]
@@ -50,7 +51,7 @@ public sealed class MsBuildWorkspaceFactoryTests
         var ct = TestContext.Current.CancellationToken;
         using var fixture = new WarningProject();
         await fixture.Restore(ct);
-        var assets = JsonNode.Parse(File.ReadAllText(fixture.AssetsPath))!.AsObject();
+        var assets = JsonNode.Parse(await File.ReadAllTextAsync(fixture.AssetsPath, ct))!.AsObject();
         assets["logs"] = new JsonArray(
             new JsonObject
             {
@@ -60,8 +61,8 @@ public sealed class MsBuildWorkspaceFactoryTests
                 ["libraryId"] = "Fixture.Vulnerable",
                 ["targetGraphs"] = new JsonArray("net10.0")
             });
-        File.WriteAllText(fixture.AssetsPath, assets.ToJsonString());
-        var assetsBefore = File.ReadAllText(fixture.AssetsPath);
+        await File.WriteAllTextAsync(fixture.AssetsPath, assets.ToJsonString(), ct);
+        var assetsBefore = await File.ReadAllTextAsync(fixture.AssetsPath, ct);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), new FileSystem());
 
         var result = await loader.Load(fixture.ProjectPath, ct);
@@ -74,7 +75,7 @@ public sealed class MsBuildWorkspaceFactoryTests
             .Contain(diagnostic =>
                 diagnostic.Contains("NU1904", StringComparison.Ordinal) &&
                 diagnostic.Contains("Synthetic cached critical audit diagnostic", StringComparison.Ordinal));
-        File.ReadAllText(fixture.AssetsPath).Should().Be(assetsBefore);
+        (await File.ReadAllTextAsync(fixture.AssetsPath, ct)).Should().Be(assetsBefore);
     }
 
     [Fact]
@@ -130,7 +131,7 @@ public sealed class MsBuildWorkspaceFactoryTests
         using var workspace = new MsBuildWorkspaceFactory().Create();
         string directory;
         MsBuildDiagnosticLog log;
-        using (log = new MsBuildDiagnosticLog())
+        using (log = new MsBuildDiagnosticLog(new FileSystem()))
         {
             directory = log.DirectoryPath;
             Directory.Exists(directory).Should().BeTrue();
@@ -153,7 +154,7 @@ public sealed class MsBuildWorkspaceFactoryTests
     {
         using var fixture = new WarningProject();
         await fixture.Restore(TestContext.Current.CancellationToken);
-        File.WriteAllText(
+        await File.WriteAllTextAsync(
             fixture.SourcePath,
             """
             namespace Fixture;
@@ -163,7 +164,8 @@ public sealed class MsBuildWorkspaceFactoryTests
                 public void Caller() => Known();
                 public void Known() { }
             }
-            """);
+            """,
+            TestContext.Current.CancellationToken);
         var fileSystem = new FileSystem();
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
         var result = await loader.Load(fixture.ProjectPath, TestContext.Current.CancellationToken);
@@ -178,7 +180,7 @@ public sealed class MsBuildWorkspaceFactoryTests
             fixture.RootPath,
             Path.Combine(fixture.RootPath, "unused.db"),
             fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
 
         var graph = await engine.Extract(
             fixture.ProjectPath,
@@ -206,44 +208,49 @@ public sealed class MsBuildWorkspaceFactoryTests
         var ct = TestContext.Current.CancellationToken;
         var dependencyDirectory = Path.Combine(fixture.RootPath, "Dependency");
         Directory.CreateDirectory(dependencyDirectory);
-        File.WriteAllText(
+        await File.WriteAllTextAsync(
             Path.Combine(dependencyDirectory, "Dependency.csproj"),
             """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
             </Project>
-            """);
-        File.WriteAllText(
+            """,
+            ct);
+        await File.WriteAllTextAsync(
             Path.Combine(dependencyDirectory, "Target.cs"),
             """
             namespace Dependency;
             public class Target { public int Get() => 1; }
-            """);
-        File.WriteAllText(
+            """,
+            ct);
+        await File.WriteAllTextAsync(
             fixture.SourcePath,
             """
             namespace Fixture;
             public class Feature { public int Run() => new Dependency.Target().Get(); }
-            """);
-        File.WriteAllText(
+            """,
+            ct);
+        var currentProjectContent = await File.ReadAllTextAsync(fixture.ProjectPath, ct);
+        await File.WriteAllTextAsync(
             fixture.ProjectPath,
-            File.ReadAllText(fixture.ProjectPath)
-                .Replace(
-                    "</Project>",
-                    """
-                      <ItemGroup>
-                        <Compile Remove="Dependency/**/*.cs" />
-                        <ProjectReference Include="Dependency/Dependency.csproj" />
-                      </ItemGroup>
-                    </Project>
-                    """));
+            currentProjectContent.Replace(
+                "</Project>",
+                """
+                  <ItemGroup>
+                    <Compile Remove="Dependency/**/*.cs" />
+                    <ProjectReference Include="Dependency/Dependency.csproj" />
+                  </ItemGroup>
+                </Project>
+                """,
+                StringComparison.Ordinal),
+            ct);
         await fixture.Restore(ct);
         var fileSystem = new FileSystem();
         var repository = new RepositoryWorkspace(
             fixture.RootPath,
             Path.Combine(fixture.RootPath, "unused.db"),
             fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
 
         async Task<KnowledgeGraphExtractionPayload> Extract()
         {
@@ -312,7 +319,8 @@ public sealed class MsBuildWorkspaceFactoryTests
                     <ProjectReference Include="Dependency/Dependency.csproj" />
                   </ItemGroup>
                 </Project>
-                """),
+                """,
+                StringComparison.Ordinal),
             ct);
         await File.WriteAllTextAsync(
             fixture.SourcePath,
@@ -334,7 +342,7 @@ public sealed class MsBuildWorkspaceFactoryTests
             Path.Combine(fixture.RootPath, "unused.db"),
             fileSystem);
         using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
-        var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+        var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
         var extractor = new CSharpLanguageExtractor(
             loader,
             engine,

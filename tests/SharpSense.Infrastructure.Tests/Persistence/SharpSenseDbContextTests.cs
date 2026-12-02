@@ -68,7 +68,7 @@ public sealed class SharpSenseDbContextTests
         persistedProject.Id.Should().Be(100);
         persistedNode.StartLine.Should().Be(7);
         persistedNode.EndLine.Should().Be(20);
-        persistedNode.VectorEmbedding.Should().Equal(new[] { 1.25f, -0.5f, 0.875f });
+        persistedNode.VectorEmbedding.Should().Equal(1.25f, -0.5f, 0.875f);
         storedVectorType.Should().Be("blob");
     }
 

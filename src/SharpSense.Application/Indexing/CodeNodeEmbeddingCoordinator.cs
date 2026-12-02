@@ -1,33 +1,31 @@
 using SharpSense.Application.Indexing.Models;
 using SharpSense.Application.Shared.Abstractions;
 using SharpSense.Application.Shared.Models;
+using SharpSense.Application.Shared.Options;
 
 namespace SharpSense.Application.Indexing;
 
 internal static class CodeNodeEmbeddingCoordinator
 {
-    public static async Task<IReadOnlyList<IndexedCodeNode>> Populate(
+    public static async Task<EmbeddingPopulationResult> Populate(
         IReadOnlyList<IndexedCodeNode> codeNodes,
         IReadOnlyList<IndexedCodeNode> persistedCodeNodes,
-        bool skipEmbeddings,
-        bool disableCache,
+        WorkspaceExecutionOptions options,
         IEmbeddingGenerator embeddingGenerator,
         IProgress<EmbeddingGenerationProgress>? progress,
-        CancellationToken ct,
-        Action<int, int>? reportStatistics = null)
+        CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(codeNodes);
         ArgumentNullException.ThrowIfNull(persistedCodeNodes);
+        ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(embeddingGenerator);
 
         if (codeNodes.Count == 0)
         {
-            reportStatistics?.Invoke(0, 0);
-
-            return [];
+            return new EmbeddingPopulationResult([], 0, 0);
         }
 
-        var persistedCodeNodesByCanonicalId = disableCache || persistedCodeNodes.Count == 0
+        var persistedCodeNodesByCanonicalId = options.DisableEmbeddingCache || persistedCodeNodes.Count == 0
             ? null
             : persistedCodeNodes
                 .ToDictionary(
@@ -49,7 +47,7 @@ internal static class CodeNodeEmbeddingCoordinator
                 continue;
             }
 
-            if (skipEmbeddings)
+            if (options.SkipEmbeddings)
             {
                 updatedCodeNodes[index] = codeNode with { VectorEmbedding = null };
                 continue;
@@ -61,9 +59,7 @@ internal static class CodeNodeEmbeddingCoordinator
 
         if (embeddingRequests.Count == 0)
         {
-            reportStatistics?.Invoke(reusedEmbeddingCount, 0);
-
-            return updatedCodeNodes;
+            return new EmbeddingPopulationResult(updatedCodeNodes, reusedEmbeddingCount, 0);
         }
 
         var embeddings = await embeddingGenerator.GenerateBatch(
@@ -84,10 +80,13 @@ internal static class CodeNodeEmbeddingCoordinator
             };
         }
 
-        reportStatistics?.Invoke(reusedEmbeddingCount, embeddings.Count);
-
-        return updatedCodeNodes;
+        return new EmbeddingPopulationResult(updatedCodeNodes, reusedEmbeddingCount, embeddings.Count);
     }
+
+    internal sealed record EmbeddingPopulationResult(
+        IReadOnlyList<IndexedCodeNode> CodeNodes,
+        int ReusedCount,
+        int GeneratedCount);
 
     private static bool CanReuseEmbedding(
         IndexedCodeNode codeNode,

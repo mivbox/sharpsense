@@ -106,12 +106,7 @@ public sealed class BoundedCommandOutputTests
         using var capture = new BoundedCommandOutput(
             10,
             32,
-            (_, _) =>
-            {
-                cancellation.Cancel();
-
-                return Task.CompletedTask;
-            });
+            async (_, _) => await cancellation.CancelAsync());
 
         var read = () => capture.Read(reader, cancellation.Token);
 

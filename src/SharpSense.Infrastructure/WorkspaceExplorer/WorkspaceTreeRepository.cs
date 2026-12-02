@@ -24,51 +24,18 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
             return new WorkspaceTreeResult(normalizedPath, []);
         }
 
-        var directoryChildren = await context.Directories
-            .AsNoTracking()
-            .Where(directory => directory.ParentId == parentDirectory.Id)
-            .OrderBy(directory => directory.Name)
-            .ThenBy(directory => directory.Path)
-            .Select(directory => new WorkspaceTreeNode(
-                directory.Id,
-                directory.ParentId,
-                ToWorkspacePath(directory.Path),
-                directory.Name,
-                "folder",
-                context.Directories.Any(child => child.ParentId == directory.Id) ||
-                context.Documents.Any(document => document.DirectoryId == directory.Id),
-                context.Directories.Count(child => child.ParentId == directory.Id) +
-                context.Documents.Count(document => document.DirectoryId == directory.Id),
-                true))
+        var directoryChildren = await QueryDirectoryChildren(parentDirectory.Id)
             .ToArrayAsync(ct);
-        var documentChildren = await (
-                from document in context.Documents.AsNoTracking()
-                where document.DirectoryId == parentDirectory.Id
-                let projectName = context.ProjectNodes.Count(project => project.ProjectDocumentId == document.Id) == 1
-                    ? context.ProjectNodes
-                        .Where(project => project.ProjectDocumentId == document.Id)
-                        .Select(project => project.Name)
-                        .FirstOrDefault()
-                    : null
-                orderby document.Kind == DocumentKind.ProjectFile ? 0 : 1, projectName ?? document.FileName, document
-                    .RelativePath
-                select new WorkspaceTreeNode(
-                    document.Id,
-                    parentDirectory.Id,
-                    document.RelativePath,
-                    projectName ?? document.FileName,
-                    document.Kind == DocumentKind.ProjectFile ? "project" : "file",
-                    false,
-                    null,
-                    false))
+        var documentChildren = await QueryDocumentChildren(parentDirectory.Id)
             .ToArrayAsync(ct);
         var nodes = directoryChildren
             .Concat(documentChildren)
-            .OrderBy(node => node.Kind == "folder"
-                ? 0
-                : node.Kind == "project"
-                    ? 1
-                    : 2)
+            .OrderBy(static node => node.Kind switch
+            {
+                "folder" => 0,
+                "project" => 1,
+                _ => 2
+            })
             .ThenBy(node => node.Label)
             .ThenBy(node => node.Path)
             .ToArray();
@@ -99,6 +66,50 @@ internal sealed class WorkspaceTreeRepository(SharpSenseDbContext context)
         }
 
         return trimmedPath.Trim('/');
+    }
+
+    private IQueryable<WorkspaceTreeNode> QueryDirectoryChildren(int parentDirectoryId)
+        => context.Directories
+            .AsNoTracking()
+            .Where(directory => directory.ParentId == parentDirectoryId)
+            .OrderBy(directory => directory.Name)
+            .ThenBy(directory => directory.Path)
+            .Select(directory => new WorkspaceTreeNode(
+                directory.Id,
+                directory.ParentId,
+                ToWorkspacePath(directory.Path),
+                directory.Name,
+                "folder",
+                context.Directories.Any(child => child.ParentId == directory.Id) ||
+                context.Documents.Any(document => document.DirectoryId == directory.Id),
+                context.Directories.Count(child => child.ParentId == directory.Id) +
+                context.Documents.Count(document => document.DirectoryId == directory.Id),
+                true));
+
+    private IQueryable<WorkspaceTreeNode> QueryDocumentChildren(int parentDirectoryId)
+    {
+        var query =
+            from document in context.Documents.AsNoTracking()
+            where document.DirectoryId == parentDirectoryId
+            let projectName = context.ProjectNodes.Count(project => project.ProjectDocumentId == document.Id) == 1
+                ? context.ProjectNodes
+                    .Where(project => project.ProjectDocumentId == document.Id)
+                    .Select(project => project.Name)
+                    .FirstOrDefault()
+                : null
+            orderby document.Kind == DocumentKind.ProjectFile ? 0 : 1, projectName ?? document.FileName, document
+                .RelativePath
+            select new WorkspaceTreeNode(
+                document.Id,
+                parentDirectoryId,
+                document.RelativePath,
+                projectName ?? document.FileName,
+                document.Kind == DocumentKind.ProjectFile ? "project" : "file",
+                false,
+                null,
+                false);
+
+        return query;
     }
 
     private static string ToWorkspacePath(string path)

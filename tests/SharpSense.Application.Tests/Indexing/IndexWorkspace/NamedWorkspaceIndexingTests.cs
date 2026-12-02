@@ -37,7 +37,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("no selected sources"));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("no selected sources", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 
@@ -106,7 +107,7 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         csharp.Contexts.Count.Should().Be(2);
         var documentationContext = markdown.Contexts.Should().ContainSingle().Which;
         documentationContext.TargetPath.Should().Be("/repo");
-        documentationContext.IncludePatterns.Should().Equal(["docs/**/*.md", "README.md"]);
+        documentationContext.IncludePatterns.Should().Equal("docs/**/*.md", "README.md");
         repository.Verify(
             candidate => candidate.ReplaceWorkspace(
                 It.IsAny<ExtractedNodes>(),
@@ -137,7 +138,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("Documentation could not be read."));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("Documentation could not be read.", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 
@@ -165,7 +167,8 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var result = await handler.Handle(new IndexWorkspaceCommand(), TestContext.Current.CancellationToken);
 
         result.IsFailed.Should().BeTrue();
-        result.Errors.Should().Contain(error => error.Message.Contains("conflicting definitions"));
+        result.Errors.Should()
+            .Contain(error => error.Message.Contains("conflicting definitions", StringComparison.Ordinal));
         repository.VerifyNoOtherCalls();
     }
 
@@ -225,7 +228,7 @@ public sealed class NamedWorkspaceIndexingTests : IDisposable
         var handler = new UpdateWorkspaceFilesCommandHandler(
             indexer.Object,
             Mock.Of<IWorkspaceChangeFilter>(filter
-                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
 
         var result = await handler.Handle(
             new UpdateWorkspaceFilesCommand(changes),

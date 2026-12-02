@@ -40,7 +40,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             .Select(node => node.CanonicalId)
             .Order()
             .Should()
-            .Equal(["csharp", "typescript", "updated-guide"]);
+            .Equal("csharp", "typescript", "updated-guide");
         fixture.Persisted.Diagnostics.Should().Contain("C# warning retained");
         fixture.Persisted.Edges.Count.Should().Be(2);
 
@@ -49,11 +49,11 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 TestContext.Current.CancellationToken,
                 Change("docs/guide.md", WorkspaceFileChangeAction.Deleted))).IsSuccess.Should()
             .BeTrue();
-        fixture.Persisted!.CodeNodes
+        fixture.Persisted.CodeNodes
             .Select(node => node.CanonicalId)
             .Order()
             .Should()
-            .Equal(["csharp", "typescript"]);
+            .Equal("csharp", "typescript");
         fixture.Persisted.Edges.Should().ContainSingle();
         fixture.CSharp.Calls.Should().Be(1);
 
@@ -62,7 +62,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             .BeTrue();
         fixture.CSharp.Calls.Should().Be(2);
         fixture.TypeScript.Calls.Should().Be(2);
-        fixture.Persisted!.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
+        fixture.Persisted.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
         fixture.Persisted.CodeNodes.Should().NotContain(node => node.CanonicalId == "csharp");
         fixture.Commits.Should().Be(4);
     }
@@ -188,7 +188,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
 
         (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/guide.md"))).IsSuccess.Should().BeTrue();
         fixture.CSharp.Calls.Should().Be(callsBeforeRecovery + 1);
-        fixture.Persisted!.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
+        fixture.Persisted.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
         fixture.Commits.Should().Be(2);
     }
 
@@ -219,7 +219,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 if (worker.Calls == 1)
                 {
                     entered.Signal();
-                    entered.Wait(TimeSpan.FromSeconds(10))
+                    entered.Wait(TimeSpan.FromSeconds(10), CancellationToken.None)
                         .Should()
                         .BeTrue("Synchronous language work did not overlap.");
                 }
@@ -320,7 +320,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
 
         (await fixture.Run(TestContext.Current.CancellationToken, Change("docs/guide.md"))).IsSuccess.Should().BeTrue();
         fixture.CSharp.Calls.Should().Be(callsBeforeRecovery + 1);
-        fixture.Persisted!.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
+        fixture.Persisted.CodeNodes.Should().Contain(node => node.CanonicalId == "changed-class");
     }
 
     private static WorkspaceFileChange Change(
@@ -384,8 +384,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
             _coordinator = new(
                 Workers,
                 _paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             _repository
                 .Setup(repository => repository.ReplaceWorkspace(
                     It.IsAny<ExtractedNodes>(),
@@ -413,8 +412,7 @@ public sealed class WorkspaceExtractionCoordinatorTests
                 _paths,
                 Microsoft.Extensions.Options.Options.Create(Options),
                 _coordinator,
-                Mock.Of<GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<GraphStats.Abstractions.IIndexRunStore>());
 
         public Task<Result<IndexWorkspaceOutcome>> Run(CancellationToken ct, params WorkspaceFileChange[] changes)
             => Handler()
@@ -443,9 +441,12 @@ public sealed class WorkspaceExtractionCoordinatorTests
             MaximumActive = Math.Max(MaximumActive, Interlocked.Increment(ref Active));
             try
             {
-                return OnExtract is null
-                    ? Error is null ? Result.Ok(Value) : Result.Fail(Error)
-                    : await OnExtract(context, ct);
+                if (OnExtract is not null)
+                {
+                    return await OnExtract(context, ct);
+                }
+
+                return Error is null ? Result.Ok(Value) : Result.Fail(Error);
             }
             finally
             {
@@ -474,13 +475,13 @@ public sealed class WorkspaceExtractionCoordinatorTests
 
         public string GetRequiredTargetPath(string targetPath) => Path.GetFullPath(targetPath, RootPath);
 
-        public string ToRepositoryRelativePath(string? path) => Path.GetRelativePath(
+        public string ToRepositoryRelativePath(string? filePath) => Path.GetRelativePath(
             RootPath,
-            GetRequiredTargetPath(path!));
+            GetRequiredTargetPath(filePath!));
 
-        public bool TryToRepositoryRelativePath(string? path, out string relativePath)
+        public bool TryToRepositoryRelativePath(string? filePath, out string relativePath)
         {
-            relativePath = ToRepositoryRelativePath(path);
+            relativePath = ToRepositoryRelativePath(filePath);
 
             return !relativePath.StartsWith("..", StringComparison.Ordinal);
         }

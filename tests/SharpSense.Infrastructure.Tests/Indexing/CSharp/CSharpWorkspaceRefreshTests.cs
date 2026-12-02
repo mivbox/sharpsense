@@ -64,7 +64,7 @@ public sealed class CSharpWorkspaceRefreshTests
                 });
             var embeddings = new Mock<IEmbeddingGenerator>(MockBehavior.Strict).Object;
             using var loader = new WorkspaceLoader(new MsBuildWorkspaceFactory(), fileSystem);
-            var engine = new RoslynTargetAnalysisEngine(new NodeExtractor(), new EdgeExtractor(), fileSystem);
+            var engine = new RoslynTargetAnalysisEngine(new EdgeExtractor(), fileSystem);
             var resolver = new CSharpWorkspaceTargetResolver(workspace, fileSystem);
             var extractor = new CSharpLanguageExtractor(loader, engine, workspace, resolver);
             await using var database = new InMemoryContextFactory<SharpSenseDbContext>(
@@ -74,20 +74,18 @@ public sealed class CSharpWorkspaceRefreshTests
             using var coordinator = new WorkspaceExtractionCoordinator(
                 [extractor],
                 paths,
-                Mock.Of<IWorkspaceChangeFilter>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                Mock.Of<IWorkspaceChangeFilter>());
             var index = new IndexWorkspaceCommandHandler(
                 embeddings,
                 repository,
                 paths,
                 options,
                 coordinator,
-                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
             var update = new UpdateWorkspaceFilesCommandHandler(
                 index,
                 Mock.Of<IWorkspaceChangeFilter>(filter
-                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>()) == true));
+                    => filter.IsRelevant(It.IsAny<IReadOnlyList<WorkspaceFileChange>>())));
 
             var initial = await index.Handle(new IndexWorkspaceCommand(), ct);
             initial.IsSuccess.Should().BeTrue(Errors(initial));
@@ -190,16 +188,14 @@ public sealed class CSharpWorkspaceRefreshTests
                 using var freshCoordinator = new WorkspaceExtractionCoordinator(
                     [freshExtractor],
                     paths,
-                    Mock.Of<IWorkspaceChangeFilter>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceExtractionCoordinator>.Instance);
+                    Mock.Of<IWorkspaceChangeFilter>());
                 var freshIndex = new IndexWorkspaceCommandHandler(
                     embeddings,
                     freshRepository,
                     paths,
                     options,
                     freshCoordinator,
-                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>(),
-                    Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexWorkspaceCommandHandler>.Instance);
+                    Mock.Of<SharpSense.Application.GraphStats.Abstractions.IIndexRunStore>());
                 var result = await freshIndex.Handle(new IndexWorkspaceCommand(), ct);
                 result.IsSuccess.Should().BeTrue(Errors(result));
                 (await Snapshot(database, repository)).Should().Be(await Snapshot(freshDatabase, freshRepository));

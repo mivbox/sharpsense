@@ -108,7 +108,7 @@ public sealed class AnalysisSnapshotStoreTests
                 now.AddSeconds(3),
                 AnalysisNotificationKind.Ignored,
                 AnalysisOperationKind.Incremental));
-        store.Snapshot!.State.Should().Be("ignored");
+        store.Snapshot.State.Should().Be("ignored");
         store.Snapshot.LastCommittedSummary.Should().Be(summary);
     }
 
@@ -154,9 +154,9 @@ public sealed class AnalysisSnapshotStoreTests
                 AnalysisNotificationKind.SourceProgress,
                 AnalysisOperationKind.Full,
                 Source: new(WorkspaceSourceKind.CSharp, "0.csproj")));
-        store.Snapshot!.Sources[0].Path.Should().Be("99.csproj");
-        store.Notify(new(id, ++sequence, now, AnalysisNotificationKind.Cancelled, AnalysisOperationKind.Full));
-        store.Snapshot!.Sources[0].State.Should().Be("cancelled");
+        store.Snapshot.Sources[0].Path.Should().Be("99.csproj");
+        store.Notify(new(id, sequence + 1, now, AnalysisNotificationKind.Cancelled, AnalysisOperationKind.Full));
+        store.Snapshot.Sources[0].State.Should().Be("cancelled");
     }
 
     [Fact]

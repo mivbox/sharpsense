@@ -11,7 +11,7 @@ public sealed class EmbeddingGeneratorTests
     public async Task
         WhenGenerateBatchExceedsConfiguredBatchSize_ThenItProcessesMultipleBatchesAndReportsOverallProgress()
     {
-        var innerGenerator = new RecordingEmbeddingGenerator();
+        using var innerGenerator = new RecordingEmbeddingGenerator();
         using var generator = new EmbeddingGenerator(
             new LocalEmbeddingsOptions
             {

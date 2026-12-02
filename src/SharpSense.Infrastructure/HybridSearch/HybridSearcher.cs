@@ -76,15 +76,11 @@ internal sealed class HybridSearcher(
 
         var rankedIds = await ExecuteHybridRanking(
             context,
+            query,
             matchQuery,
-            query.SearchText,
             queryVector,
             projectNodeIds,
-            query.IncludedNodeTypes ?? [],
-            query.TagFilters,
-            query.IncludeMemories,
             candidateLimit,
-            query.Limit,
             ct);
 
         if (rankedIds.Length == 0)
@@ -161,17 +157,14 @@ internal sealed class HybridSearcher(
 
     private static async Task<int[]> ExecuteHybridRanking(
         SharpSenseDbContext context,
+        HybridSearchQuery query,
         string matchQuery,
-        string searchText,
         float[] queryVector,
         IReadOnlyCollection<int> projectNodeIds,
-        IReadOnlyCollection<NodeType> includedNodeTypes,
-        string[]? tagFilters,
-        bool includeMemories,
         int candidateLimit,
-        int resultLimit,
         CancellationToken ct)
     {
+        var includedNodeTypes = query.IncludedNodeTypes ?? [];
         var connection = context.Database.GetDbConnection();
         if (connection.State != ConnectionState.Open)
         {
@@ -179,32 +172,33 @@ internal sealed class HybridSearcher(
         }
 
         await using var command = connection.CreateCommand();
-        command.CommandText = BuildRrfQuery(tagFilters, includeMemories);
+        command.CommandText = BuildRrfQuery(query.TagFilters, query.IncludeMemories);
 
         AddParameter(command, "@matchQuery", matchQuery);
         AddParameter(command, "@queryVector", ConvertToBytes(queryVector));
         AddParameter(command, "@projectNodeIds", SerializeProjectNodeIds(projectNodeIds));
         AddParameter(command, "@projectNodeIdCount", projectNodeIds.Count);
         AddParameter(command, "@nodeTypes", SerializeNodeTypes(includedNodeTypes));
-        AddParameter(command, "@nodeTypeCount", includedNodeTypes.Count);
+        AddParameter(command, "@nodeTypeCount", includedNodeTypes.Length);
         AddParameter(command, "@candidateLimit", candidateLimit);
-        AddParameter(command, "@resultLimit", resultLimit);
+        AddParameter(command, "@resultLimit", query.Limit);
         AddParameter(command, "@rrf", RrfConstant);
         AddParameter(
             command,
             "@memorySearchText",
-            searchText.Trim()
+            query.SearchText.Trim()
                 .Trim('"')
                 .ToLowerInvariant());
 
-        MemorySearchSql.AddTagFilterParameters(command, tagFilters);
+        MemorySearchSql.AddTagFilterParameters(command, query.TagFilters);
 
         var rankedIds = new List<int>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)
                    .ConfigureAwait(false))
         {
-            if (!reader.IsDBNull(0))
+            if (!await reader.IsDBNullAsync(0, ct)
+                    .ConfigureAwait(false))
             {
                 rankedIds.Add(Convert.ToInt32(reader.GetValue(0), CultureInfo.InvariantCulture));
             }
@@ -215,47 +209,7 @@ internal sealed class HybridSearcher(
 
     private static string BuildRrfQuery(string[]? tagFilters, bool includeMemories)
     {
-        var memoryTagFilterClause = includeMemories
-            ? MemorySearchSql.BuildTagFilterClause(tagFilters, "m.TagsJson")
-            : string.Empty;
-
-        var memoryCtes = includeMemories
-            ? $$"""
-
-                ,
-                memory_bm25 AS (
-                    SELECT c.Id AS Id, ROW_NUMBER() OVER (ORDER BY memory_hits.score DESC) AS rank
-                    FROM (
-                        SELECT m.TargetCodeNodeId AS node_id,
-                               (CASE WHEN instr(lower(m.Content), @memorySearchText) > 0 THEN 12 ELSE 0 END
-                                + CASE WHEN instr(lower(owner.FullyQualifiedName), @memorySearchText) > 0 THEN 8 ELSE 0 END
-                                + CASE WHEN EXISTS (SELECT 1 FROM json_each(m.TagsJson) AS tag WHERE instr(lower(CAST(tag.value AS TEXT)), @memorySearchText) > 0) THEN 10 ELSE 0 END
-                               ) AS score
-                        FROM MemoryNodes m
-                        INNER JOIN CodeNodes owner ON owner.Id = m.TargetCodeNodeId
-                        WHERE (instr(lower(m.Content), @memorySearchText) > 0
-                               OR instr(lower(owner.FullyQualifiedName), @memorySearchText) > 0
-                               OR EXISTS (SELECT 1 FROM json_each(m.TagsJson) AS tag WHERE instr(lower(CAST(tag.value AS TEXT)), @memorySearchText) > 0)){{memoryTagFilterClause}}
-                    ) memory_hits
-                    INNER JOIN CodeNodes c ON c.Id = memory_hits.node_id
-                    WHERE (@projectNodeIdCount = 0 OR c.ProjectNodeId IN (SELECT value FROM json_each(@projectNodeIds)))
-                      AND (@nodeTypeCount = 0 OR c.NodeType IN (SELECT value FROM json_each(@nodeTypes)))
-                    ORDER BY memory_hits.score DESC
-                    LIMIT @candidateLimit
-                ),
-                memory_vec AS (
-                    SELECT c.Id AS Id, ROW_NUMBER() OVER (ORDER BY vec_distance_cosine(m.VectorEmbedding, vec_f32(@queryVector)) ASC) AS rank
-                    FROM MemoryNodes m
-                    INNER JOIN CodeNodes c ON c.Id = m.TargetCodeNodeId
-                    WHERE m.VectorEmbedding IS NOT NULL{{memoryTagFilterClause}}
-                      AND (@projectNodeIdCount = 0 OR c.ProjectNodeId IN (SELECT value FROM json_each(@projectNodeIds)))
-                      AND (@nodeTypeCount = 0 OR c.NodeType IN (SELECT value FROM json_each(@nodeTypes)))
-                    ORDER BY vec_distance_cosine(m.VectorEmbedding, vec_f32(@queryVector)) ASC
-                    LIMIT @candidateLimit
-                )
-                """
-            : string.Empty;
-
+        var memoryCtes = includeMemories ? BuildMemoryCtes(tagFilters) : string.Empty;
         var rankedSourcesUnion = includeMemories
             ? """
                 SELECT 'code_bm25' AS src, Id, rank FROM code_bm25
@@ -302,6 +256,46 @@ internal sealed class HybridSearcher(
               ORDER BY SUM(1.0 / (@rrf + rank)) DESC
               LIMIT @resultLimit;
               """;
+    }
+
+    private static string BuildMemoryCtes(string[]? tagFilters)
+    {
+        var memoryTagFilterClause = MemorySearchSql.BuildTagFilterClause(tagFilters, "m.TagsJson");
+
+        return $$"""
+
+                 ,
+                 memory_bm25 AS (
+                     SELECT c.Id AS Id, ROW_NUMBER() OVER (ORDER BY memory_hits.score DESC) AS rank
+                     FROM (
+                         SELECT m.TargetCodeNodeId AS node_id,
+                                (CASE WHEN instr(lower(m.Content), @memorySearchText) > 0 THEN 12 ELSE 0 END
+                                 + CASE WHEN instr(lower(owner.FullyQualifiedName), @memorySearchText) > 0 THEN 8 ELSE 0 END
+                                 + CASE WHEN EXISTS (SELECT 1 FROM json_each(m.TagsJson) AS tag WHERE instr(lower(CAST(tag.value AS TEXT)), @memorySearchText) > 0) THEN 10 ELSE 0 END
+                                ) AS score
+                         FROM MemoryNodes m
+                         INNER JOIN CodeNodes owner ON owner.Id = m.TargetCodeNodeId
+                         WHERE (instr(lower(m.Content), @memorySearchText) > 0
+                                OR instr(lower(owner.FullyQualifiedName), @memorySearchText) > 0
+                                OR EXISTS (SELECT 1 FROM json_each(m.TagsJson) AS tag WHERE instr(lower(CAST(tag.value AS TEXT)), @memorySearchText) > 0)){{memoryTagFilterClause}}
+                     ) memory_hits
+                     INNER JOIN CodeNodes c ON c.Id = memory_hits.node_id
+                     WHERE (@projectNodeIdCount = 0 OR c.ProjectNodeId IN (SELECT value FROM json_each(@projectNodeIds)))
+                       AND (@nodeTypeCount = 0 OR c.NodeType IN (SELECT value FROM json_each(@nodeTypes)))
+                     ORDER BY memory_hits.score DESC
+                     LIMIT @candidateLimit
+                 ),
+                 memory_vec AS (
+                     SELECT c.Id AS Id, ROW_NUMBER() OVER (ORDER BY vec_distance_cosine(m.VectorEmbedding, vec_f32(@queryVector)) ASC) AS rank
+                     FROM MemoryNodes m
+                     INNER JOIN CodeNodes c ON c.Id = m.TargetCodeNodeId
+                     WHERE m.VectorEmbedding IS NOT NULL{{memoryTagFilterClause}}
+                       AND (@projectNodeIdCount = 0 OR c.ProjectNodeId IN (SELECT value FROM json_each(@projectNodeIds)))
+                       AND (@nodeTypeCount = 0 OR c.NodeType IN (SELECT value FROM json_each(@nodeTypes)))
+                     ORDER BY vec_distance_cosine(m.VectorEmbedding, vec_f32(@queryVector)) ASC
+                     LIMIT @candidateLimit
+                 )
+                 """;
     }
 
     private static void AddParameter(

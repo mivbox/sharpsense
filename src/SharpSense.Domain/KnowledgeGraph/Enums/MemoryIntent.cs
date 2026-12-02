@@ -2,7 +2,7 @@ namespace SharpSense.Domain.KnowledgeGraph.Enums;
 
 /// <summary>
 /// Classifies the human or AI intent of a persistent semantic memory. The agent can filter retrievals by intent
-/// so a <see cref="Warning"/> survives an unrelated <see cref="Todo"/> sweep, and a <see cref="Decision"/>
+/// so a <see cref="Warning"/> survives an unrelated <see cref="Invariant"/> sweep, and a <see cref="Decision"/>
 /// can be queried separately from a <see cref="Convention"/>.
 /// </summary>
 public enum MemoryIntent
